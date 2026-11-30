@@ -6,6 +6,7 @@ final class TextEditorSheetViewController: UIViewController {
     private let onSave: (String) -> Void
     private let initialText: String
     private let textView = UITextView()
+    private let barFoot = BarFoot()
 
     init(title: String, text: String, onSave: @escaping (String) -> Void) {
         self.onSave = onSave
@@ -22,6 +23,8 @@ final class TextEditorSheetViewController: UIViewController {
         view.backgroundColor = DesignSystem.Color.background
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
         navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .save, primaryAction: UIAction { [weak self] _ in self?.commit() })
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
 
         textView.text = initialText
         textView.font = DesignSystem.Typography.body()
@@ -48,4 +51,18 @@ final class TextEditorSheetViewController: UIViewController {
         onSave(textView.text ?? "")
         dismiss(animated: true)
     }
-}
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshBarFoot()
+    }
+
+    /// Save at the foot of the bar while it runs down an edge, above the
+    /// keyboard, so the note ends under the thumb and not at the far corner.
+    private func refreshBarFoot() {
+        let save = UIBarButtonItem.foot(String(localized: "Save"), "checkmark.circle") { [weak self] in
+            self?.commit()
+        }
+        VerticalBar.rank(save, .keep)
+        barFoot.update([save])
+    }}

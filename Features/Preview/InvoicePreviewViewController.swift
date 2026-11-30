@@ -17,6 +17,7 @@ final class InvoicePreviewViewController: UIViewController {
     private var isPremium = false
     private let demoForceCompliant: Bool
     private var cancellables = Set<AnyCancellable>()
+    private let barFoot = BarFoot()
 
     private lazy var shareItem: UIBarButtonItem = {
         let item = UIBarButtonItem(
@@ -55,14 +56,42 @@ final class InvoicePreviewViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = DesignSystem.Color.background
         navigationItem.rightBarButtonItems = barButtonItems(for: ModelFeatures.current)
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
         ModelFeatures.changes
             .sink { [weak self] features in
                 guard let self else { return }
-                navigationItem.rightBarButtonItems = barButtonItems(for: features)
+                applyNavigationItems(for: features)
+                refreshBarFoot()
             }
             .store(in: &cancellables)
         buildLayout()
         renderAsync()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshBarFoot()
+    }
+
+    /// The document's own verbs at the foot of the bar: the reminder a late
+    /// invoice needs, then the share that sends it — the press every preview
+    /// ends with. Sharing marks a draft sent, so there is no second status verb.
+    private func refreshBarFoot() {
+        let features = ModelFeatures.current
+        var items: [UIBarButtonItem] = []
+        if features.showsReminderDrafting(for: invoice) {
+            items.append(UIBarButtonItem.foot(ReminderCopy.title, "bell.badge") { [weak self] in
+                self?.draftReminder()
+            })
+        }
+        let share = UIBarButtonItem.foot(String(localized: "Share"), "square.and.arrow.up") { [weak self] in
+            self?.share()
+        }
+        VerticalBar.rank(share, .keep)
+        items.append(share)
+        barFoot.update(items)
+        applyNavigationItems(for: features)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -74,6 +103,15 @@ final class InvoicePreviewViewController: UIViewController {
     /// The share button, and the reminder button beside it on an overdue invoice while the model features work here.
     private func barButtonItems(for features: ModelFeatures) -> [UIBarButtonItem] {
         features.showsReminderDrafting(for: invoice) ? [shareItem, reminderItem] : [shareItem]
+    }
+
+    /// Both of those are at the foot of a vertical bar, so the navigation bar
+    /// keeps them only while the bar crosses the top; two share buttons on one
+    /// screen is one too many.
+    private func applyNavigationItems(for features: ModelFeatures) {
+        navigationItem.rightBarButtonItems = VerticalBar.isPresent(in: traitCollection)
+            ? nil
+            : barButtonItems(for: features)
     }
 
     private let spinner = UIActivityIndicatorView(style: .large)
@@ -130,7 +168,7 @@ final class InvoicePreviewViewController: UIViewController {
                 sendButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
             ])
         } else {
-            pdfView.bottomAnchor.constraint(equalTo: view.bottomAnchor).isActive = true
+            pdfView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor).isActive = true
         }
     }
 

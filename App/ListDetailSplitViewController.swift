@@ -23,6 +23,9 @@ final class ListDetailSplitViewController: UISplitViewController, UISplitViewCon
         delegate = self
         preferredDisplayMode = .oneBesideSecondary
         preferredSplitBehavior = .tile
+        preferredPrimaryColumnWidthFraction = 0.36
+        minimumPrimaryColumnWidth = 300
+        maximumPrimaryColumnWidth = 390
         setViewController(listNavigation, for: .primary)
         setViewController(detailNavigation, for: .secondary)
         showPlaceholder()
@@ -96,7 +99,16 @@ final class ListDetailSplitViewController: UISplitViewController, UISplitViewCon
         _ svc: UISplitViewController,
         topColumnForCollapsingToProposedTopColumn proposedTopColumn: UISplitViewController.Column
     ) -> UISplitViewController.Column {
-        showsPlaceholder || detailIsAutomatic ? .primary : .secondary
+        dropDetailToolbarItemsBeforeCollapsing()
+        return showsPlaceholder || detailIsAutomatic ? .primary : .secondary
+    }
+
+    /// Takes the detail screen's bar items away before the split folds onto one
+    /// column. The collapse copies them into the collapsed bar while the screen
+    /// keeps its own set, and the bar then draws every one of them twice; the
+    /// screen puts its foot back once the collapse has settled.
+    private func dropDetailToolbarItemsBeforeCollapsing() {
+        detailNavigation.topViewController?.setToolbarItems(nil, animated: false)
     }
 }
 

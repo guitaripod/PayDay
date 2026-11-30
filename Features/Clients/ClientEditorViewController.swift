@@ -21,6 +21,7 @@ final class ClientEditorViewController: UIViewController {
     private let peppolStatusLabel = UILabel()
     private let peppolFixButton = UIButton(type: .system)
     private var peppolSuggestion: PeppolID?
+    private let barFoot = BarFoot()
 
     init(party: Party?, onSave: @escaping (Party) -> Void) {
         self.party = party ?? Party(id: UUID().uuidString, legalName: "")
@@ -31,12 +32,43 @@ final class ClientEditorViewController: UIViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// The form's one press at the foot of the bar, under the thumb, for the same
+    /// reason the bar carries every screen's primary action there.
+    private func refreshBarFoot() {
+        let save = UIBarButtonItem.foot(String(localized: "Save"), "checkmark.circle") { [weak self] in
+            self?.commit()
+        }
+        VerticalBar.rank(save, .keep)
+        barFoot.update([save])
+        updateNavigationSave()
+    }
+
+    /// Save rides in the navigation bar only while the bar crosses the top; a
+    /// vertical bar already carries it at the foot.
+    private func updateNavigationSave() {
+        guard VerticalBar.isPresent(in: traitCollection) else {
+            if navigationItem.rightBarButtonItem == nil {
+                navigationItem.rightBarButtonItem = UIBarButtonItem(
+                    systemItem: .save, primaryAction: UIAction { [weak self] _ in self?.commit() })
+            }
+            return
+        }
+        navigationItem.rightBarButtonItem = nil
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshBarFoot()
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = String(localized: "Client")
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = DesignSystem.Color.background
         navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .save, primaryAction: UIAction { [weak self] _ in self?.commit() })
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
         populate()
         build()
         configureFieldChaining()

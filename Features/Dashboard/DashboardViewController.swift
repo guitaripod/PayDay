@@ -23,6 +23,7 @@ final class DashboardViewController: UIViewController {
     private let recentStack = UIStackView()
     private lazy var setupBanner = makeSetupBanner()
     private let mandateCard = MandateCardView()
+    private let barFoot = BarFoot()
     private var lastSnapshot: DashboardViewModel.Snapshot?
     private var lastCounts: Counts?
     private var lastRecent: [Invoice]?
@@ -45,23 +46,21 @@ final class DashboardViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = DesignSystem.Color.background
-        let compose = UIBarButtonItem(
-            image: UIImage(systemName: "square.and.pencil"),
-            primaryAction: UIAction { [weak self] _ in self?.newInvoice() })
-        compose.accessibilityLabel = String(localized: "New invoice")
-        navigationItem.rightBarButtonItem = compose
         buildLayout()
         bind()
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshBarFoot()
+        viewModel.load()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         MidgarSignals.noteScreen("dashboard")
-    }
-
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        viewModel.load()
     }
 
     private func bind() {
@@ -430,11 +429,45 @@ final class DashboardViewController: UIViewController {
         return card
     }
 
-    private func newInvoice() {
+    /// The dashboard's own verbs at the foot of the bar, where a thumb rests:
+    /// the two documents a freelancer opens the app to write. The four rooms are
+    /// already the tab bar's, one press away below these.
+    private func refreshBarFoot() {
+        let estimate = UIBarButtonItem.foot(String(localized: "New Estimate"), "doc.plaintext") { [weak self] in
+            self?.newDocument(.estimate)
+        }
+        let invoice = UIBarButtonItem.foot(String(localized: "New Invoice"), "square.and.pencil") { [weak self] in
+            self?.newInvoice()
+        }
+        VerticalBar.rank(invoice, .keep)
+        barFoot.update([estimate, invoice])
+        updateComposeItem()
+    }
+
+    /// The compose button rides in the navigation bar only while the bar runs
+    /// across the top: with a vertical bar the same one press is already at the
+    /// foot, and a third floating capsule above it is clutter, not a shortcut.
+    private func updateComposeItem() {
+        let compose: UIBarButtonItem? = VerticalBar.isPresent(in: traitCollection)
+            ? nil
+            : UIBarButtonItem(
+                image: UIImage(systemName: "square.and.pencil"),
+                primaryAction: UIAction { [weak self] _ in self?.newInvoice() })
+        compose?.accessibilityLabel = String(localized: "New invoice")
+        if navigationItem.rightBarButtonItem !== compose {
+            navigationItem.rightBarButtonItem = compose
+        }
+    }
+
+    private func newDocument(_ kind: DocumentType) {
         BusinessSetupGate.beforeNewDocument(from: self) { [weak self] in
-            let editor = InvoiceEditorViewController(viewModel: InvoiceEditorViewModel(kind: .invoice))
+            let editor = InvoiceEditorViewController(viewModel: InvoiceEditorViewModel(kind: kind))
             self?.navigationController?.pushViewController(editor, animated: true)
         }
+    }
+
+    private func newInvoice() {
+        newDocument(.invoice)
     }
 
     private func open(_ invoice: Invoice) {

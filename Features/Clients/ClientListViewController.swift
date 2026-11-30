@@ -10,6 +10,7 @@ final class ClientListViewController: UIViewController {
     private var clients: [Party] = []
     private var emptyView: UIView?
     private var shownID: Party.ID?
+    private let barFoot = BarFoot()
 
     private var split: ListDetailSplitViewController? {
         selection == nil ? listDetailSplit : nil
@@ -27,8 +28,6 @@ final class ClientListViewController: UIViewController {
         super.viewDidLoad()
         title = selection == nil ? String(localized: "Clients") : String(localized: "Choose client")
         view.backgroundColor = DesignSystem.Color.background
-        navigationItem.rightBarButtonItem = UIBarButtonItem(
-            systemItem: .add, primaryAction: UIAction { [weak self] _ in self?.edit(nil) })
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.dataSource = self
         tableView.delegate = self
@@ -50,6 +49,41 @@ final class ClientListViewController: UIViewController {
             empty.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -40),
         ])
         emptyView = empty
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
+    }
+
+    /// The list's own verb and the document side it feeds, at the foot of the
+    /// bar: a new client, and — as the Clients tab, not as a picker inside the
+    /// invoice editor — the invoices their details go on, one press away.
+    private func refreshBarFoot() {
+        let add = UIBarButtonItem.foot(String(localized: "New Client"), "person.badge.plus") { [weak self] in
+            self?.edit(nil)
+        }
+        updateNavigationAdd()
+        guard selection == nil else {
+            barFoot.update([add])
+            return
+        }
+        let invoices = UIBarButtonItem.foot(String(localized: "Invoices"), "doc.text") { [weak self] in
+            self?.tabBarController?.selectedIndex = RootViewController.Tab.invoices.rawValue
+        }
+        VerticalBar.rank(add, .keep)
+        barFoot.update([invoices, add])
+    }
+
+    /// The navigation bar's add rides there only while the bar crosses the top;
+    /// with a vertical bar the same press is the foot's, and a second floating
+    /// button above it is clutter.
+    private func updateNavigationAdd() {
+        guard VerticalBar.isPresent(in: traitCollection) else {
+            if navigationItem.rightBarButtonItem == nil {
+                navigationItem.rightBarButtonItem = UIBarButtonItem(
+                    systemItem: .add, primaryAction: UIAction { [weak self] _ in self?.edit(nil) })
+            }
+            return
+        }
+        navigationItem.rightBarButtonItem = nil
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -59,6 +93,7 @@ final class ClientListViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        refreshBarFoot()
         if split?.isCollapsed ?? true, let selected = tableView.indexPathForSelectedRow {
             tableView.deselectRow(at: selected, animated: false)
         }

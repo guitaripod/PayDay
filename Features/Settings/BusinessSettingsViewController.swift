@@ -39,6 +39,7 @@ final class BusinessSettingsViewController: UIViewController {
     private let peppolFixButton = UIButton(type: .system)
     private var peppolSuggestion: PeppolID?
     private let focusesPeppol: Bool
+    private let barFoot = BarFoot()
 
     init(mode: Mode = .settings, focusesPeppol: Bool = false) {
         self.mode = mode
@@ -54,6 +55,11 @@ final class BusinessSettingsViewController: UIViewController {
         if focusesPeppol { peppolField.becomeFirstResponder() }
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        if mode == .settings { refreshBarFoot() }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.largeTitleDisplayMode = .never
@@ -61,7 +67,8 @@ final class BusinessSettingsViewController: UIViewController {
         switch mode {
         case .settings:
             title = String(localized: "Business")
-            navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .save, primaryAction: UIAction { [weak self] _ in self?.commit() })
+            barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+            refreshBarFoot()
             build()
         case .essentials:
             buildEssentials()
@@ -131,6 +138,30 @@ final class BusinessSettingsViewController: UIViewController {
         scroll.embedColumn(stack, maxWidth: ColumnWidth.form, insets: UIEdgeInsets(
             top: DesignSystem.Spacing.m, left: DesignSystem.Spacing.m,
             bottom: DesignSystem.Spacing.l, right: DesignSystem.Spacing.m))
+    }
+
+    /// The form's one press, at the foot of the bar: saving is what makes this
+    /// screen worth opening, and it sits under the thumb where the phone's own
+    /// Save would.
+    private func refreshBarFoot() {
+        let save = UIBarButtonItem.foot(String(localized: "Save"), "checkmark.circle") { [weak self] in
+            self?.commit()
+        }
+        VerticalBar.rank(save, .keep)
+        barFoot.update([save])
+        updateNavigationSave()
+    }
+
+    /// Save rides in the navigation bar only while the bar crosses the top.
+    private func updateNavigationSave() {
+        guard VerticalBar.isPresent(in: traitCollection) else {
+            if navigationItem.rightBarButtonItem == nil {
+                navigationItem.rightBarButtonItem = UIBarButtonItem(
+                    systemItem: .save, primaryAction: UIAction { [weak self] _ in self?.commit() })
+            }
+            return
+        }
+        navigationItem.rightBarButtonItem = nil
     }
 
     private func commit() {

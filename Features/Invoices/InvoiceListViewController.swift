@@ -43,6 +43,7 @@ final class InvoiceListViewController: UIViewController {
     private var accessibilityActionsByID: [Invoice.ID: [UIAccessibilityCustomAction]] = [:]
     private var renderedKind: DocumentType
     private var shownID: Invoice.ID?
+    private let barFoot = BarFoot()
 
     private lazy var dataSource = UITableViewDiffableDataSource<Int, Invoice.ID>(tableView: tableView) { [weak self] tableView, indexPath, id in
         let cell = tableView.dequeueReusableCell(withIdentifier: InvoiceCell.reuseID, for: indexPath)
@@ -68,15 +69,13 @@ final class InvoiceListViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = DesignSystem.Color.background
-        navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .add, menu: UIMenu(children: [
-            UIAction(title: String(localized: "New Invoice"), image: UIImage(systemName: "doc.text")) { [weak self] _ in self?.create(.invoice) },
-            UIAction(title: String(localized: "New Estimate"), image: UIImage(systemName: "doc.plaintext")) { [weak self] _ in self?.create(.estimate) },
-        ]))
         kindControl.selectedSegmentIndex = viewModel.kind == .estimate ? 1 : 0
         kindControl.apportionsSegmentWidthsByContent = true
         kindControl.accessibilityLabel = String(localized: "Document type")
         kindControl.addAction(UIAction { [weak self] _ in self?.switchKind() }, for: .valueChanged)
         navigationItem.titleView = kindControl
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
         setupTable()
         setupEmpty()
         bind()
@@ -92,11 +91,56 @@ final class InvoiceListViewController: UIViewController {
         forgetShownDocument()
         title = viewModel.kind == .estimate ? String(localized: "Estimates") : String(localized: "Invoices")
         setupEmpty()
+        refreshBarFoot()
         viewModel.load()
+    }
+
+    /// The list's other room and its create action, at the foot of the bar: one
+    /// item flips between invoices and estimates, one makes the kind on screen.
+    /// The segmented title view never goes into a vertical bar, and two items
+    /// leave a short outer bar no reason to fold anything into an overflow menu.
+    private func refreshBarFoot() {
+        let isEstimate = viewModel.kind == .estimate
+        let other = UIBarButtonItem.foot(
+            isEstimate ? String(localized: "Invoices") : String(localized: "Estimates"),
+            isEstimate ? "doc.text" : "doc.plaintext"
+        ) { [weak self] in self?.selectKind(isEstimate ? .invoice : .estimate) }
+        let create = UIBarButtonItem.foot(
+            isEstimate ? String(localized: "New Estimate") : String(localized: "New Invoice"), "plus"
+        ) { [weak self] in self?.create(isEstimate ? .estimate : .invoice) }
+        VerticalBar.rank(create, .keep)
+        barFoot.update([other, create])
+        updateNavigationAdd()
+    }
+
+    /// The navigation bar's add menu is for a horizontal bar; with a vertical
+    /// one the foot already switches kind and creates in one press.
+    private func updateNavigationAdd() {
+        guard VerticalBar.isPresent(in: traitCollection) else {
+            if navigationItem.rightBarButtonItem == nil {
+                navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .add, menu: makeAddMenu())
+            }
+            return
+        }
+        navigationItem.rightBarButtonItem = nil
+    }
+
+    private func makeAddMenu() -> UIMenu {
+        UIMenu(children: [
+            UIAction(title: String(localized: "New Invoice"), image: UIImage(systemName: "doc.text")) { [weak self] _ in self?.create(.invoice) },
+            UIAction(title: String(localized: "New Estimate"), image: UIImage(systemName: "doc.plaintext")) { [weak self] _ in self?.create(.estimate) },
+        ])
+    }
+
+    private func selectKind(_ kind: DocumentType) {
+        guard viewModel.kind != kind else { return }
+        kindControl.selectedSegmentIndex = kind == .estimate ? 1 : 0
+        switchKind()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        refreshBarFoot()
         if listDetailSplit?.isCollapsed ?? true { deselectAll() }
         viewModel.load()
     }
@@ -115,7 +159,8 @@ final class InvoiceListViewController: UIViewController {
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.delegate = self
         tableView.register(InvoiceCell.self, forCellReuseIdentifier: InvoiceCell.reuseID)
-        tableView.rowHeight = 68
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 68
         let refresh = UIRefreshControl()
         refresh.addAction(UIAction { [weak self] _ in self?.viewModel.load() }, for: .valueChanged)
         tableView.refreshControl = refresh

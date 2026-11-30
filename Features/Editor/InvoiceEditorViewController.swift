@@ -18,6 +18,7 @@ final class InvoiceEditorViewController: UIViewController {
     private var totals: ComputedTotals?
     private var issues: [ValidationIssue] = []
     private var showsLineItemDrafting = ModelFeatures.current.showsLineItemDrafting
+    private let barFoot = BarFoot()
     /// Only an explicit Save pops back to the list; Preview also persists but
     /// must stay on the pushed preview screen.
     private var popAfterSave = false
@@ -32,6 +33,9 @@ final class InvoiceEditorViewController: UIViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    private lazy var previewItem = UIBarButtonItem(
+        title: String(localized: "Preview"), primaryAction: UIAction { [weak self] _ in self?.preview() })
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = DesignSystem.Color.background
@@ -40,12 +44,33 @@ final class InvoiceEditorViewController: UIViewController {
                      comment: "Editor title for a new document, e.g. New Invoice")
             : viewModel.invoice.number
         navigationItem.largeTitleDisplayMode = .never
-        let previewItem = UIBarButtonItem(
-            title: String(localized: "Preview"), primaryAction: UIAction { [weak self] _ in self?.preview() })
         navigationItem.rightBarButtonItems = [previewItem, editButtonItem]
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
         setupLayout()
         bind()
         viewModel.start()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshBarFoot()
+    }
+
+    /// The form's own verbs at the foot of the bar, where the total bar sits on a
+    /// phone: add a line, then save — the one press that ends the document goes
+    /// nearest the thumb. Preview keeps its navigation bar button in both
+    /// layouts; two items leave a short outer bar no overflow to invent.
+    private func refreshBarFoot() {
+        let addLine = UIBarButtonItem.foot(String(localized: "Add Line"), "plus.circle") { [weak self] in
+            self?.editLine(nil)
+        }
+        let save = UIBarButtonItem.foot(String(localized: "Save"), "checkmark.circle") { [weak self] in
+            self?.popAfterSave = true
+            self?.viewModel.save()
+        }
+        VerticalBar.rank(save, .keep)
+        barFoot.update([addLine, save])
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -77,7 +102,7 @@ final class InvoiceEditorViewController: UIViewController {
             tableView.bottomAnchor.constraint(equalTo: totalsBar.topAnchor),
             totalsBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             totalsBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            totalsBar.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            totalsBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
         ])
     }
 
@@ -111,6 +136,7 @@ final class InvoiceEditorViewController: UIViewController {
         let showsDrafting = features.showsLineItemDrafting
         guard showsDrafting != showsLineItemDrafting else { return }
         showsLineItemDrafting = showsDrafting
+        refreshBarFoot()
         tableView.reloadData()
     }
 

@@ -8,6 +8,7 @@ final class DatePickerSheetViewController: UIViewController {
     private let initialDate: CalendarDate
     private let minimumDate: CalendarDate?
     private let maximumDate: CalendarDate?
+    private let barFoot = BarFoot()
 
     init(
         title: String,
@@ -32,6 +33,8 @@ final class DatePickerSheetViewController: UIViewController {
         view.backgroundColor = DesignSystem.Color.background
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
         navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.commit() })
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
 
         picker.datePickerMode = .date
         picker.preferredDatePickerStyle = .inline
@@ -53,6 +56,20 @@ final class DatePickerSheetViewController: UIViewController {
         dismiss(animated: true)
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshBarFoot()
+    }
+
+    /// Done at the foot of the bar, so a sheet whose bar runs down an edge still
+    /// ends its date under the thumb.
+    private func refreshBarFoot() {
+        let done = UIBarButtonItem.foot(String(localized: "Done"), "checkmark.circle") { [weak self] in
+            self?.commit()
+        }
+        VerticalBar.rank(done, .keep)
+        barFoot.update([done])
+    }
     private static func date(from calendarDate: CalendarDate) -> Date? {
         var comps = DateComponents()
         comps.year = calendarDate.year

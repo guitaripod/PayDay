@@ -16,6 +16,7 @@ final class SettingsViewController: UIViewController {
     var isPremium = ProAccess.shared.isPro
     var balance = CreditsModel.shared.balance
     private var cancellables = Set<AnyCancellable>()
+    private let barFoot = BarFoot()
 
     private lazy var list = MidgarSettingsViewController(
         title: String(localized: "Settings"),
@@ -29,6 +30,8 @@ final class SettingsViewController: UIViewController {
         title = String(localized: "Settings")
         view.backgroundColor = DesignSystem.Color.background
         embedList()
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
         bind()
     }
 
@@ -39,6 +42,7 @@ final class SettingsViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        refreshBarFoot()
         Task { await ProAccess.shared.refresh() }
         refreshList()
     }
@@ -51,6 +55,30 @@ final class SettingsViewController: UIViewController {
     /// Builds every row again from the current state.
     func refreshList() {
         list.sections = makeSections()
+        refreshBarFoot()
+    }
+
+    /// Settings' own rooms under the thumb: the business form every invoice
+    /// depends on, and the one commercial step worth taking — the upgrade while
+    /// there is one to make, the credit balance once there is not.
+    private func refreshBarFoot() {
+        let business = UIBarButtonItem.foot(String(localized: "Business"), "building.2") { [weak self] in
+            self?.showDetailScreen(BusinessSettingsViewController())
+        }
+        let action: UIBarButtonItem
+        if isPremium {
+            action = UIBarButtonItem.foot(String(localized: "Credits"), "bolt") { [weak self] in
+                guard let self else { return }
+                CreditStorePresenter.present(from: self)
+            }
+        } else {
+            action = UIBarButtonItem.foot(String(localized: "Upgrade"), "seal") { [weak self] in
+                guard let self else { return }
+                present(UINavigationController(rootViewController: PaywallViewController(placement: .settings)), animated: true)
+            }
+        }
+        VerticalBar.rank(action, .keep)
+        barFoot.update([business, action])
     }
 
     private func embedList() {

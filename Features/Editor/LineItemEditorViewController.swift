@@ -8,6 +8,7 @@ final class LineItemEditorViewController: UIViewController {
     private let currency: Currency
     private let onSave: (LineItem) -> Void
     private let onDelete: (() -> Void)?
+    private let barFoot = BarFoot()
 
     private let nameField = LineItemEditorViewController.makeField(placeholder: String(localized: "Description"))
     private let detailField = LineItemEditorViewController.makeField(placeholder: String(localized: "Details (optional)"))
@@ -35,7 +36,24 @@ final class LineItemEditorViewController: UIViewController {
         title = String(localized: "Line item")
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
         navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.commit() })
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
         build()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshBarFoot()
+    }
+
+    /// Done at the foot of the bar, nearest the thumb, where the phone's own Done
+    /// would sit; the delete stays with the line it destroys, in the content.
+    private func refreshBarFoot() {
+        let done = UIBarButtonItem.foot(String(localized: "Done"), "checkmark.circle") { [weak self] in
+            self?.commit()
+        }
+        VerticalBar.rank(done, .keep)
+        barFoot.update([done])
     }
 
     private func build() {
