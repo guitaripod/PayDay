@@ -99,6 +99,7 @@ final class InvoiceRowView: UIControl {
     }
 
     private func build() {
+        configureLabels()
         let leftStack = UIStackView(arrangedSubviews: [numberLabel, clientLabel])
         leftStack.axis = .vertical
         leftStack.spacing = 2
@@ -116,6 +117,8 @@ final class InvoiceRowView: UIControl {
         row.translatesAutoresizingMaskIntoConstraints = false
         leftStack.setContentHuggingPriority(.defaultLow, for: .horizontal)
         leftStack.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        rightStack.setContentHuggingPriority(.required, for: .horizontal)
+        rightStack.setContentCompressionResistancePriority(.required, for: .horizontal)
         for label in [numberLabel, clientLabel] { label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal) }
         addSubview(row)
         row.pinEdges(to: self, insets: UIEdgeInsets(top: 12, left: 14, bottom: 12, right: 14))
@@ -124,6 +127,16 @@ final class InvoiceRowView: UIControl {
 
         isAccessibilityElement = true
         accessibilityTraits = .button
+    }
+
+    /// The amount is one price and never a column of digits, so it holds one line
+    /// at any width; the client name takes the space that leaves and wraps, which
+    /// is better than an ellipsis in a bill.
+    private func configureLabels() {
+        amountLabel.numberOfLines = 1
+        amountLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        clientLabel.numberOfLines = 3
+        clientLabel.lineBreakMode = .byTruncatingTail
     }
 
     private final class MenuDelegate: NSObject, UIContextMenuInteractionDelegate {

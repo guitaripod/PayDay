@@ -45,7 +45,7 @@ final class DashboardViewModel {
                     invoiceCount: all.filter { $0.type == .invoice }.count,
                     estimateCount: all.filter { $0.type == .estimate }.count,
                     overdueCount: all.filter { $0.status == .overdue }.count,
-                    recent: Array(all.prefix(5)),
+                    recent: Array(all.prefix(8)),
                     sellerConfigured: sellerConfigured,
                     sellerCountryCode: Self.countryCode(for: ownSeller),
                     sellerPeppolConfigured: !(ownSeller?.peppolParticipant.isEmpty ?? true))

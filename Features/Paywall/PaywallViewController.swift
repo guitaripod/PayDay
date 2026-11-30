@@ -142,15 +142,44 @@ final class PaywallViewController: UIViewController {
         }
 
         ctaButton.addAction(UIAction { [weak self] _ in self?.purchaseSelected() }, for: .touchUpInside)
-        stack.addArrangedSubview(ctaButton)
-        stack.addArrangedSubview(autoRenewDisclosure())
-        stack.addArrangedSubview(legalFooter())
-
+        let footer = purchaseFooter()
         view.addSubview(scroll)
-        scroll.pinEdges(toSafeAreaOf: view)
+        view.addSubview(footer)
+        NSLayoutConstraint.activate([
+            footer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            footer.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            footer.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: footer.topAnchor),
+        ])
         scroll.embedColumn(stack, maxWidth: ColumnWidth.form, insets: UIEdgeInsets(
             top: DesignSystem.Spacing.l, left: DesignSystem.Spacing.m,
             bottom: DesignSystem.Spacing.l, right: DesignSystem.Spacing.m))
+    }
+
+    /// The price cards scroll; what the purchase needs on screen at once does
+    /// not. The button, the renewal words and the legal links stay pinned above
+    /// the home indicator, so a short outer display never hides the way to buy.
+    private func purchaseFooter() -> UIView {
+        let footer = UIView()
+        footer.translatesAutoresizingMaskIntoConstraints = false
+        footer.backgroundColor = DesignSystem.Color.background
+        let stack = UIStackView(arrangedSubviews: [ctaButton, autoRenewDisclosure(), legalFooter()])
+        stack.axis = .vertical
+        stack.spacing = DesignSystem.Spacing.s
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        footer.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: footer.topAnchor, constant: DesignSystem.Spacing.s),
+            stack.bottomAnchor.constraint(equalTo: footer.bottomAnchor, constant: -DesignSystem.Spacing.s),
+            stack.leadingAnchor.constraint(greaterThanOrEqualTo: footer.leadingAnchor, constant: DesignSystem.Spacing.m),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: footer.trailingAnchor, constant: -DesignSystem.Spacing.m),
+            stack.centerXAnchor.constraint(equalTo: footer.centerXAnchor),
+            stack.widthAnchor.constraint(lessThanOrEqualToConstant: ColumnWidth.form),
+        ])
+        return footer
     }
 
     private func bindStore() {

@@ -82,8 +82,9 @@ final class OnboardingViewController: UIViewController {
 
         let cta = DesignSystem.primaryButton(String(localized: "Get started"))
         cta.addAction(UIAction { [weak self] _ in self?.showBusinessSetup() }, for: .touchUpInside)
+        cta.translatesAutoresizingMaskIntoConstraints = false
 
-        let stack = UIStackView(arrangedSubviews: [icon, title, subtitle, mandateLine, features, cta].compactMap { $0 })
+        let stack = UIStackView(arrangedSubviews: [icon, title, subtitle, mandateLine, features].compactMap { $0 })
         stack.axis = .vertical
         stack.spacing = DesignSystem.Spacing.l
         stack.setCustomSpacing(DesignSystem.Spacing.xl, after: mandateLine ?? subtitle)
@@ -92,6 +93,7 @@ final class OnboardingViewController: UIViewController {
         let scrollView = UIScrollView()
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(scrollView)
+        view.addSubview(cta)
         scrollView.addSubview(stack)
 
         let content = scrollView.contentLayoutGuide
@@ -100,11 +102,19 @@ final class OnboardingViewController: UIViewController {
         fillHeight.priority = .defaultLow
         let fillWidth = stack.widthAnchor.constraint(equalTo: frame.widthAnchor, constant: -DesignSystem.Spacing.l * 2)
         fillWidth.priority = UILayoutPriority(850)
+        let wideButton = cta.widthAnchor.constraint(equalToConstant: ColumnWidth.form)
+        wideButton.priority = UILayoutPriority(849)
         NSLayoutConstraint.activate([
             scrollView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: cta.topAnchor, constant: -DesignSystem.Spacing.m),
+            cta.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
+            cta.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: DesignSystem.Spacing.l),
+            cta.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -DesignSystem.Spacing.l),
+            cta.widthAnchor.constraint(lessThanOrEqualToConstant: ColumnWidth.form),
+            wideButton,
+            cta.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -DesignSystem.Spacing.m),
             content.widthAnchor.constraint(equalTo: frame.widthAnchor),
             stack.centerXAnchor.constraint(equalTo: content.centerXAnchor),
             stack.widthAnchor.constraint(lessThanOrEqualToConstant: ColumnWidth.form),
