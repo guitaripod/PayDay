@@ -10,6 +10,18 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private var creditsObservers: Set<AnyCancellable> = []
     private var didReportAdAttribution = false
 
+    /// The Duo reports its new geometry about a tenth of a second before the window takes its new
+    /// size, and UIKit animates none of that move between displays. `MidgarDisplayMove` photographs
+    /// the window at the size it still has and dissolves it into the new layout; a window whose size
+    /// did not change is left untouched.
+    @available(iOS 26.0, *)
+    func windowScene(
+        _ windowScene: UIWindowScene, didUpdateEffectiveGeometry previousEffectiveGeometry: UIWindowScene.Geometry
+    ) {
+        guard !windowScene.effectiveGeometry.isInteractivelyResizing else { return }
+        MidgarDisplayMove.perform(in: window)
+    }
+
     func scene(
         _ scene: UIScene,
         willConnectTo session: UISceneSession,
