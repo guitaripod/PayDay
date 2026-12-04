@@ -1,5 +1,6 @@
 import UIKit
 import MidgarCore
+import MidgarStage
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -9,6 +10,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     ) -> Bool {
         PayDayMidgar.configureLogging()
         PayDayMidgar.shared.start()
+        MidgarHeroRenderer.prepare()
         ReviewPrompt.beginSession()
         _ = DatabaseManager.shared
         seedLocalData()

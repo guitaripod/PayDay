@@ -5,7 +5,8 @@ import MidgarUI
 
 /// Deterministic screen routing for App Store screenshot capture and layout
 /// checks. `PAYDAY_DEMO=<screen>` picks the screen; `PAYDAY_DEMO_DOC` (a document
-/// number suffix) and `PAYDAY_DEMO_CLIENT` (a name fragment) pick the record.
+/// number suffix) and `PAYDAY_DEMO_CLIENT` (a name fragment) pick the record;
+/// `PAYDAY_DEMO_APPEARANCE` (`light` or `dark`) picks the appearance.
 @MainActor
 enum DemoRouting {
     static func root(for screen: String) -> UIViewController? {
@@ -24,6 +25,7 @@ enum DemoRouting {
     /// root is on screen and has settled into its column layout.
     static func settle(_ root: UIViewController?, screen: String) {
         guard let tabs = root as? RootViewController else { return }
+        dress(tabs)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             switch screen {
             case "editor": showEditor(in: tabs)
@@ -40,6 +42,16 @@ enum DemoRouting {
             default: break
             }
             measure(screen, in: tabs)
+        }
+    }
+
+    /// Shows the demo in the appearance `PAYDAY_DEMO_APPEARANCE` names, whatever
+    /// the device and the app's own setting say.
+    private static func dress(_ root: UIViewController) {
+        switch DemoWorld.launchValue("PAYDAY_DEMO_APPEARANCE") {
+        case "light": root.view.window?.overrideUserInterfaceStyle = .light
+        case "dark": root.view.window?.overrideUserInterfaceStyle = .dark
+        default: break
         }
     }
 

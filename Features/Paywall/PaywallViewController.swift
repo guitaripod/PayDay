@@ -1,6 +1,7 @@
 import Combine
 import MidgarCommerce
 import MidgarCore
+import MidgarStage
 import UIKit
 
 /// Pay Day Pro paywall. Sells the compliance wedge with the post-3.1.2 pattern:
@@ -30,6 +31,11 @@ final class PaywallViewController: UIViewController {
     private var plans: [PlanVM] = []
     private var selectedIndex = 0
     private var cardViews: [UIControl] = []
+    private var hasCelebrated = false
+    private let scroll = UIScrollView()
+    private let hero = MidgarHeroView(label: "Paywall hero", look: PaywallStage.look)
+    private lazy var heroHeight = hero.heightAnchor.constraint(
+        equalToConstant: PaywallStage.height(inRoom: roomToShow))
 
     init(
         reason: String = String(localized: "Unlock compliant e-invoicing and Peppol delivery."),
@@ -71,6 +77,10 @@ final class PaywallViewController: UIViewController {
         #endif
         renderCards()
         Task { await loadPlans() }
+        Task { [weak self] in
+            let cards = await PaywallStage.cards()
+            self?.hero.show(cards)
+        }
         NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -114,8 +124,8 @@ final class PaywallViewController: UIViewController {
     }
 
     private func build() {
-        let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.delegate = self
         let stack = UIStackView()
         stack.axis = .vertical
         stack.spacing = DesignSystem.Spacing.l
@@ -123,6 +133,10 @@ final class PaywallViewController: UIViewController {
 
         let title = DesignSystem.label(String(localized: "Get paid, compliantly."), font: DesignSystem.Typography.largeTitle())
         let subtitle = DesignSystem.label(reason, font: DesignSystem.Typography.body(), color: DesignSystem.Color.secondary)
+        hero.bleed = PaywallStage.bleed
+        heroHeight.isActive = true
+        stack.addArrangedSubview(hero)
+        stack.setCustomSpacing(PaywallStage.gap, after: hero)
         stack.addArrangedSubview(title)
         stack.addArrangedSubview(subtitle)
 
@@ -149,7 +163,7 @@ final class PaywallViewController: UIViewController {
             footer.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             footer.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             footer.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.topAnchor.constraint(equalTo: view.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: footer.topAnchor),
@@ -203,8 +217,41 @@ final class PaywallViewController: UIViewController {
         access.$isPro
             .dropFirst()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] isPro in if isPro { self?.dismiss(animated: true) } }
+            .sink { [weak self] isPro in if isPro { self?.celebrateThenClose() } }
             .store(in: &cancellables)
+    }
+
+    /// Lights the hero up for the purchase, scrolled back into sight, and closes the paywall once that has been
+    /// seen. The plans and the button take no tap meanwhile, so the plan just bought cannot be bought again.
+    /// Where the hero does not move the paywall closes at once.
+    private func celebrateThenClose() {
+        guard !hasCelebrated else { return }
+        hasCelebrated = true
+        guard hero.isRunning, let watched = MidgarHeroView.celebrationWorthWatching else {
+            dismiss(animated: true)
+            return
+        }
+        scroll.isUserInteractionEnabled = false
+        ctaButton.isUserInteractionEnabled = false
+        scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: true)
+        hero.celebrate()
+        Task { [weak self] in
+            try? await Task.sleep(for: watched)
+            guard let self, self.viewIfLoaded?.window != nil else { return }
+            self.dismiss(animated: true)
+        }
+    }
+
+    /// How much of the paywall shows before it scrolls. The scroll area runs up under the navigation bar, so the
+    /// hero's light can rise through the bar to the top of the sheet, and the bar's height is not room.
+    private var roomToShow: CGFloat {
+        scroll.bounds.height - scroll.adjustedContentInset.top
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let height = PaywallStage.height(inRoom: roomToShow)
+        if heroHeight.constant != height { heroHeight.constant = height }
     }
 
     private func renderCards() {
@@ -232,6 +279,7 @@ final class PaywallViewController: UIViewController {
         guard index != selectedIndex else { return }
         Haptics.selection()
         selectedIndex = index
+        hero.pulse()
         UIView.transition(with: cardsStack, duration: 0.2, options: .transitionCrossDissolve) {
             self.renderCards()
         }
@@ -465,5 +513,13 @@ final class PaywallViewController: UIViewController {
         case .annual: return String(localized: "year", comment: "Billing term shown after a price, e.g. €39.99 / year")
         case .monthly: return String(localized: "month", comment: "Billing term shown after a price, e.g. €4.99 / month")
         }
+    }
+}
+
+extension PaywallViewController: UIScrollViewDelegate {
+    /// The hero draws nothing once it has scrolled out of sight.
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        let frame = hero.convert(hero.bounds, to: scrollView)
+        hero.isOutOfSight = frame.maxY + hero.bleed.bottom < scrollView.bounds.minY
     }
 }
