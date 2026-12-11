@@ -11,7 +11,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         PayDayMidgar.configureLogging()
         PayDayMidgar.shared.start()
         MidgarHeroRenderer.prepare()
-        ReviewPrompt.beginSession()
+        ReviewPrompt.start()
         _ = DatabaseManager.shared
         seedLocalData()
         MidgarLog.info("app launched", category: .app)

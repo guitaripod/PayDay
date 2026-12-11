@@ -3,6 +3,7 @@ import PDFKit
 import UIKit
 import PayDayCore
 import MidgarCore
+import MidgarCommerce
 
 /// Renders the document to PDF and offers the export paths: share the PDF,
 /// share the compliant Factur-X hybrid + sidecar XML (Pro), and transmit over
@@ -271,13 +272,14 @@ final class InvoicePreviewViewController: UIViewController {
             items.append(xmlURL)
         }
         guard !items.isEmpty else {
+            MidgarLog.failure(.storage, .unknown, "the invoice PDF could not be written for sharing", category: .invoice)
             presentAlert(String(localized: "Couldn't export"),
                          String(localized: "The PDF couldn't be written for sharing. Try again."))
             return
         }
         let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
         sheet.popoverPresentationController?.barButtonItem = navigationItem.rightBarButtonItem
-        sheet.completionWithItemsHandler = { [weak self] _, completed, _, _ in
+        sheet.completionWithItemsHandler = { [weak self] activity, completed, _, _ in
             guard completed, let self else { return }
             let id = self.invoice.id
             if self.invoice.status == .draft {
@@ -287,16 +289,17 @@ final class InvoicePreviewViewController: UIViewController {
                     }
                 }
             }
-            ReviewPrompt.recordDelivery(from: self)
-            self.offerProAfterSharing()
+            guard !self.offerProAfterSharing() else { return }
+            ReviewPrompt.note(ReviewPrompt.shareMoment(activity), from: self)
         }
         present(sheet, animated: true)
     }
 
     /// An invoice that just left the app is the moment to offer Pro, when ``InvoiceOffer`` says so: a breath after the
-    /// share sheet closes, and only when nothing else (a review request, an alert) is on screen.
-    private func offerProAfterSharing() {
-        guard InvoiceOffer.policy.noteValue(isOwned: ProAccess.shared.isPro) else { return }
+    /// share sheet closes, and only when nothing else (an alert) is on screen. Returns whether the offer is coming, so the
+    /// rating prompt leaves that ending to it.
+    private func offerProAfterSharing() -> Bool {
+        guard InvoiceOffer.policy.noteValue(isOwned: ProAccess.shared.isPro) else { return false }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
             guard let self, self.presentedViewController == nil, self.view.window != nil else { return }
             InvoiceOffer.policy.noteOffered()
@@ -304,6 +307,7 @@ final class InvoicePreviewViewController: UIViewController {
                 reason: String(localized: "Your invoice is on its way. Pro makes the next one a tax-authority-ready e-invoice, sent over Peppol."),
                 placement: .moment)
         }
+        return true
     }
 
     /// A filesystem-safe export name derived from the invoice number — "2026/014"
@@ -374,18 +378,20 @@ final class InvoicePreviewViewController: UIViewController {
                         self.presentAlert(String(localized: "Delivered"),
                                           String(localized: "Transmission \(id) accepted by Peppol.",
                                                  comment: "Peppol transmission identifier returned by the access point")) {
-                            ReviewPrompt.recordDelivery(from: self)
+                            ReviewPrompt.note(.peak(.completion), from: self)
                         }
                     }
                     return
                 case .failed(let reason):
                     Haptics.error()
+                    MidgarLog.failure(.network, .refused, "Peppol send failed", category: .peppol)
                     hud.dismiss(animated: true) { self.presentAlert(String(localized: "Send failed"), reason) }
                     return
                 }
             }
         } catch {
             Haptics.error()
+            MidgarLog.failure(.network, .unknown, "Peppol send failed: \(error)", category: .peppol)
             hud.dismiss(animated: true) { self.presentAlert(String(localized: "Send failed"), error.localizedDescription) }
         }
     }
@@ -441,7 +447,7 @@ final class InvoicePreviewViewController: UIViewController {
                 spinner.startAnimating()
                 renderAsync()
             } catch {
-                MidgarLog.error("reissue save failed: \(error)", category: .db)
+                MidgarLog.failure(.storage, .unknown, "reissue save failed: \(error)", category: .db)
                 presentAlert(String(localized: "Couldn't Save"), error.localizedDescription)
             }
         }

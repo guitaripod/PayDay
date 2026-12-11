@@ -88,8 +88,8 @@ final class ReminderFlow {
                 MidgarLog.info("reminder drafted for \(invoice.id), tone \(tone.rawValue)", category: .invoice)
                 self?.finish { [weak self] host in self?.share(draft, from: host) }
             } catch {
-                MidgarLog.error("reminder draft failed for \(invoice.id): \(error)", category: .invoice)
                 let refused = ModelRefusal.note(error)
+                Self.report(error, refused: refused, invoiceID: invoice.id)
                 await CreditsModel.shared.refresh()
                 self?.finish { host in
                     if !refused && CreditsModel.shared.isEmpty {
@@ -105,6 +105,17 @@ final class ReminderFlow {
                 }
             }
         }
+    }
+
+    /// Logs a draft that failed. A draft refused in this region is the region's rule and only logged; any other failure is
+    /// one the person sees, which holds the rating prompt back for a while.
+    private nonisolated static func report(_ error: any Error, refused: Bool, invoiceID: String) {
+        let message = "reminder draft failed for \(invoiceID): \(error)"
+        guard !refused else {
+            MidgarLog.error(message, category: .invoice)
+            return
+        }
+        MidgarLog.failure(.ai, error is InvoiceAIService.ReminderFailure ? .corrupt : .unknown, message, category: .invoice)
     }
 
     /// Ends the request and shows its outcome, when the screen is still there.
@@ -123,6 +134,10 @@ final class ReminderFlow {
         if let pdf = attachment() { items.append(pdf) }
         let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
         sheet.popoverPresentationController?.barButtonItem = anchor
+        sheet.completionWithItemsHandler = { [weak host] activity, completed, _, _ in
+            guard completed else { return }
+            ReviewPrompt.note(ReviewPrompt.shareMoment(activity), from: host)
+        }
         host.present(sheet, animated: true)
         Task { await CreditsModel.shared.refresh() }
     }
