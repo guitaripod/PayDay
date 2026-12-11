@@ -2,6 +2,7 @@ import Combine
 import UIKit
 import PayDayCore
 import MidgarCore
+import MidgarUI
 
 /// The home screen: outstanding receivables headline, quick actions, and a few
 /// recent documents. Binds to its view model via the `PassthroughSubject` seam.
@@ -258,6 +259,7 @@ final class DashboardViewController: UIViewController {
             Haptics.tap()
             self?.navigationController?.pushViewController(BusinessSettingsViewController(), animated: true)
         }))
+        card.midgarPressable(cornerRadius: DesignSystem.Radius.card)
         return card
     }
 
@@ -425,6 +427,7 @@ final class DashboardViewController: UIViewController {
             card.accessibilityHint = String(localized: "Shows overdue invoices")
             let tap = UITapGestureRecognizer(actionHandler: onTap)
             card.addGestureRecognizer(tap)
+            card.midgarPressable(cornerRadius: DesignSystem.Radius.card)
         }
         return card
     }
