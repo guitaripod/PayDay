@@ -7,23 +7,23 @@
     "list"
   ],
   "preview": {
-    "title": "iPhone开Peppol发票",
-    "subtitle": "符合EN 16931。内嵌Factur-X。一键发送。"
+    "title": "德国电子发票",
+    "subtitle": "ZUGFeRD PDF 与 XRechnung，符合官方规则。"
   },
   "editor": {
     "title": "一分钟开出合规发票",
-    "subtitle": "完整EN 16931增值税引擎，含反向征收。"
+    "subtitle": "供应日期、税号，以及完整的 EN 16931 增值税引擎。"
   },
   "dashboard": {
-    "title": "一眼看清本国截止日期",
-    "subtitle": "比利时、法国、德国：强制要求与起始时间。"
+    "title": "为 2027 和 2028 做好准备",
+    "subtitle": "德国电子发票强制令：哪些适用于你，何时生效。"
   },
   "preview-ic": {
-    "title": "反向征收，精确无误",
-    "subtitle": "对每位客户实时核验VIES增值税号。"
+    "title": "正确处理反向征税",
+    "subtitle": "开具发票给欧盟客户，实时核查 VIES 增值税号。"
   },
   "list": {
-    "title": "免费且不限量",
-    "subtitle": "发票、报价单、客户、你的标志。Pro 加上合规。"
+    "title": "免费且无限制",
+    "subtitle": "发票、报价、客户、你的标志。Pro 支持电子发票。"
   }
 }

@@ -7,23 +7,23 @@
     "list"
   ],
   "preview": {
-    "title": "Peppol-e-fakturor från din iPhone",
-    "subtitle": "EN 16931-giltig. Factur-X inbäddad. Skickas med ett tryck."
+    "title": "E-fakturor för Tyskland",
+    "subtitle": "ZUGFeRD-PDF och XRechnung, kontrollerade mot de officiella reglerna."
   },
   "editor": {
-    "title": "En regelenlig faktura på en minut",
-    "subtitle": "Komplett EN 16931-momsmotor, omvänd moms ingår."
+    "title": "En korrekt faktura på en minut",
+    "subtitle": "Leveransdatum, momsnummer och en komplett EN 16931-momsmotor."
   },
   "dashboard": {
-    "title": "Koll på ditt lands frist",
-    "subtitle": "Sverige, Belgien, Tyskland: vad som är obligatoriskt, och när."
+    "title": "Redo för 2027 och 2028",
+    "subtitle": "Tysklands krav på e-faktura: vad som gäller dig och när."
   },
   "preview-ic": {
-    "title": "Omvänd moms inom EU, helt rätt",
-    "subtitle": "Live VIES-kontroll av momsnummer för varje kund."
+    "title": "Omvänd skattskyldighet, rätt gjort",
+    "subtitle": "Fakturera EU-kunder med VIES-momskontroller i realtid."
   },
   "list": {
     "title": "Gratis och obegränsat",
-    "subtitle": "Fakturor, offerter, kunder, din logotyp. Pro lägger till regelefterlevnad."
+    "subtitle": "Fakturor, offerter, kunder, din logotyp. Pro lägger till e-fakturor."
   }
 }

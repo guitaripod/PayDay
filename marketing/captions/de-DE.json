@@ -7,23 +7,23 @@
     "list"
   ],
   "preview": {
-    "title": "Peppol-E-Rechnungen vom iPhone",
-    "subtitle": "EN 16931 gültig. Factur-X eingebettet. Ein Tap zum Senden."
+    "title": "E-Rechnungen für Deutschland",
+    "subtitle": "ZUGFeRD-PDF und XRechnung, geprüft nach den offiziellen Regeln."
   },
   "editor": {
-    "title": "Konforme Rechnung in einer Minute",
-    "subtitle": "Volle EN-16931-USt-Logik, inklusive Reverse-Charge."
+    "title": "Korrekte Rechnung in einer Minute",
+    "subtitle": "Leistungsdatum, Steuernummer und volle EN-16931-Steuerlogik."
   },
   "dashboard": {
-    "title": "Die Frist Ihres Landes im Blick",
-    "subtitle": "Deutschland, Österreich, Belgien: was Pflicht ist und ab wann."
+    "title": "Bereit für 2027 und 2028",
+    "subtitle": "Die E-Rechnungspflicht: was für Sie gilt und ab wann."
   },
   "preview-ic": {
-    "title": "EU-Reverse-Charge, richtig gemacht",
-    "subtitle": "Live VIES-USt-Prüfung für jeden Kunden."
+    "title": "Reverse Charge, richtig gemacht",
+    "subtitle": "EU-Kunden mit Live-Prüfung der USt-IdNr. über VIES."
   },
   "list": {
     "title": "Kostenlos und unbegrenzt",
-    "subtitle": "Rechnungen, Angebote, Kunden, Ihr Logo. Pro bringt Konformität."
+    "subtitle": "Rechnungen, Angebote, Kunden, Ihr Logo. Pro bringt E-Rechnungen."
   }
 }

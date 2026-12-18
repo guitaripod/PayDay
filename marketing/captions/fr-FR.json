@@ -7,23 +7,23 @@
     "list"
   ],
   "preview": {
-    "title": "Factures Peppol depuis l'iPhone",
-    "subtitle": "Conforme EN 16931. Factur-X intégré. Envoyée en un geste."
+    "title": "E-factures pour l'Allemagne",
+    "subtitle": "PDF ZUGFeRD et XRechnung, conformes aux règles officielles."
   },
   "editor": {
     "title": "Une facture conforme en une minute",
-    "subtitle": "Moteur de TVA EN 16931 complet, autoliquidation incluse."
+    "subtitle": "Date de livraison, numéro fiscal et moteur TVA EN 16931 complet."
   },
   "dashboard": {
-    "title": "L'échéance de votre pays, en clair",
-    "subtitle": "France, Belgique, Luxembourg : ce qui est obligatoire, et depuis quand."
+    "title": "Prêt pour 2027 et 2028",
+    "subtitle": "E-facturation en Allemagne : ce qui vous concerne, et quand."
   },
   "preview-ic": {
-    "title": "Autoliquidation UE, sans erreur",
-    "subtitle": "Vérification TVA VIES en direct pour chaque client."
+    "title": "Autoliquidation, bien gérée",
+    "subtitle": "Facturez vos clients UE avec vérification VIES en direct."
   },
   "list": {
-    "title": "Gratuite et illimitée",
-    "subtitle": "Factures, devis, clients, votre logo. Pro ajoute la conformité."
+    "title": "Gratuit et illimité",
+    "subtitle": "Factures, devis, clients, votre logo. Pro ajoute la e-facturation."
   }
 }

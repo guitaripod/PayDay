@@ -7,23 +7,23 @@
     "list"
   ],
   "preview": {
-    "title": "iPhoneでPeppol発行",
-    "subtitle": "EN 16931準拠。Factur-X内蔵。タップで送信。"
+    "title": "ドイツの電子インボイス",
+    "subtitle": "ZUGFeRDのPDFとXRechnung、公式ルールに準拠。"
   },
   "editor": {
-    "title": "1分で適格請求書",
-    "subtitle": "EN 16931 VAT計算を完全対応、リバースチャージも。"
+    "title": "1分で準拠した請求書",
+    "subtitle": "納品日、税番号、EN 16931準拠の消費税エンジン搭載。"
   },
   "dashboard": {
-    "title": "自国の期限がひと目で",
-    "subtitle": "ベルギー、フランス、ドイツ：義務化の内容と時期。"
+    "title": "2027年と2028年に備える",
+    "subtitle": "ドイツの電子請求義務：あなたに適用される内容と時期。"
   },
   "preview-ic": {
-    "title": "リバースチャージも正確に",
-    "subtitle": "VIESでVAT番号をリアルタイム確認。"
+    "title": "リバースチャージを正しく処理",
+    "subtitle": "ライブのVIES付加価値税チェックでEU顧客に請求。"
   },
   "list": {
-    "title": "無料、それも無制限",
-    "subtitle": "請求書、見積書、取引先、ロゴ。Proで法令対応も。"
+    "title": "無料・無制限",
+    "subtitle": "請求書、見積書、顧客、ロゴ。Proで電子インボイスに対応。"
   }
 }

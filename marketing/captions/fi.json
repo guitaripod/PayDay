@@ -7,23 +7,23 @@
     "list"
   ],
   "preview": {
-    "title": "Peppol-verkkolaskut iPhonesta",
-    "subtitle": "EN 16931 -yhteensopiva. Factur-X mukana. Lähtee yhdellä napautuksella."
+    "title": "Sähkölaskut Saksaan",
+    "subtitle": "ZUGFeRD-PDF ja XRechnung, tarkistettu virallisten sääntöjen mukaan."
   },
   "editor": {
-    "title": "Yhteensopiva lasku minuutissa",
-    "subtitle": "Täysi EN 16931 -alv-moottori, käännetty verovelvollisuus mukana."
+    "title": "Oikea lasku minuutissa",
+    "subtitle": "Toimituspäivä, verotunnus ja täysi EN 16931 ALV-moottori."
   },
   "dashboard": {
-    "title": "Oman maasi määräaika selväksi",
-    "subtitle": "Suomi, Belgia, Saksa: mikä on pakollista, ja mistä lähtien."
+    "title": "Valmis vuosiin 2027 ja 2028",
+    "subtitle": "Saksan sähkölaskuvelvoite: mikä koskee sinua ja milloin."
   },
   "preview-ic": {
     "title": "Käännetty verovelvollisuus oikein",
-    "subtitle": "Reaaliaikainen VIES-alv-tarkistus joka asiakkaalle."
+    "subtitle": "Laskuta EU-asiakkaita reaaliaikaisilla VIES-ALV-tarkistuksilla."
   },
   "list": {
-    "title": "Ilmainen ja rajaton",
-    "subtitle": "Laskut, tarjoukset, asiakkaat, oma logo. Pro tuo vaatimustenmukaisuuden."
+    "title": "Ilmainen ja rajoittamaton",
+    "subtitle": "Laskut, tarjoukset, asiakkaat, logosi. Pro lisää sähkölaskut."
   }
 }

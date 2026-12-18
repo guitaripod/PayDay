@@ -7,23 +7,23 @@
     "list"
   ],
   "preview": {
-    "title": "Peppol e-invoices from your iPhone",
-    "subtitle": "EN 16931 valid. Factur-X embedded. Sent in one tap."
+    "title": "E-invoices for Germany",
+    "subtitle": "ZUGFeRD PDF and XRechnung, checked against the official rules."
   },
   "editor": {
     "title": "A compliant invoice in a minute",
-    "subtitle": "A full EN 16931 VAT engine, reverse charge included."
+    "subtitle": "Date of supply, tax number and a full EN 16931 VAT engine."
   },
   "dashboard": {
-    "title": "Know your country's deadline",
-    "subtitle": "Belgium, France, Germany: what is mandatory, and when."
+    "title": "Ready for 2027 and 2028",
+    "subtitle": "Germany's e-invoice mandate: what applies to you, and when."
   },
   "preview-ic": {
-    "title": "Intra-EU reverse charge, done right",
-    "subtitle": "Live VIES VAT checks on every client."
+    "title": "Reverse charge, done right",
+    "subtitle": "Invoice EU clients with live VIES VAT checks."
   },
   "list": {
     "title": "Free and unlimited",
-    "subtitle": "Invoices, estimates, clients, your logo. Pro adds compliance."
+    "subtitle": "Invoices, estimates, clients, your logo. Pro adds e-invoices."
   }
 }

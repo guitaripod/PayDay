@@ -37,27 +37,27 @@
           "localizations": {
             "da": {
               "name": "Pay Day Pro (årligt)",
-              "description": "EN 16931 e-fakturaer, Peppol-levering og branding."
+              "description": "ZUGFeRD- og XRechnung-e-fakturaer samt branding"
             },
             "en-US": {
               "name": "Pay Day Pro (Annual)",
-              "description": "EN 16931 e-invoices, Peppol delivery & branding."
+              "description": "ZUGFeRD and XRechnung e-invoices, plus branding"
             },
             "fi": {
               "name": "Pay Day Pro (vuosittain)",
-              "description": "EN 16931 -verkkolaskut, Peppol-toimitus ja brändäys."
+              "description": "ZUGFeRD- ja XRechnung-verkkolaskut sekä brändäys"
             },
             "no": {
               "name": "Pay Day Pro (årlig)",
-              "description": "EN 16931 e-fakturaer, Peppol-levering og branding."
+              "description": "ZUGFeRD- og XRechnung-e-fakturaer og branding"
             },
             "pl": {
               "name": "Pay Day Pro (rocznie)",
-              "description": "E-faktury EN 16931, wysyłka Peppol i marka"
+              "description": "E-faktury ZUGFeRD i XRechnung oraz marka"
             },
             "sv": {
               "name": "Pay Day Pro (årsvis)",
-              "description": "EN 16931 e-fakturor, Peppol-leverans och varumärke."
+              "description": "ZUGFeRD- och XRechnung-e-fakturor och varumärke"
             }
           },
           "reviewScreenshotMd5": "4cce8aac5fce07867bca693b32c289e5",
@@ -76,27 +76,27 @@
           "localizations": {
             "da": {
               "name": "Pay Day Pro (månedligt)",
-              "description": "EN 16931 e-fakturaer, Peppol-levering og branding."
+              "description": "ZUGFeRD- og XRechnung-e-fakturaer samt branding"
             },
             "en-US": {
               "name": "Pay Day Pro (Monthly)",
-              "description": "EN 16931 e-invoices, Peppol delivery & branding."
+              "description": "ZUGFeRD and XRechnung e-invoices, plus branding"
             },
             "fi": {
               "name": "Pay Day Pro (kuukausittain)",
-              "description": "EN 16931 -verkkolaskut, Peppol-toimitus ja brändäys."
+              "description": "ZUGFeRD- ja XRechnung-verkkolaskut sekä brändäys"
             },
             "no": {
               "name": "Pay Day Pro (månedlig)",
-              "description": "EN 16931 e-fakturaer, Peppol-levering og branding."
+              "description": "ZUGFeRD- og XRechnung-e-fakturaer og branding"
             },
             "pl": {
               "name": "Pay Day Pro (miesięcznie)",
-              "description": "E-faktury EN 16931, wysyłka Peppol i marka"
+              "description": "E-faktury ZUGFeRD i XRechnung oraz marka"
             },
             "sv": {
               "name": "Pay Day Pro (månadsvis)",
-              "description": "EN 16931 e-fakturor, Peppol-leverans och varumärke."
+              "description": "ZUGFeRD- och XRechnung-e-fakturor och varumärke"
             }
           },
           "reviewScreenshotMd5": "4cce8aac5fce07867bca693b32c289e5",

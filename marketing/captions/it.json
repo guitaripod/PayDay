@@ -7,23 +7,23 @@
     "list"
   ],
   "preview": {
-    "title": "Fatture Peppol dal tuo iPhone",
-    "subtitle": "Valida EN 16931. Factur-X incorporato. Inviata con un tocco."
+    "title": "E-fatture per la Germania",
+    "subtitle": "PDF ZUGFeRD e XRechnung, verificati secondo le regole ufficiali."
   },
   "editor": {
-    "title": "Una fattura conforme in un minuto",
-    "subtitle": "Motore IVA EN 16931 completo, inversione contabile inclusa."
+    "title": "Fattura conforme in un minuto",
+    "subtitle": "Data di fornitura, numero fiscale e motore IVA EN 16931 completo."
   },
   "dashboard": {
-    "title": "La scadenza del tuo Paese, chiara",
-    "subtitle": "Italia, Belgio, Germania: cosa è obbligatorio, e da quando."
+    "title": "Pronto per il 2027 e il 2028",
+    "subtitle": "L'obbligo di e-fattura in Germania: cosa ti riguarda e quando."
   },
   "preview-ic": {
-    "title": "Inversione contabile UE, corretta",
-    "subtitle": "Verifica IVA VIES in tempo reale per ogni cliente."
+    "title": "Reverse charge fatto bene",
+    "subtitle": "Fattura i clienti UE con verifiche VIES IVA in tempo reale."
   },
   "list": {
-    "title": "Gratis e illimitata",
-    "subtitle": "Fatture, preventivi, clienti, il tuo logo. Pro aggiunge conformità."
+    "title": "Gratis e senza limiti",
+    "subtitle": "Fatture, preventivi, clienti, il tuo logo. Pro aggiunge le e-fatture."
   }
 }

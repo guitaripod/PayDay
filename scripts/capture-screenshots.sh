@@ -5,7 +5,7 @@
 # preview-ic, list) with the simulator's language switched per locale, and
 # writes raw 1320×2868 captures to marketing/appstore/raw/<locale>/<screen>.png.
 # PAYDAY_DEMO_COUNTRY pins the dashboard's e-invoicing card to the market each
-# locale sells into. Frame the output with scripts/frame-screenshots.swift.
+# locale shows (Germany for every listing since 1.4.0). Frame the output with scripts/frame-screenshots.swift.
 #
 # Usage: scripts/capture-screenshots.sh [locale ...]   (default: every locale)
 #   PAYDAY_SIM_NAME overrides the simulator (default "iPhone 17 Pro Max");
@@ -26,27 +26,27 @@ SCREENS=(${PAYDAY_SCREENS:-preview editor dashboard preview-ic list})
 ALL_LOCALES="en-US en-GB de-DE fr-FR nl-NL fi sv da no es-ES it pl pt-BR ja ko zh-Hans zh-Hant"
 
 # Prints "<AppleLanguages entry> <AppleLocale region> <PAYDAY_DEMO_COUNTRY>" for a listing locale.
-# The demo country pins the dashboard card to the market that locale sells into; CJK and
-# English listings show Belgium, the mandate in force, since they serve no single market.
+# Since 1.4.0 every listing shows the German market: a German seller, euros and the German
+# mandate card, in the listing's language, because Pay Day is built for Germany's mandate.
 locale_settings() {
   case "$1" in
-    en-US)   echo "en BE BE" ;;
-    en-GB)   echo "en-GB IE IE" ;;
+    en-US)   echo "en DE DE" ;;
+    en-GB)   echo "en-GB DE DE" ;;
     de-DE)   echo "de DE DE" ;;
-    fr-FR)   echo "fr FR FR" ;;
-    nl-NL)   echo "nl BE BE" ;;
-    fi)      echo "fi FI FI" ;;
-    sv)      echo "sv SE SE" ;;
-    da)      echo "da DK DK" ;;
-    no)      echo "nb NO NO" ;;
-    es-ES)   echo "es ES ES" ;;
-    it)      echo "it IT IT" ;;
-    pl)      echo "pl PL PL" ;;
-    pt-BR)   echo "pt-BR PT PT" ;;
-    ja)      echo "ja BE BE" ;;
-    ko)      echo "ko BE BE" ;;
-    zh-Hans) echo "zh-Hans BE BE" ;;
-    zh-Hant) echo "zh-Hant BE BE" ;;
+    fr-FR)   echo "fr DE DE" ;;
+    nl-NL)   echo "nl DE DE" ;;
+    fi)      echo "fi DE DE" ;;
+    sv)      echo "sv DE DE" ;;
+    da)      echo "da DE DE" ;;
+    no)      echo "nb DE DE" ;;
+    es-ES)   echo "es DE DE" ;;
+    it)      echo "it DE DE" ;;
+    pl)      echo "pl DE DE" ;;
+    pt-BR)   echo "pt-BR DE DE" ;;
+    ja)      echo "ja DE DE" ;;
+    ko)      echo "ko DE DE" ;;
+    zh-Hans) echo "zh-Hans DE DE" ;;
+    zh-Hant) echo "zh-Hant DE DE" ;;
     *) echo "❌ unknown locale '$1'" >&2; exit 1 ;;
   esac
 }

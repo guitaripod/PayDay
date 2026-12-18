@@ -1,0 +1,153 @@
+{
+  "seoTitle": "Pay Day: ZUGFeRD & XRechnung E-Invoices on iPhone",
+  "metaDescription": "Germany's e-invoice mandate on your iPhone: ZUGFeRD PDFs and XRechnung files checked against the official rules, plus free unlimited invoicing with a real VAT engine.",
+  "keywords": [
+    "e-rechnung app iphone",
+    "xrechnung app",
+    "zugferd invoice app",
+    "e-invoice germany 2027",
+    "en 16931 invoice app",
+    "kleinunternehmer rechnung app",
+    "leitweg-id xrechnung",
+    "factur-x e-invoice iphone",
+    "vat invoice app for freelancers",
+    "estimate and invoice app"
+  ],
+  "heroHeadline": "E-invoices for Germany, from your iPhone",
+  "heroSubhead": "Germany makes e-invoices mandatory: every business issues them from 2027 and 2028, and a PDF alone no longer counts. Pay Day makes ZUGFeRD PDFs and XRechnung files, checked against the official rules, straight from your iPhone.",
+  "accentColor": "#22C55E",
+  "highlights": [
+    "Unlimited invoices and estimates, free",
+    "ZUGFeRD hybrid e-invoices",
+    "XRechnung export, checked before you share",
+    "Works fully offline, no account to start"
+  ],
+  "features": [
+    {
+      "title": "Real VAT Engine",
+      "body": "An EN 16931 VAT engine handles every rate, intra-community reverse charge, zero-rated and exempt lines, with a correctly rounded breakdown on every document.",
+      "glyph": "⊹"
+    },
+    {
+      "title": "ZUGFeRD E-Invoices",
+      "body": "One PDF looks like a clean invoice to your client and carries embedded EN 16931 data their accounting software reads by itself. Validated as a PDF/A-3 with valid XML, and read as Factur-X in France.",
+      "glyph": "◈"
+    },
+    {
+      "title": "XRechnung Export",
+      "body": "The XML file public buyers require with their Leitweg-ID. Checked against the official XRechnung 3.0 rules before you share it; if something is missing, Pay Day names it.",
+      "glyph": "❖"
+    },
+    {
+      "title": "What German Invoices Need",
+      "body": "Your Steuernummer or VAT ID, the date of supply, and the Kleinunternehmer scheme (§ 19 UStG) with its note on every invoice. All free.",
+      "glyph": "▰"
+    },
+    {
+      "title": "Live VAT Validation",
+      "body": "Check every client's VAT ID against the EU VIES service before you issue. Validation is advisory, so it never blocks an invoice.",
+      "glyph": "◉"
+    },
+    {
+      "title": "AI Helpers, Optional",
+      "body": "Snap a receipt into line items, draft the lines from a rough description, or write a payment reminder. A few credits each, never required.",
+      "glyph": "✶"
+    }
+  ],
+  "howItWorks": [
+    {
+      "step": "Build",
+      "body": "Add a client, drop in line items, and Pay Day computes the VAT breakdown and totals as you go."
+    },
+    {
+      "step": "Check",
+      "body": "Pay Day checks the invoice against EN 16931, and the XRechnung export against the German rules, before anything leaves."
+    },
+    {
+      "step": "Share",
+      "body": "Send the ZUGFeRD PDF or the XRechnung file by email or with any app you like."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Is Pay Day really free?",
+      "a": "Yes. The free tier gives you unlimited invoices and estimates, unlimited clients, your logo, multi-currency, and the full VAT engine, with no watermark and no per-document limit. It is a complete invoicing tool, not a trial."
+    },
+    {
+      "q": "What does Pay Day Pro cost?",
+      "a": "Pro is an auto-renewing subscription, monthly or annual. It unlocks ZUGFeRD e-invoices and the XRechnung export; VAT validation, your logo, the tax number and the date of supply are free. You can cancel anytime in your Apple Account settings."
+    },
+    {
+      "q": "What are credit packs for?",
+      "a": "Credit packs are one-time purchases for the optional AI helpers: drafting line items from a photo or a description, and payment reminders. Invoices and e-invoices never need credits."
+    },
+    {
+      "q": "Does Pay Day work offline?",
+      "a": "Yes. You can build invoices and export PDFs, ZUGFeRD e-invoices and XRechnung files fully offline. Only VAT validation and AI actions need a connection."
+    },
+    {
+      "q": "Where is my business and client data stored?",
+      "a": "On your device. Your business and client data stays on the phone, and invoices never pass through my server; the server only sees what you explicitly send, such as a VAT ID to validate or a prompt for an AI draft."
+    },
+    {
+      "q": "What is EN 16931 and why does it matter?",
+      "a": "EN 16931 is the EU's structured e-invoice standard. Germany requires every business to receive e-invoices since 2025 and to issue them from 2027 (above €800,000 turnover) and 2028 (everyone), so a normal PDF will no longer do. ZUGFeRD and XRechnung are the German formats built on it, and Pay Day makes both. It does not send over Peppol or to national platforms such as Italy's SDI or Poland's KSeF."
+    },
+    {
+      "q": "Which platforms does Pay Day support?",
+      "a": "Pay Day runs on iPhone. No desktop software and no separate bookkeeping suite required."
+    },
+    {
+      "q": "How do I cancel or get a refund?",
+      "a": "Manage or cancel your subscription anytime in your Apple Account settings; it renews automatically unless cancelled at least 24 hours before the period ends. Refunds are handled by Apple through your purchase history."
+    }
+  ],
+  "screenshotCaptions": {
+    "iphone": [
+      "A ZUGFeRD e-invoice with XRechnung export",
+      "Date of supply, tax number and VAT",
+      "Germany's mandate, at a glance",
+      "Intra-EU reverse charge"
+    ]
+  },
+  "ctaLine": "Be ready for Germany's e-invoice mandate. Start invoicing free today.",
+  "pricingNote": "Free unlimited invoicing; Pro is a monthly or annual subscription for ZUGFeRD and XRechnung, and optional AI runs on one-time credit packs.",
+  "pricing": {
+    "heading": "Invoicing is free. Pro adds e-invoices.",
+    "free": {
+      "title": "Free",
+      "price": "$0",
+      "items": [
+        "Unlimited invoices, estimates and clients",
+        "Your logo, multi-currency and the full VAT engine",
+        "VAT number validation",
+        "Works offline, no account to start"
+      ]
+    },
+    "premium": {
+      "title": "Pay Day Pro",
+      "price": "$4.99/mo · $39.99/yr",
+      "items": [
+        "ZUGFeRD hybrid e-invoices",
+        "XRechnung export, checked against the official rules"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Monthly",
+        "price": "$4.99",
+        "amount": 4.99,
+        "period": "P1M",
+        "note": "per month, auto-renewing"
+      },
+      {
+        "name": "Annual",
+        "price": "$39.99",
+        "amount": 39.99,
+        "period": "P1Y",
+        "note": "per year, auto-renewing"
+      }
+    ],
+    "footnote": "US prices shown; your local price appears in the App Store. Subscriptions renew automatically until you cancel in your Apple Account settings. The optional AI helpers use one-time credit packs of 30, 110, 300 or 650 credits ($2.99, $9.99, $24.99, $49.99)."
+  }
+}

@@ -7,23 +7,23 @@
     "list"
   ],
   "preview": {
-    "title": "Peppol e-faktury z iPhone'a",
-    "subtitle": "Zgodność z EN 16931. Factur-X wbudowany. Wysyłka jednym dotknięciem."
+    "title": "E-faktury dla Niemiec",
+    "subtitle": "PDF ZUGFeRD i XRechnung, sprawdzone według oficjalnych zasad."
   },
   "editor": {
     "title": "Zgodna faktura w minutę",
-    "subtitle": "Pełny silnik VAT EN 16931, z odwrotnym obciążeniem."
+    "subtitle": "Data dostawy, numer podatkowy i silnik VAT EN 16931."
   },
   "dashboard": {
-    "title": "Poznaj termin dla twojego kraju",
-    "subtitle": "Polska, Belgia, Niemcy: co jest obowiązkowe i od kiedy."
+    "title": "Gotowe na 2027 i 2028",
+    "subtitle": "Obowiązek e-faktur w Niemczech: co dotyczy Ciebie i kiedy."
   },
   "preview-ic": {
     "title": "Odwrotne obciążenie, poprawnie",
-    "subtitle": "Weryfikacja VAT na żywo w systemie VIES dla każdego klienta."
+    "subtitle": "Fakturuj klientów z UE z weryfikacją VIES na żywo."
   },
   "list": {
-    "title": "Darmowa i bez limitów",
-    "subtitle": "Faktury, wyceny, klienci, twoje logo. Pro dodaje zgodność."
+    "title": "Za darmo i bez limitów",
+    "subtitle": "Faktury, oferty, klienci, twoje logo. Pro dodaje e-faktury."
   }
 }

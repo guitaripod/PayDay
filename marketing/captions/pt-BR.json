@@ -7,23 +7,23 @@
     "list"
   ],
   "preview": {
-    "title": "Faturas Peppol direto do iPhone",
-    "subtitle": "Válida pela EN 16931. Factur-X embutido. Enviada em um toque."
+    "title": "Notas eletrônicas para a Alemanha",
+    "subtitle": "PDF ZUGFeRD e XRechnung, verificados com as regras oficiais."
   },
   "editor": {
-    "title": "Fatura conforme em um minuto",
-    "subtitle": "Motor de IVA EN 16931 completo, com autoliquidação incluída."
+    "title": "Fatura em conformidade em 1 minuto",
+    "subtitle": "Data da operação, número fiscal e motor de IVA EN 16931 completo."
   },
   "dashboard": {
-    "title": "O prazo do seu país, sem mistério",
-    "subtitle": "Bélgica, França, Alemanha: o que é obrigatório, e desde quando."
+    "title": "Pronto para 2027 e 2028",
+    "subtitle": "Obrigatoriedade da nota eletrônica na Alemanha: o que vale para você."
   },
   "preview-ic": {
-    "title": "Autoliquidação da UE, correta",
-    "subtitle": "Verificação de IVA VIES em tempo real, cliente a cliente."
+    "title": "Reverse charge feito certo",
+    "subtitle": "Fature clientes da UE com verificação VIES de IVA em tempo real."
   },
   "list": {
-    "title": "Grátis e ilimitado",
-    "subtitle": "Faturas, orçamentos, clientes, seu logo. O Pro soma conformidade."
+    "title": "Grátis e sem limites",
+    "subtitle": "Faturas, orçamentos, clientes, seu logo. Pro adiciona e-faturas."
   }
 }
