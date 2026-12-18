@@ -1,6 +1,6 @@
 {
   "seoTitle": "Pay Day: ZUGFeRD & XRechnung E-Invoices on iPhone",
-  "metaDescription": "Germany's e-invoice mandate on your iPhone: ZUGFeRD PDFs and XRechnung files checked against the official rules, plus free unlimited invoicing with a real VAT engine.",
+  "metaDescription": "Germany's e-invoice mandate on your iPhone: ZUGFeRD PDFs and XRechnung files checked against the official rules, plus a real VAT engine.",
   "keywords": [
     "e-rechnung app iphone",
     "xrechnung app",
@@ -127,10 +127,7 @@
     "premium": {
       "title": "Pay Day Pro",
       "price": "$4.99/mo · $39.99/yr",
-      "items": [
-        "ZUGFeRD hybrid e-invoices",
-        "XRechnung export, checked against the official rules"
-      ]
+      "items": ["ZUGFeRD hybrid e-invoices", "XRechnung export, checked against the official rules"]
     },
     "tiers": [
       {
