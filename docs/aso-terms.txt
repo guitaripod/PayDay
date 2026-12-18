@@ -1,0 +1,21 @@
+de:e-rechnung
+de:xrechnung
+de:zugferd
+de:rechnung
+de:rechnung schreiben
+de:e-rechnung erstellen
+de:e-rechnung schreiben
+de:xrechnung erstellen
+fr:factur-x
+fr:facture électronique
+fr:facture
+fr:facture peppol
+be:peppol
+be:e-invoice
+be:peppol factuur
+nl:e-factuur
+nl:factuur
+us:peppol
+gb:invoice maker
+fi:verkkolasku
+fi:lasku
