@@ -36,7 +36,7 @@ struct EInvoicingMandateTests {
         for code in ["NL", "FI", "SE", "DK", "AT", "LU", "EE", "PT"] {
             let mandate = EInvoicingMandates.mandate(for: code)
             #expect(mandate?.phase(on: today) == .noMandate, "\(code)")
-            #expect(mandate?.peppolSatisfies == true, "\(code)")
+            #expect(mandate?.channel == .peppol, "\(code)")
             #expect(mandate?.businessToGovernmentMandatory == true, "\(code)")
         }
     }
@@ -65,15 +65,15 @@ struct EInvoicingMandateTests {
         #expect(ie?.phase(on: today) == .scheduled(first: .init(date: CalendarDate(year: 2028, month: 11, day: 1), scope: .issueLarge)))
     }
 
-    @Test("National clearance platforms are in force but not satisfied by Peppol")
+    @Test("National clearance platforms are in force on their own channel")
     func nationalPlatforms() {
         let pl = EInvoicingMandates.mandate(for: "PL")
         #expect(pl?.channel == .nationalPlatform("KSeF"))
         #expect(pl?.phase(on: today) == .inForce(since: CalendarDate(year: 2026, month: 4, day: 1)))
-        #expect(pl?.peppolSatisfies == false)
+        #expect(pl?.channel == .nationalPlatform("KSeF"))
         let it = EInvoicingMandates.mandate(for: "IT")
         #expect(it?.channel == .nationalPlatform("SDI"))
-        #expect(it?.peppolSatisfies == false)
+        #expect(it?.channel == .nationalPlatform("SDI"))
         #expect(EInvoicingMandates.mandate(for: "GR")?.phase(on: today) == .phasingIn(next: .init(date: CalendarDate(year: 2026, month: 10, day: 1), scope: .issueAll)))
         #expect(EInvoicingMandates.mandate(for: "RO")?.phase(on: today) == .inForce(since: CalendarDate(year: 2024, month: 7, day: 1)))
         #expect(EInvoicingMandates.mandate(for: "HR")?.phase(on: today) == .inForce(since: CalendarDate(year: 2026, month: 1, day: 1)))

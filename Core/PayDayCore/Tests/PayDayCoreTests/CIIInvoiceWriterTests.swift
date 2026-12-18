@@ -50,7 +50,7 @@ struct CIIInvoiceWriterTests {
     }
 
     @Test("Carries business process, buyer reference, and seller contact")
-    func peppolAndXRechnungTerms() throws {
+    func processReferenceAndContact() throws {
         let xml = try CIIInvoiceWriter().xml(for: DemoData.sampleInvoice())
         #expect(xml.contains("<ram:BusinessProcessSpecifiedDocumentContextParameter>"))
         #expect(xml.contains("urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"))
@@ -125,9 +125,14 @@ struct CIIInvoiceWriterTests {
         #expect(xml.contains("<ram:CountryID>DE</ram:CountryID>"))
         #expect(xml.contains("<ram:ActualDeliverySupplyChainEvent>"))
         #expect(xml.contains("<ram:OccurrenceDateTime>"))
-        let domestic = try CIIInvoiceWriter().xml(for: DemoData.sampleInvoice())
+        var domesticInvoice = DemoData.sampleInvoice()
+        let domestic = try CIIInvoiceWriter().xml(for: domesticInvoice)
         #expect(!domestic.contains("<ram:ShipToTradeParty>"))
-        #expect(!domestic.contains("<ram:ActualDeliverySupplyChainEvent>"))
+        #expect(domestic.contains("<ram:ActualDeliverySupplyChainEvent>"))
+        #expect(domestic.contains("format=\"102\">20260601"))
+        domesticInvoice.deliveryDate = CalendarDate(year: 2026, month: 5, day: 28)
+        let delivered = try CIIInvoiceWriter().xml(for: domesticInvoice)
+        #expect(delivered.contains("format=\"102\">20260528"))
     }
 
     @Test("Outside-scope (O) documents carry no VAT rate anywhere (BR-O-5/BR-O-10)")
@@ -136,6 +141,8 @@ struct CIIInvoiceWriterTests {
         doc.lines = [
             LineItem(id: "l1", name: "Out of scope service", quantity: 1, unitPrice: 500, vatCategory: .outsideScope)
         ]
+        doc.seller.vatID = ""
+        doc.buyer.vatID = ""
         let xml = try CIIInvoiceWriter().xml(for: doc)
         #expect(!xml.contains("<ram:RateApplicablePercent>"))
         #expect(xml.contains("<ram:CategoryCode>O</ram:CategoryCode>"))

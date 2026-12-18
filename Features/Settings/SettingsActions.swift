@@ -2,7 +2,7 @@ import UIKit
 
 extension SettingsViewController {
     func shareApp() {
-        let pitch = String(localized: "Pay Day — free invoices and EU-compliant e-invoicing (Peppol, Factur-X) on iPhone.",
+        let pitch = String(localized: "Pay Day: free invoices, and German e-invoices (ZUGFeRD, XRechnung) on iPhone.",
                            comment: "Text shared alongside the App Store link")
         let sheet = UIActivityViewController(activityItems: [pitch, Self.appStoreURL], applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = view

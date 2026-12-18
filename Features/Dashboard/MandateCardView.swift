@@ -104,7 +104,7 @@ final class MandateCardView: UIView {
     private static func symbol(for action: MandateCardModel.Action) -> String {
         switch action {
         case .unlockPro: return "lock.open.fill"
-        case .openPeppolSettings, .openBusinessSettings: return "chevron.right"
+        case .openBusinessSettings: return "chevron.right"
         case .informationOnly: return "chevron.right"
         }
     }

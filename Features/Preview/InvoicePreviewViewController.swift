@@ -5,9 +5,9 @@ import PayDayCore
 import MidgarCore
 import MidgarCommerce
 
-/// Renders the document to PDF and offers the export paths: share the PDF,
-/// share the compliant Factur-X hybrid + sidecar XML (Pro), and transmit over
-/// Peppol (Pro + credits). Compliance status is shown honestly up front.
+/// Renders the document to PDF and offers the export paths: share the PDF, which
+/// Pro makes a ZUGFeRD / Factur-X e-invoice, and for a German seller or buyer the
+/// XRechnung file (Pro). Compliance status is shown honestly up front.
 final class InvoicePreviewViewController: UIViewController {
     private var invoice: Invoice
     private let pdfView = PDFView()
@@ -155,18 +155,23 @@ final class InvoicePreviewViewController: UIViewController {
         fillWidth.priority = UILayoutPriority(850)
         fillWidth.isActive = true
 
-        if invoice.type.isEInvoiceable {
-            let sendButton = DesignSystem.primaryButton(String(localized: "Send via Peppol"), symbol: "paperplane.fill")
-            sendButton.addAction(UIAction { [weak self] _ in self?.sendPeppol() }, for: .touchUpInside)
-            sendButton.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(sendButton)
+        if XRechnungExport.isOffered(for: invoice) {
+            let exportButton = DesignSystem.primaryButton(
+                String(localized: "Export XRechnung", comment: "Button that shares the invoice as an XRechnung XML file"),
+                symbol: "doc.badge.arrow.up")
+            exportButton.accessibilityIdentifier = "preview.xrechnung"
+            exportButton.addAction(UIAction { [weak self, weak exportButton] _ in
+                self?.exportXRechnung(from: exportButton)
+            }, for: .touchUpInside)
+            exportButton.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(exportButton)
             NSLayoutConstraint.activate([
-                pdfView.bottomAnchor.constraint(equalTo: sendButton.topAnchor, constant: -12),
-                sendButton.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
-                sendButton.widthAnchor.constraint(lessThanOrEqualToConstant: ColumnWidth.form),
-                sendButton.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
-                sendButton.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
-                sendButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+                pdfView.bottomAnchor.constraint(equalTo: exportButton.topAnchor, constant: -12),
+                exportButton.centerXAnchor.constraint(equalTo: view.safeAreaLayoutGuide.centerXAnchor),
+                exportButton.widthAnchor.constraint(lessThanOrEqualToConstant: ColumnWidth.form),
+                exportButton.leadingAnchor.constraint(greaterThanOrEqualTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 16),
+                exportButton.trailingAnchor.constraint(lessThanOrEqualTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+                exportButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
             ])
         } else {
             pdfView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor).isActive = true
@@ -211,7 +216,7 @@ final class InvoicePreviewViewController: UIViewController {
     /// Hands the export copy over without touching the page on screen: the
     /// embedded Factur-X has the same pages as the visual PDF, so rebuilding a
     /// `PDFDocument` and a `PDFView` page to show identical pixels is a stall with
-    /// no visible difference. Share and Peppol still send the embedded copy.
+    /// no visible difference. Share still sends the embedded copy.
     private func adopt(_ embedded: FacturXEmbedder.Output) {
         renderedPDF = embedded.pdf
         embed = embedded
@@ -235,13 +240,14 @@ final class InvoicePreviewViewController: UIViewController {
         if issues.isEmpty {
             let embedded = embed?.embedded == true
             if embedded {
-                statusLabel.text = String(localized: "✓ EN 16931 valid · Factur-X embedded in PDF")
+                statusLabel.text = String(localized: "✓ EN 16931 valid · ZUGFeRD e-invoice embedded in PDF",
+                                          comment: "Preview status for a Pro user: the shared PDF carries the e-invoice XML")
                 statusLabel.textColor = DesignSystem.Color.paid
             } else if isPremium {
                 statusLabel.text = String(localized: "✓ EN 16931 valid · structured XML attached on export")
                 statusLabel.textColor = DesignSystem.Color.paid
             } else {
-                statusLabel.text = String(localized: "✓ EN 16931 valid. Pro makes it a Factur-X e-invoice and sends it over Peppol straight into your client's accounting.",
+                statusLabel.text = String(localized: "✓ EN 16931 valid. Pro makes the PDF a ZUGFeRD e-invoice that your client's accounting reads by itself, and exports XRechnung.",
                                           comment: "Preview status for a free user: the invoice is valid, and what Pro adds")
                 statusLabel.textColor = DesignSystem.Color.sent
             }
@@ -277,8 +283,22 @@ final class InvoicePreviewViewController: UIViewController {
                          String(localized: "The PDF couldn't be written for sharing. Try again."))
             return
         }
+        presentShareSheet(items, from: nil)
+    }
+
+    /// The share sheet for an export. Sending it marks a draft sent, then the Pro offer or the rating prompt may follow.
+    private func presentShareSheet(_ items: [Any], from sourceView: UIView?) {
         let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        sheet.popoverPresentationController?.barButtonItem = navigationItem.rightBarButtonItem
+        if let sourceView {
+            sheet.popoverPresentationController?.sourceView = sourceView
+            sheet.popoverPresentationController?.sourceRect = sourceView.bounds
+        } else if let item = navigationItem.rightBarButtonItem {
+            sheet.popoverPresentationController?.barButtonItem = item
+        } else {
+            sheet.popoverPresentationController?.sourceView = view
+            sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+            sheet.popoverPresentationController?.permittedArrowDirections = []
+        }
         sheet.completionWithItemsHandler = { [weak self] activity, completed, _, _ in
             guard completed, let self else { return }
             let id = self.invoice.id
@@ -304,7 +324,8 @@ final class InvoicePreviewViewController: UIViewController {
             guard let self, self.presentedViewController == nil, self.view.window != nil else { return }
             InvoiceOffer.policy.noteOffered()
             self.presentPaywall(
-                reason: String(localized: "Your invoice is on its way. Pro makes the next one a tax-authority-ready e-invoice, sent over Peppol."),
+                reason: String(localized: "Your invoice is on its way. Pro makes the next one an e-invoice (ZUGFeRD and XRechnung), the format Germany makes mandatory for businesses in 2027 and 2028.",
+                               comment: "Paywall reason after sharing an invoice"),
                 placement: .moment)
         }
         return true
@@ -319,80 +340,33 @@ final class InvoicePreviewViewController: UIViewController {
         return sanitized.isEmpty ? "invoice-\(invoice.id.prefix(8))" : sanitized
     }
 
-    private func sendPeppol() {
+    /// Shares the XRechnung file once the person has Pro and the document passes every XRechnung rule; otherwise
+    /// opens the paywall or names what is missing, in the words the status bar uses.
+    private func exportXRechnung(from button: UIView?) {
         guard ensureOwnSeller() else { return }
-        Task {
+        Task { @MainActor in
             guard await ProAccess.shared.refresh() else {
-                presentPaywall(reason: String(localized: "Peppol delivery is a Pay Day Pro feature."))
+                presentPaywall(reason: String(localized: "XRechnung export is part of Pay Day Pro.",
+                                              comment: "Paywall reason when a free user taps Export XRechnung"))
                 return
             }
-            // Peppol delivery is metered: each send costs credits (charged
-            // server-side on an accepted transmission). Gate here so the user
-            // tops up before sending rather than discovering it failed.
-            let balance = await CreditsModel.shared.refresh() ?? CreditsModel.shared.balance
-            if let shortfall = CreditsModel.shortfall(cost: CreditsModel.peppolSendCost, balance: balance) {
-                CreditStorePresenter.present(from: self, shortfall: shortfall)
-                return
-            }
-            guard !invoice.seller.peppolParticipant.isEmpty else {
-                presentAlert(String(localized: "No sender Peppol ID"),
-                             String(localized: "Add your Peppol ID in Business Settings before sending over the network."))
-                return
-            }
-            let buyerPeppol = invoice.buyer.peppolParticipant
-            guard !buyerPeppol.isEmpty else {
-                presentAlert(String(localized: "No Peppol address"),
-                             String(localized: "Add a Peppol ID to this client to send over the network."))
-                return
-            }
-            guard InvoiceValidator.isCompliant(invoice), let ubl = try? UBLInvoiceWriter().xml(for: invoice) else {
-                presentAlert(String(localized: "Not valid yet"),
-                             String(localized: "Resolve the EN 16931 issues shown above before sending."))
-                return
-            }
-            let recipient = PeppolRecipient(
-                endpointID: buyerPeppol.endpointID,
-                schemeID: buyerPeppol.schemeID,
-                countryCode: invoice.buyer.address.countryCode)
-            await transmit(ubl: ubl, recipient: recipient)
-        }
-    }
-
-    @MainActor
-    private func transmit(ubl: String, recipient: PeppolRecipient) async {
-        let hud = UIAlertController(title: String(localized: "Sending…"), message: "\n", preferredStyle: .alert)
-        present(hud, animated: true)
-        let service = PeppolService()
-        do {
-            for try await event in service.send(ublXML: ubl, invoiceNumber: invoice.number, recipient: recipient) {
-                switch event {
-                case .validating: hud.message = String(localized: "Validating…")
-                case .submitting: hud.message = String(localized: "Submitting to Peppol…")
-                case .accepted: hud.message = String(localized: "Accepted by the network.")
-                case .delivered(let id):
-                    Haptics.success()
-                    MidgarLog.info("delivered \(invoice.number): transmission \(id)", category: .peppol)
-                    try? await InvoiceRepository.shared.markSent(id: invoice.id)
-                    await CreditsModel.shared.refresh()
-                    hud.dismiss(animated: true) {
-                        self.presentAlert(String(localized: "Delivered"),
-                                          String(localized: "Transmission \(id) accepted by Peppol.",
-                                                 comment: "Peppol transmission identifier returned by the access point")) {
-                            ReviewPrompt.note(.peak(.completion), from: self)
-                        }
-                    }
-                    return
-                case .failed(let reason):
-                    Haptics.error()
-                    MidgarLog.failure(.network, .refused, "Peppol send failed", category: .peppol)
-                    hud.dismiss(animated: true) { self.presentAlert(String(localized: "Send failed"), reason) }
+            switch XRechnungExport.make(invoice, baseName: exportFilename()) {
+            case .blocked(let issues):
+                Haptics.warning()
+                let lines = issues.prefix(5).map(Localized.message)
+                presentAlert(
+                    String(localized: "Not ready for XRechnung", comment: "Alert title when an invoice misses XRechnung fields"),
+                    lines.isEmpty
+                        ? String(localized: "The XRechnung file couldn't be made. Try again.")
+                        : "• " + lines.joined(separator: "\n• "))
+            case .file(let name, let data):
+                guard let url = writeTemp(data, name: name) else {
+                    presentAlert(String(localized: "Couldn't export"),
+                                 String(localized: "The XRechnung file couldn't be written for sharing. Try again."))
                     return
                 }
+                presentShareSheet([url], from: button)
             }
-        } catch {
-            Haptics.error()
-            MidgarLog.failure(.network, .unknown, "Peppol send failed: \(error)", category: .peppol)
-            hud.dismiss(animated: true) { self.presentAlert(String(localized: "Send failed"), error.localizedDescription) }
         }
     }
 

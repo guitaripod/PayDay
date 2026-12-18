@@ -38,7 +38,8 @@ final class PaywallViewController: UIViewController {
         equalToConstant: PaywallStage.height(inRoom: roomToShow))
 
     init(
-        reason: String = String(localized: "Unlock compliant e-invoicing and Peppol delivery."),
+        reason: String = String(localized: "Unlock e-invoices: ZUGFeRD PDFs and XRechnung files.",
+                                comment: "Default paywall reason"),
         placement: MidgarSignal.Placement = .feature
     ) {
         self.reason = reason
@@ -146,11 +147,13 @@ final class PaywallViewController: UIViewController {
 
         for (symbol, label, detail) in [
             ("checkmark.seal.fill",
-             String(localized: "EN 16931 e-invoices"),
-             String(localized: "Factur-X / ZUGFeRD PDFs that pass tax-authority validation.")),
-            ("paperplane.fill",
-             String(localized: "Peppol delivery"),
-             String(localized: "Send straight into your client's accounting system.")),
+             String(localized: "ZUGFeRD e-invoices", comment: "Paywall benefit title"),
+             String(localized: "Every PDF you share carries the EN 16931 data your client's accounting reads by itself.",
+                    comment: "Paywall benefit detail")),
+            ("doc.badge.arrow.up",
+             String(localized: "XRechnung export", comment: "Paywall benefit title"),
+             String(localized: "The XML file public buyers require, checked against the official German rules before it leaves.",
+                    comment: "Paywall benefit detail")),
         ] {
             stack.addArrangedSubview(benefitRow(symbol: symbol, title: label, detail: detail))
         }

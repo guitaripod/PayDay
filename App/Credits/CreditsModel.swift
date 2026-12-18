@@ -5,9 +5,9 @@ import MidgarCredits
 import MidgarCreditsUI
 import Observation
 
-/// The balance of the wallet for the screens: Settings shows it, the editor and the Peppol send decide from it whether
+/// The balance of the wallet for the screens: Settings shows it, the editor and the reminder decide from it whether
 /// the person can afford the action, and the credit store is built on its source. It is read at launch, when the app
-/// comes to the foreground, after every AI call and Peppol send and after a purchase, and it follows what
+/// comes to the foreground, after every AI call and after a purchase, and it follows what
 /// ``MidgarCredits/events()`` reports, so a purchase made in the credit store reaches every screen without anyone telling
 /// them. UIKit screens bind to ``balanceChanges``, which sends only when the balance actually changed.
 ///
@@ -40,9 +40,6 @@ final class CreditsModel {
         #endif
         return CreditsModel(source: PayDayMidgar.shared.credits)
     }
-
-    /// What a Peppol send costs, charged by mako on an accepted transmission.
-    nonisolated static let peppolSendCost = 30
 
     /// How many more credits an action of `cost` credits needs, or nil when `balance` already covers it.
     nonisolated static func shortfall(cost: Int, balance: Int) -> Int? {

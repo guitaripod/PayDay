@@ -1,7 +1,8 @@
 import Foundation
 
 /// Emits a UN/CEFACT Cross-Industry Invoice (CII, D16B) conforming to EN 16931
-/// — the `factur-x.xml` payload embedded in a Factur-X / ZUGFeRD hybrid PDF.
+/// — the `factur-x.xml` payload embedded in a ZUGFeRD / Factur-X hybrid PDF, or
+/// with the `xrechnung` profile a standalone XRechnung 3.0 file.
 ///
 /// The element order follows the CII XSD `xsd:sequence`, which is mandatory:
 /// `ExchangedDocumentContext` → `ExchangedDocument` → `SupplyChainTradeTransaction`
@@ -21,10 +22,10 @@ public struct CIIInvoiceWriter: Sendable {
     }
 
     /// Produce the CII XML string. Throws if the document is not e-invoiceable
-    /// or fails EN 16931 validation (so we never emit a non-compliant payload).
+    /// or fails the profile's validation (so we never emit a non-compliant payload).
     public func xml(for invoice: Invoice) throws -> String {
         guard invoice.type.isEInvoiceable else { throw EInvoiceError.notEInvoiceable(invoice.type) }
-        let issues = InvoiceValidator.validate(invoice)
+        let issues = InvoiceValidator.validate(invoice, profile: profile)
         if issues.contains(where: { $0.severity == .error }) {
             throw EInvoiceError.validationFailed(issues.filter { $0.severity == .error })
         }
@@ -51,7 +52,7 @@ public struct CIIInvoiceWriter: Sendable {
     private func context() -> XMLBuilder {
         let ctx = XMLBuilder("rsm:ExchangedDocumentContext")
         let process = XMLBuilder("ram:BusinessProcessSpecifiedDocumentContextParameter")
-        process.element("ram:ID", PeppolIdentifiers.profileID)
+        process.element("ram:ID", BusinessProcess.billing)
         ctx.add(process)
         let guideline = XMLBuilder("ram:GuidelineSpecifiedDocumentContextParameter")
         guideline.element("ram:ID", profile.ciiGuidelineID)
@@ -159,8 +160,8 @@ public struct CIIInvoiceWriter: Sendable {
     private func headerAgreement(_ invoice: Invoice) -> XMLBuilder {
         let agreement = XMLBuilder("ram:ApplicableHeaderTradeAgreement")
         agreement.element("ram:BuyerReference", emptyToNil(invoice.buyerReference))
-        agreement.add(tradeParty("ram:SellerTradeParty", invoice.seller, includeContact: true))
-        agreement.add(tradeParty("ram:BuyerTradeParty", invoice.buyer, includeContact: false))
+        agreement.add(tradeParty("ram:SellerTradeParty", invoice.seller, isSeller: true))
+        agreement.add(tradeParty("ram:BuyerTradeParty", invoice.buyer, isSeller: false))
         if !invoice.purchaseOrderReference.trimmed.isEmpty {
             let buyerRef = XMLBuilder("ram:BuyerOrderReferencedDocument")
             buyerRef.element("ram:IssuerAssignedID", invoice.purchaseOrderReference)
@@ -169,20 +170,18 @@ public struct CIIInvoiceWriter: Sendable {
         return agreement
     }
 
-    /// BR-IC-11/12: an intra-Community supply must carry the deliver-to country
-    /// (BT-80, the buyer's country) and the actual delivery date (BT-72, issue
-    /// date as the accepted default) — mirroring the UBL writer's `cac:Delivery`.
+    /// Every invoice states its date of supply (BT-72), which German law requires. An intra-Community supply also
+    /// carries the deliver-to address (BG-15, the buyer's), as BR-IC-11/12 require.
     private func headerDelivery(_ invoice: Invoice) -> XMLBuilder {
         let delivery = XMLBuilder("ram:ApplicableHeaderTradeDelivery")
-        guard invoice.lines.contains(where: { $0.vatCategory == .intraCommunity }) else { return delivery }
-        let shipTo = XMLBuilder("ram:ShipToTradeParty")
-        let address = XMLBuilder("ram:PostalTradeAddress")
-        address.element("ram:CountryID", emptyToNil(invoice.buyer.address.countryCode))
-        shipTo.add(address)
-        delivery.add(shipTo)
+        if invoice.lines.contains(where: { $0.vatCategory == .intraCommunity }) {
+            let shipTo = XMLBuilder("ram:ShipToTradeParty")
+            shipTo.add(postalAddress(invoice.buyer.address))
+            delivery.add(shipTo)
+        }
         let event = XMLBuilder("ram:ActualDeliverySupplyChainEvent")
         let occurrence = XMLBuilder("ram:OccurrenceDateTime")
-        occurrence.add(XMLBuilder("udt:DateTimeString", text: invoice.issueDate.ciiString).attr("format", "102"))
+        occurrence.add(XMLBuilder("udt:DateTimeString", text: invoice.supplyDate.ciiString).attr("format", "102"))
         event.add(occurrence)
         delivery.add(event)
         return delivery
@@ -218,15 +217,7 @@ public struct CIIInvoiceWriter: Sendable {
         }
         settlement.element("ram:InvoiceCurrencyCode", cur)
 
-        if !invoice.paymentMeans.iban.trimmed.isEmpty {
-            let means = XMLBuilder("ram:SpecifiedTradeSettlementPaymentMeans")
-            means.element("ram:TypeCode", invoice.paymentMeans.method.rawValue)
-            let account = XMLBuilder("ram:PayeePartyCreditorFinancialAccount")
-            account.element("ram:IBANID", invoice.paymentMeans.normalizedIBAN)
-            if !invoice.paymentMeans.accountName.trimmed.isEmpty {
-                account.element("ram:AccountName", invoice.paymentMeans.accountName)
-            }
-            means.add(account)
+        if let means = paymentMeans(invoice.paymentMeans) {
             settlement.add(means)
         }
 
@@ -239,7 +230,7 @@ public struct CIIInvoiceWriter: Sendable {
             }
             tax.element("ram:BasisAmount", breakdown.taxableBase.canonicalString)
             tax.element("ram:CategoryCode", breakdown.category.rawValue)
-            if breakdown.category.emitsRate {
+            if breakdown.category.emitsRate || profile == .xrechnung {
                 tax.element("ram:RateApplicablePercent", decimalString(breakdown.ratePercent, scale: 2))
             }
             settlement.add(tax)
@@ -268,6 +259,24 @@ public struct CIIInvoiceWriter: Sendable {
         return settlement
     }
 
+    /// BG-16 PAYMENT INSTRUCTIONS. A credit transfer is only stated with the account it goes to (BR-61); every other
+    /// method is stated by its code alone, so XRechnung's required payment instructions (BR-DE-1) are present.
+    private func paymentMeans(_ paymentMeans: PaymentMeans) -> XMLBuilder? {
+        let hasAccount = !paymentMeans.normalizedIBAN.isEmpty
+        if paymentMeans.method == .creditTransfer && !hasAccount { return nil }
+        let means = XMLBuilder("ram:SpecifiedTradeSettlementPaymentMeans")
+        means.element("ram:TypeCode", paymentMeans.method.rawValue)
+        if hasAccount && paymentMeans.method == .creditTransfer {
+            let account = XMLBuilder("ram:PayeePartyCreditorFinancialAccount")
+            account.element("ram:IBANID", paymentMeans.normalizedIBAN)
+            if !paymentMeans.accountName.trimmed.isEmpty {
+                account.element("ram:AccountName", paymentMeans.accountName)
+            }
+            means.add(account)
+        }
+        return means
+    }
+
     private func monetarySummation(_ totals: ComputedTotals, cur: String) -> XMLBuilder {
         let s = totals.summary
         let mon = XMLBuilder("ram:SpecifiedTradeSettlementHeaderMonetarySummation")
@@ -288,24 +297,21 @@ public struct CIIInvoiceWriter: Sendable {
         return mon
     }
 
-    private func tradeParty(_ tag: String, _ party: Party, includeContact: Bool) -> XMLBuilder {
+    private func tradeParty(_ tag: String, _ party: Party, isSeller: Bool) -> XMLBuilder {
         let node = XMLBuilder(tag)
+        if isSeller, let sellerID = taxNumberAsSellerIdentifier(party) {
+            node.element("ram:ID", sellerID)
+        }
         node.element("ram:Name", party.legalName)
         if !party.legalRegistrationID.trimmed.isEmpty {
             let legal = XMLBuilder("ram:SpecifiedLegalOrganization")
             legal.element("ram:ID", party.legalRegistrationID)
             node.add(legal)
         }
-        if includeContact, let contact = definedTradeContact(party) {
+        if isSeller, let contact = definedTradeContact(party) {
             node.add(contact)
         }
-        let address = XMLBuilder("ram:PostalTradeAddress")
-        address.element("ram:PostcodeCode", emptyToNil(party.address.postalCode))
-        address.element("ram:LineOne", emptyToNil(party.address.line1))
-        address.element("ram:LineTwo", emptyToNil(party.address.line2))
-        address.element("ram:CityName", emptyToNil(party.address.city))
-        address.element("ram:CountryID", emptyToNil(party.address.countryCode))
-        node.add(address)
+        node.add(postalAddress(party.address))
         if !party.email.trimmed.isEmpty {
             let comm = XMLBuilder("ram:URIUniversalCommunication")
             comm.add(XMLBuilder("ram:URIID", text: party.email).attr("schemeID", "EM"))
@@ -313,10 +319,34 @@ public struct CIIInvoiceWriter: Sendable {
         }
         if party.hasVATID {
             let reg = XMLBuilder("ram:SpecifiedTaxRegistration")
-            reg.add(XMLBuilder("ram:ID", text: party.vatID).attr("schemeID", "VA"))
+            reg.add(XMLBuilder("ram:ID", text: party.vatID.normalizedVATID).attr("schemeID", "VA"))
+            node.add(reg)
+        }
+        if isSeller && party.hasTaxNumber {
+            let reg = XMLBuilder("ram:SpecifiedTaxRegistration")
+            reg.add(XMLBuilder("ram:ID", text: party.taxNumber.trimmed).attr("schemeID", "FC"))
             node.add(reg)
         }
         return node
+    }
+
+    /// A postal address in the CII sequence. The deliver-to address (BG-15) is the buyer's whole address, because
+    /// XRechnung needs its city and postcode whenever the group is present (BR-DE-10, BR-DE-11).
+    private func postalAddress(_ postal: PostalAddress) -> XMLBuilder {
+        let address = XMLBuilder("ram:PostalTradeAddress")
+        address.element("ram:PostcodeCode", emptyToNil(postal.postalCode))
+        address.element("ram:LineOne", emptyToNil(postal.line1))
+        address.element("ram:LineTwo", emptyToNil(postal.line2))
+        address.element("ram:CityName", emptyToNil(postal.city))
+        address.element("ram:CountryID", emptyToNil(postal.countryCode))
+        return address
+    }
+
+    /// BT-29: a seller with neither a VAT identifier nor a registration number (a German freelancer with only a
+    /// Steuernummer) is identified by its tax number, so the buyer can still match the supplier (BR-CO-26).
+    private func taxNumberAsSellerIdentifier(_ party: Party) -> String? {
+        guard !party.hasVATID, party.legalRegistrationID.trimmed.isEmpty, party.hasTaxNumber else { return nil }
+        return party.taxNumber.trimmed
     }
 
     /// BG-6 SELLER CONTACT, emitted when the party carries any contact detail.

@@ -29,7 +29,7 @@ final class PayDayMidgar: Sendable {
     /// The longest a call waits for the Midgar ID's access token before it goes without.
     static let tokenWait: Duration = .seconds(2)
 
-    /// How long an advisory call to the worker (VIES, FX, Peppol lookup) or the Peppol send waits before it gives up.
+    /// How long an advisory call to the worker (VIES, FX) or the account deletion waits before it gives up.
     static let workerTimeout: TimeInterval = 12
 
     static let shared = PayDayMidgar()

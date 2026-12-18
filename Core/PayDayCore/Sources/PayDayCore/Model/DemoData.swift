@@ -18,9 +18,7 @@ public enum DemoData {
                 postalCode: "00100",
                 countryCode: "FI"),
             vatID: "FI12345678",
-            legalRegistrationID: "1234567-8",
-            peppolEndpointID: "003712345678",
-            peppolSchemeID: "0216")
+            legalRegistrationID: "1234567-8")
     }
 
     /// The fictional seller's bank details, as seeded into the first-run profile.
@@ -40,10 +38,9 @@ public enum DemoData {
 
     private static func identity(of party: Party) -> [String] {
         [
-            party.legalName.trimmed, party.vatID.normalizedVATID, party.legalRegistrationID.trimmed,
+            party.legalName.trimmed, party.vatID.normalizedVATID, party.legalRegistrationID.trimmed, party.taxNumber.trimmed,
             party.address.line1.trimmed, party.address.city.trimmed, party.address.postalCode.trimmed,
             party.address.countryCode.trimmed.uppercased(),
-            party.peppolSchemeID.trimmed, party.peppolEndpointID.trimmed,
         ]
     }
 
@@ -58,9 +55,7 @@ public enum DemoData {
                 city: "Berlin",
                 postalCode: "10117",
                 countryCode: "DE"),
-            vatID: "DE123456789",
-            peppolEndpointID: "DE123456789",
-            peppolSchemeID: "9930")
+            vatID: "DE123456789")
     }
 
     /// A domestic (Finnish) invoice with standard 25.5% VAT and a discounted line.

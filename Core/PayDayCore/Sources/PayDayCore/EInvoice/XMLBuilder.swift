@@ -1,7 +1,7 @@
 import Foundation
 
-/// A minimal, dependency-free XML element tree and serializer. EN 16931 CII and
-/// Peppol UBL are order-sensitive (their XSDs are `xsd:sequence`), so the writer
+/// A minimal, dependency-free XML element tree and serializer. EN 16931 CII is
+/// order-sensitive (its XSD is `xsd:sequence`), so the writer
 /// preserves child insertion order and emits canonical, pretty-printed output
 /// with correct entity escaping. No Foundation XML APIs — this builds on Linux.
 public final class XMLBuilder {

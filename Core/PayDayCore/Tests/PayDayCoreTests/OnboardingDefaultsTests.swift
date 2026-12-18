@@ -16,15 +16,14 @@ struct SampleSellerTests {
     }
 
     @Test("Changing any identifying field makes it the user's own business",
-          arguments: ["legalName", "vatID", "legalRegistrationID", "peppolEndpointID", "peppolSchemeID"])
+          arguments: ["legalName", "vatID", "legalRegistrationID", "taxNumber"])
     func editedIsNotSample(_ field: String) {
         var party = DemoData.sampleSeller()
         switch field {
         case "legalName": party.legalName = "Mine"
         case "vatID": party.vatID = "BE0123456789"
         case "legalRegistrationID": party.legalRegistrationID = "0123456789"
-        case "peppolEndpointID": party.peppolEndpointID = "0123456789"
-        default: party.peppolSchemeID = "0208"
+        default: party.taxNumber = "30/123/45678"
         }
         #expect(!DemoData.isSampleSeller(party))
     }

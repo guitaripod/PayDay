@@ -98,7 +98,8 @@ final class InvoicePDFRenderer {
         cursor += drawWrapped(party.legalName, x: x, y: cursor, width: width,
                               font: .systemFont(ofSize: 14, weight: .semibold), color: Ink.primary)
         let lines = [party.address.singleLine, party.email,
-                     party.hasVATID ? String(localized: "VAT \(party.vatID)", comment: "Invoice PDF line showing a party VAT identifier") : ""]
+                     party.hasVATID ? String(localized: "VAT \(party.vatID)", comment: "Invoice PDF line showing a party VAT identifier") : "",
+                     party.hasTaxNumber ? String(localized: "Tax no. \(party.taxNumber)", comment: "Invoice PDF line showing the seller's tax number (German Steuernummer)") : ""]
             .filter { !$0.isEmpty }
         for line in lines {
             cursor += drawWrapped(line, x: x, y: cursor, width: width,
@@ -108,11 +109,15 @@ final class InvoicePDFRenderer {
     }
 
     private func drawMeta(_ invoice: Invoice, top: CGFloat) -> CGFloat {
-        let items: [(String, String)] = [
+        var items: [(String, String)] = [
             (String(localized: "\(Localized.name(invoice.type)) no.", comment: "Invoice PDF meta caption, e.g. Invoice no."), invoice.number),
             (String(localized: "Issued", comment: "Invoice PDF meta caption for the issue date"), Format.date(invoice.issueDate, locale: style.locale)),
-            (String(localized: "Due", comment: "Invoice PDF meta caption for the payment due date"), Format.date(invoice.dueDate, locale: style.locale)),
         ]
+        if invoice.type.isEInvoiceable {
+            items.append((String(localized: "Date of supply", comment: "Invoice PDF meta caption for the date of supply (Leistungsdatum)"),
+                          Format.date(invoice.supplyDate, locale: style.locale)))
+        }
+        items.append((String(localized: "Due", comment: "Invoice PDF meta caption for the payment due date"), Format.date(invoice.dueDate, locale: style.locale)))
         var x = margin
         let columnWidth = (pageSize.width - margin * 2) / CGFloat(items.count)
         for (caption, value) in items {

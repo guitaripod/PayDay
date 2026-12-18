@@ -17,10 +17,12 @@ JAVA="${JAVA:-/opt/homebrew/opt/openjdk/bin/java}"
 command -v "$JAVA" >/dev/null 2>&1 || JAVA="$(command -v java || true)"
 [ -n "$JAVA" ] || { echo "❌ Java not found (brew install openjdk)"; exit 1; }
 
-MUSTANG="${MUSTANG_JAR:-/tmp/mustang-cli.jar}"
+MUSTANG_VERSION=2.27.0
+MUSTANG="${MUSTANG_JAR:-$HOME/.local/share/mustang/Mustang-CLI-$MUSTANG_VERSION.jar}"
 if [ ! -f "$MUSTANG" ]; then
-  echo "▸ downloading Mustangproject CLI"
-  curl -sL -o "$MUSTANG" "https://github.com/ZUGFeRD/mustangproject/releases/download/core-2.16.1/Mustang-CLI-2.16.1.jar"
+  echo "▸ downloading Mustangproject CLI $MUSTANG_VERSION"
+  mkdir -p "$(dirname "$MUSTANG")"
+  curl -fsSL -o "$MUSTANG" "https://github.com/ZUGFeRD/mustangproject/releases/download/core-$MUSTANG_VERSION/Mustang-CLI-$MUSTANG_VERSION.jar"
 fi
 
 DEST="${1:-platform=iOS Simulator,name=iPhone 17 Pro}"

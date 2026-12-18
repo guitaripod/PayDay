@@ -3,7 +3,7 @@ import PayDayCore
 import MidgarCore
 
 /// Create or edit a client, including the VAT id (with a live VIES check) and
-/// the Peppol participant id needed for network delivery.
+/// the reference (a German public buyer's Leitweg-ID) its invoices must carry.
 final class ClientEditorViewController: UIViewController {
     private var party: Party
     private let onSave: (Party) -> Void
@@ -16,11 +16,10 @@ final class ClientEditorViewController: UIViewController {
     private let postalField = ClientEditorViewController.field(String(localized: "Postal code"))
     private let countryField = ClientEditorViewController.field(String(localized: "Country code (e.g. DE)", comment: "Placeholder for the ISO 3166 two-letter country code"))
     private let vatField = ClientEditorViewController.field(String(localized: "VAT ID (e.g. DE123456789)", comment: "Placeholder for the buyer VAT identifier, EN 16931 BT-48"))
-    private let peppolField = ClientEditorViewController.field(String(localized: "Peppol ID (scheme:id)", comment: "Placeholder for the Peppol participant identifier; scheme and id are literal"))
+    private let referenceField = ClientEditorViewController.field(
+        String(localized: "Leitweg-ID or reference (optional)", comment: "Placeholder for the buyer reference this client asks every invoice to carry, EN 16931 BT-10"),
+        capitalization: .none)
     private let vatStatusLabel = UILabel()
-    private let peppolStatusLabel = UILabel()
-    private let peppolFixButton = UIButton(type: .system)
-    private var peppolSuggestion: PeppolID?
     private let barFoot = BarFoot()
 
     init(party: Party?, onSave: @escaping (Party) -> Void) {
@@ -72,10 +71,6 @@ final class ClientEditorViewController: UIViewController {
         populate()
         build()
         configureFieldChaining()
-        peppolField.addAction(UIAction { [weak self] _ in self?.refreshPeppolAdvisory() }, for: .editingChanged)
-        countryField.addAction(UIAction { [weak self] _ in self?.refreshPeppolAdvisory() }, for: .editingDidEnd)
-        vatField.addAction(UIAction { [weak self] _ in self?.refreshPeppolAdvisory() }, for: .editingDidEnd)
-        refreshPeppolAdvisory()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -84,7 +79,7 @@ final class ClientEditorViewController: UIViewController {
     }
 
     private var orderedFields: [UITextField] {
-        [nameField, emailField, line1Field, cityField, postalField, countryField, vatField, peppolField]
+        [nameField, emailField, line1Field, cityField, postalField, countryField, vatField, referenceField]
     }
 
     private func configureFieldChaining() {
@@ -103,25 +98,18 @@ final class ClientEditorViewController: UIViewController {
         postalField.text = party.address.postalCode
         countryField.text = party.address.countryCode
         vatField.text = party.vatID
-        peppolField.text = party.peppolEndpointID.isEmpty ? "" : "\(party.peppolSchemeID):\(party.peppolEndpointID)"
+        referenceField.text = party.buyerReference
         vatField.addAction(UIAction { [weak self] _ in self?.checkVAT() }, for: .editingDidEnd)
     }
 
     private func build() {
         vatStatusLabel.font = .systemFont(ofSize: 12, weight: .medium)
         vatStatusLabel.textColor = DesignSystem.Color.secondary
-        peppolStatusLabel.font = .systemFont(ofSize: 12, weight: .medium)
-        peppolStatusLabel.textColor = DesignSystem.Color.secondary
-        peppolStatusLabel.numberOfLines = 0
-        peppolFixButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
-        peppolFixButton.contentHorizontalAlignment = .leading
-        peppolFixButton.isHidden = true
-        peppolFixButton.addAction(UIAction { [weak self] _ in self?.applyPeppolSuggestion() }, for: .touchUpInside)
 
         let scroll = UIScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
         let stack = UIStackView(arrangedSubviews: [
-            nameField, emailField, line1Field, cityField, postalField, countryField, vatField, vatStatusLabel, peppolField, peppolStatusLabel, peppolFixButton,
+            nameField, emailField, line1Field, cityField, postalField, countryField, vatField, vatStatusLabel, referenceField,
         ])
         stack.axis = .vertical
         stack.spacing = DesignSystem.Spacing.m
@@ -166,7 +154,7 @@ final class ClientEditorViewController: UIViewController {
             line1: line1Field.text ?? "", city: cityField.text ?? "",
             postalCode: postalField.text ?? "", countryCode: countryField.text ?? "")
         party.vatID = (vatField.text ?? "").normalizedVATID
-        applyPeppol(peppolField.text ?? "", into: &party)
+        party.buyerReference = (referenceField.text ?? "").trimmed
         let saved = party
         navigationItem.rightBarButtonItem?.isEnabled = false
         Task { @MainActor [weak self] in
@@ -185,61 +173,13 @@ final class ClientEditorViewController: UIViewController {
         }
     }
 
-    /// Always rewrites the party's Peppol address from the field, so clearing it
-    /// removes a stale endpoint instead of leaving one that would still be used
-    /// for real delivery. A legacy Finnish `0037` OVT is upgraded to the mandated
-    /// `0216` on save. Colon-less input clears the address (never blocks saving).
-    private func applyPeppol(_ raw: String, into party: inout Party) {
-        let input = raw.trimmed
-        if input.contains(":") {
-            let id = PeppolParticipant.normalized(PeppolID(parsing: input))
-            party.peppolSchemeID = id.schemeID
-            party.peppolEndpointID = id.endpointID
-        } else {
-            party.peppolSchemeID = ""
-            party.peppolEndpointID = ""
-        }
-    }
-
-    /// Live, country-aware guidance for the Peppol field — for Finnish parties it
-    /// steers a blank/legacy/malformed id toward a `0216` OVT and offers the
-    /// corrected value as a one-tap fix. Purely advisory; never blocks saving.
-    private func refreshPeppolAdvisory() {
-        let raw = (peppolField.text ?? "").trimmed
-        if !raw.isEmpty && !raw.contains(":") {
-            setPeppolHint(String(localized: "Use scheme:id — the scheme is a 4-digit code, e.g. 0216:003712345678.",
-                                 comment: "Peppol participant id format hint; \"scheme:id\" is literal syntax"),
-                          warning: true, suggestion: nil)
-            return
-        }
-        let id = PeppolID(parsing: raw)
-        let advisory = PeppolParticipant.advisory(
-            schemeID: id.schemeID, endpointID: id.endpointID,
-            countryCode: countryField.text ?? "", vatID: vatField.text ?? "",
-            businessID: party.legalRegistrationID)
-        setPeppolHint(advisory?.message, warning: advisory?.level == .warning, suggestion: advisory?.suggestion)
-    }
-
-    private func setPeppolHint(_ text: String?, warning: Bool, suggestion: PeppolID?) {
-        peppolStatusLabel.text = text
-        peppolStatusLabel.textColor = warning ? DesignSystem.Color.overdue : DesignSystem.Color.secondary
-        peppolSuggestion = suggestion
-        peppolFixButton.isHidden = suggestion == nil
-        if let suggestion { peppolFixButton.setTitle(String(localized: "Use \(suggestion.wire)", comment: "Button offering a corrected Peppol participant id"), for: .normal) }
-    }
-
-    private func applyPeppolSuggestion() {
-        guard let suggestion = peppolSuggestion else { return }
-        peppolField.text = suggestion.wire
-        refreshPeppolAdvisory()
-    }
-
-    private static func field(_ placeholder: String, keyboard: UIKeyboardType = .default) -> UITextField {
+    private static func field(_ placeholder: String, keyboard: UIKeyboardType = .default,
+                              capitalization: UITextAutocapitalizationType? = nil) -> UITextField {
         let field = UITextField()
         field.placeholder = placeholder
         field.borderStyle = .roundedRect
         field.keyboardType = keyboard
-        field.autocapitalizationType = keyboard == .emailAddress ? .none : .words
+        field.autocapitalizationType = capitalization ?? (keyboard == .emailAddress ? .none : .words)
         field.font = DesignSystem.Typography.body()
         field.adjustsFontForContentSizeCategory = true
         return field

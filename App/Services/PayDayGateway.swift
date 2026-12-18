@@ -15,7 +15,7 @@ nonisolated struct PayDayGateway: Sendable {
     }
 
     /// Sends a call and returns the 2xx body. Throws the client's error for any other status. A call is sent once
-    /// unless it is a GET and `neverRetries` is false, so the Peppol send and the account deletion are never repeated
+    /// unless it is a GET and `neverRetries` is false, so the account deletion is never repeated
     /// by the transport and a caller with its own retry loop keeps control of how often a POST repeats.
     @discardableResult
     func send(

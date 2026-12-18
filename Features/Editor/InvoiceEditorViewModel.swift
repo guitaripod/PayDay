@@ -82,7 +82,13 @@ final class InvoiceEditorViewModel {
         validationPublisher.send(invoice.type.isEInvoiceable ? InvoiceValidator.validate(invoice) : [])
     }
 
-    func setBuyer(_ party: Party) { invoice.buyer = party; publish() }
+    /// Puts the client on the invoice, with the reference that client asks for unless this invoice already has one.
+    func setBuyer(_ party: Party) {
+        invoice.buyer = party
+        if invoice.buyerReference.trimmed.isEmpty { invoice.buyerReference = party.buyerReference.trimmed }
+        publish()
+    }
+    func setBuyerReference(_ value: String) { invoice.buyerReference = value.trimmed; publish() }
     func setNumber(_ value: String) {
         invoice.number = value
         numberIsManual = value.trimmed != peekedNumber
@@ -94,6 +100,11 @@ final class InvoiceEditorViewModel {
         publish()
     }
     func setDueDate(_ date: CalendarDate) { invoice.dueDate = date; publish() }
+    /// The date of supply; picking the issue date itself clears it, so it keeps following the issue date.
+    func setDeliveryDate(_ date: CalendarDate) {
+        invoice.deliveryDate = date == invoice.issueDate ? nil : date
+        publish()
+    }
     func setNote(_ value: String) { invoice.note = value; publish() }
     func setPaymentTerms(_ value: String) { invoice.paymentTerms = value; publish() }
 
@@ -136,19 +147,27 @@ final class InvoiceEditorViewModel {
     }
 
     func appendDraftedLines(_ drafts: [InvoiceAIService.DraftedLine]) {
-        let rate = Decimal(AppSettings.defaultVATRatePercent)
+        let vat = defaultVAT()
         for draft in drafts {
             invoice.lines.append(LineItem(
                 id: UUID().uuidString, name: draft.name, details: draft.details,
                 quantity: draft.quantity, unitPrice: draft.unitPrice,
-                vatCategory: .standard, vatRatePercent: rate))
+                vatCategory: vat.category, vatRatePercent: vat.rate))
         }
         publish()
     }
 
     func newLineTemplate() -> LineItem {
-        LineItem(id: UUID().uuidString, name: "", quantity: 1, unit: .hour, unitPrice: 0,
-                 vatCategory: .standard, vatRatePercent: Decimal(AppSettings.defaultVATRatePercent))
+        let vat = defaultVAT()
+        return LineItem(id: UUID().uuidString, name: "", quantity: 1, unit: .hour, unitPrice: 0,
+                        vatCategory: vat.category, vatRatePercent: vat.rate)
+    }
+
+    /// A new line's VAT: exempt for a small business under § 19 UStG, which charges none, otherwise the default rate.
+    private func defaultVAT() -> (category: VATCategory, rate: Decimal) {
+        invoice.seller.usesSmallBusinessScheme
+            ? (.exempt, 0)
+            : (.standard, Decimal(AppSettings.defaultVATRatePercent))
     }
 
     func save(completion: ((Invoice?) -> Void)? = nil) {

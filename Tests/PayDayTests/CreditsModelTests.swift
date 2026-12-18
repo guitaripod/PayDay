@@ -93,8 +93,7 @@ struct CreditsModelTests {
         #expect(model.source == nil)
     }
 
-    @Test func aPeppolSendNeedsThirtyCreditsAndTheShortfallIsWhatIsMissing() {
-        #expect(CreditsModel.peppolSendCost == 30)
+    @Test func theShortfallIsWhatIsMissing() {
         #expect(CreditsModel.shortfall(cost: 30, balance: 12) == 18)
         #expect(CreditsModel.shortfall(cost: 30, balance: 0) == 30)
         #expect(CreditsModel.shortfall(cost: 30, balance: 30) == nil)

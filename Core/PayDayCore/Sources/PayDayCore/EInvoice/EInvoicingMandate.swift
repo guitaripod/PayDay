@@ -7,7 +7,7 @@ import Foundation
 public struct EInvoicingMandate: Sendable, Equatable {
     /// The channel a mandated e-invoice travels on.
     public enum Channel: Sendable, Equatable {
-        /// The Peppol network — the channel Pay Day delivers on.
+        /// The Peppol network, which Pay Day does not send on.
         case peppol
         /// A state-run clearance platform Pay Day does not submit to (KSeF, SDI, …).
         case nationalPlatform(String)
@@ -73,11 +73,6 @@ public struct EInvoicingMandate: Sendable, Equatable {
             return passed.isEmpty ? .scheduled(first: next) : .phasingIn(next: next)
         }
         return .noMandate
-    }
-
-    /// Whether Pay Day's Peppol delivery is the way to satisfy this regime.
-    public var peppolSatisfies: Bool {
-        channel == .peppol
     }
 }
 

@@ -44,7 +44,8 @@ struct PayDayCreditStoreView: View {
                 }
                 if features.creditsCoverAIDrafting {
                     Section {
-                        Text(String(localized: "Credits cover each invoice you send over Peppol and optional AI drafting. The app is fully usable without them."))
+                        Text(String(localized: "Credits cover optional AI drafting: line items and payment reminders. The app is fully usable without them.",
+                                    comment: "Credit store footer"))
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }

@@ -34,7 +34,7 @@ public struct PaymentMeans: Sendable, Equatable, Hashable, Codable {
     public var remittanceReference: String
 
     /// The IBAN stripped of the spaces banks print for readability and
-    /// uppercased — the only form an EN 16931 Schematron / Peppol access point
+    /// uppercased — the only form an EN 16931 or XRechnung Schematron
     /// accepts on the wire (BT-84). Display keeps the user's spacing.
     public var normalizedIBAN: String {
         iban.filter { !$0.isWhitespace }.uppercased()

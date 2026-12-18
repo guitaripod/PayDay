@@ -165,6 +165,11 @@ final class InvoiceEditorViewController: UIViewController {
         navigationController?.pushViewController(picker, animated: true)
     }
 
+    private func editBuyerReference() {
+        promptText(title: String(localized: "Buyer reference", comment: "Invoice row: the reference the client asks for (EN 16931 BT-10)"),
+                   value: invoice?.buyerReference ?? "") { [weak self] in self?.viewModel.setBuyerReference($0) }
+    }
+
     private func editLine(_ line: LineItem?) {
         let model = line ?? viewModel.newLineTemplate()
         let editor = LineItemEditorViewController(
@@ -297,8 +302,8 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch Section(rawValue: section)! {
-        case .details: return 3
-        case .client: return 1
+        case .details: return detailRows.count
+        case .client: return 2
         case .lines: return (invoice?.lines.count ?? 0) + (showsLineItemDrafting ? 2 : 1)
         case .notes: return 2
         }
@@ -313,15 +318,21 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
 
         switch Section(rawValue: indexPath.section)! {
         case .details:
-            switch indexPath.row {
-            case 0: config.text = String(localized: "Number"); config.secondaryText = invoice.number
-            case 1: config.text = String(localized: "Issued", comment: "Row label for the invoice issue date"); config.secondaryText = Format.date(invoice.issueDate)
-            default: config.text = String(localized: "Due", comment: "Row label for the payment due date"); config.secondaryText = Format.date(invoice.dueDate)
+            switch detailRows[indexPath.row] {
+            case .number: config.text = String(localized: "Number"); config.secondaryText = invoice.number
+            case .issued: config.text = String(localized: "Issued", comment: "Row label for the invoice issue date"); config.secondaryText = Format.date(invoice.issueDate)
+            case .delivered: config.text = String(localized: "Date of supply", comment: "Row label for the date of supply (Leistungsdatum)"); config.secondaryText = Format.date(invoice.supplyDate)
+            case .due: config.text = String(localized: "Due", comment: "Row label for the payment due date"); config.secondaryText = Format.date(invoice.dueDate)
             }
-        case .client:
+        case .client where indexPath.row == 0:
             config.text = invoice.buyer.legalName.isEmpty ? String(localized: "Select a client") : invoice.buyer.displayName
             if !invoice.buyer.address.singleLine.isEmpty { config.secondaryText = invoice.buyer.address.singleLine }
             cell.accessoryType = .disclosureIndicator
+        case .client:
+            config.text = String(localized: "Buyer reference", comment: "Invoice row: the reference the client asks for (EN 16931 BT-10)")
+            config.secondaryText = invoice.buyerReference.isEmpty
+                ? String(localized: "Leitweg-ID or order reference", comment: "Placeholder under the Buyer reference row")
+                : invoice.buyerReference
         case .lines:
             let lineCount = invoice.lines.count
             if indexPath.row < lineCount {
@@ -356,7 +367,8 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
         guard let invoice else { return }
         switch Section(rawValue: indexPath.section)! {
         case .details: editDetail(row: indexPath.row)
-        case .client: editClient()
+        case .client where indexPath.row == 0: editClient()
+        case .client: editBuyerReference()
         case .lines:
             let count = invoice.lines.count
             if indexPath.row < count { editLine(invoice.lines[indexPath.row]) }
@@ -419,13 +431,23 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
         }
     }
 
+    private enum DetailRow { case number, issued, delivered, due }
+
+    /// Estimates carry no date of supply, so their details skip the Delivered row.
+    private var detailRows: [DetailRow] {
+        invoice?.type.isEInvoiceable == false ? [.number, .issued, .due] : [.number, .issued, .delivered, .due]
+    }
+
     private func editDetail(row: Int) {
-        switch row {
-        case 0: promptText(title: String(localized: "Invoice number"), value: invoice?.number ?? "") { [weak self] in self?.viewModel.setNumber($0) }
-        case 1:
+        switch detailRows[row] {
+        case .number: promptText(title: String(localized: "Invoice number"), value: invoice?.number ?? "") { [weak self] in self?.viewModel.setNumber($0) }
+        case .issued:
             let window = Self.dateWindow()
             promptDate(title: String(localized: "Issue date"), value: invoice?.issueDate, minimum: window.lowerBound, maximum: window.upperBound) { [weak self] in self?.viewModel.setIssueDate($0) }
-        default:
+        case .delivered:
+            let window = Self.dateWindow()
+            promptDate(title: String(localized: "Date of supply", comment: "Date picker title for when the goods or service were delivered (Leistungsdatum)"), value: invoice?.supplyDate, minimum: window.lowerBound, maximum: window.upperBound) { [weak self] in self?.viewModel.setDeliveryDate($0) }
+        case .due:
             promptDate(title: String(localized: "Due date"), value: invoice?.dueDate, minimum: invoice?.issueDate, maximum: Self.dateWindow().upperBound) { [weak self] in self?.viewModel.setDueDate($0) }
         }
     }

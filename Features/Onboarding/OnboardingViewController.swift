@@ -62,7 +62,8 @@ final class OnboardingViewController: UIViewController {
         let title = DesignSystem.label(String(localized: "Pay Day", comment: "App name shown on the welcome screen"), font: DesignSystem.Typography.largeTitle())
         title.textAlignment = .center
         let subtitle = DesignSystem.label(
-            String(localized: "Beautiful invoices for free — and EU-compliant e-invoices (Factur-X, Peppol) when you need them."),
+            String(localized: "Beautiful invoices for free, and e-invoices (ZUGFeRD, XRechnung) when you need them.",
+                   comment: "Welcome screen subtitle"),
             font: DesignSystem.Typography.body(), color: DesignSystem.Color.secondary)
         subtitle.textAlignment = .center
 
@@ -74,7 +75,8 @@ final class OnboardingViewController: UIViewController {
         let features = UIStackView(arrangedSubviews: [
             feature("doc.text.fill", String(localized: "Unlimited invoices & estimates, your logo, any currency")),
             feature("checkmark.seal.fill", String(localized: "One tap to a tax-authority-ready e-invoice")),
-            feature("paperplane.fill", String(localized: "Send over the Peppol network across the EU")),
+            feature("doc.badge.arrow.up", String(localized: "XRechnung files checked against the official rules",
+                                                comment: "Welcome screen feature line")),
             lineDrafting,
         ])
         features.axis = .vertical

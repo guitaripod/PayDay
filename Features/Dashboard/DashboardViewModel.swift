@@ -13,7 +13,6 @@ final class DashboardViewModel {
         let recent: [Invoice]
         let sellerConfigured: Bool
         let sellerCountryCode: String
-        let sellerPeppolConfigured: Bool
     }
 
     let snapshotPublisher = PassthroughSubject<Snapshot, Never>()
@@ -47,8 +46,7 @@ final class DashboardViewModel {
                     overdueCount: all.filter { $0.status == .overdue }.count,
                     recent: Array(all.prefix(8)),
                     sellerConfigured: sellerConfigured,
-                    sellerCountryCode: Self.countryCode(for: ownSeller),
-                    sellerPeppolConfigured: !(ownSeller?.peppolParticipant.isEmpty ?? true))
+                    sellerCountryCode: Self.countryCode(for: ownSeller))
                 snapshotPublisher.send(snapshot)
             } catch {
                 MidgarLog.error("dashboard load failed: \(error)", category: .db)

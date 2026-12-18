@@ -2,7 +2,7 @@ import Foundation
 
 /// What a document is. Estimates (quotes) share the invoice model but are never
 /// e-invoiced; invoices and credit notes carry UNCL 1001 type codes (BT-3) and
-/// are eligible for Factur-X / Peppol output.
+/// are eligible for ZUGFeRD / Factur-X and XRechnung output.
 public enum DocumentType: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
     case invoice
     case estimate

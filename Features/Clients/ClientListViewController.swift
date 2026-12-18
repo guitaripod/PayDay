@@ -37,7 +37,8 @@ final class ClientListViewController: UIViewController {
 
         let empty = DesignSystem.emptyState(
             symbol: "person.crop.circle.badge.plus", title: String(localized: "No clients yet"),
-            subtitle: String(localized: "Add the businesses you invoice. Their VAT ID and Peppol address power compliant e-invoices."),
+            subtitle: String(localized: "Add the businesses you invoice. Their VAT ID, address and email make your e-invoices complete.",
+                              comment: "Empty client list subtitle"),
             ctaTitle: String(localized: "Add client"), ctaAction: { [weak self] in self?.edit(nil) })
         empty.translatesAutoresizingMaskIntoConstraints = false
         empty.isHidden = true

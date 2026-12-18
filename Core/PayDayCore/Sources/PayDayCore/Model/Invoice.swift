@@ -66,6 +66,9 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
 
     /// For a credit note, the invoice it corrects (BT-25).
     public var precedingInvoiceNumber: String
+    /// BT-72 — the date the goods or service were supplied, when it differs from the issue date. German law requires
+    /// the date of supply on every invoice, so ``supplyDate`` always has one.
+    public var deliveryDate: CalendarDate?
 
     public init(
         id: String,
@@ -85,7 +88,8 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
         purchaseOrderReference: String = "",
         buyerReference: String = "",
         prepaidMinorUnits: Int = 0,
-        precedingInvoiceNumber: String = ""
+        precedingInvoiceNumber: String = "",
+        deliveryDate: CalendarDate? = nil
     ) {
         self.id = id
         self.type = type
@@ -105,6 +109,7 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
         self.buyerReference = buyerReference
         self.prepaidMinorUnits = prepaidMinorUnits
         self.precedingInvoiceNumber = precedingInvoiceNumber
+        self.deliveryDate = deliveryDate
     }
 
     /// Tolerant decoding: persisted invoices are stored as a JSON payload, so a
@@ -132,7 +137,11 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
         buyerReference = try c.decodeIfPresent(String.self, forKey: .buyerReference) ?? ""
         prepaidMinorUnits = try c.decodeIfPresent(Int.self, forKey: .prepaidMinorUnits) ?? 0
         precedingInvoiceNumber = try c.decodeIfPresent(String.self, forKey: .precedingInvoiceNumber) ?? ""
+        deliveryDate = try c.decodeIfPresent(CalendarDate.self, forKey: .deliveryDate)
     }
+
+    /// The date of supply printed on the invoice and sent as BT-72: the delivery date, or the issue date when none is set.
+    public var supplyDate: CalendarDate { deliveryDate ?? issueDate }
 
     /// Compute all derived monetary values for this invoice.
     public func totals() -> ComputedTotals {

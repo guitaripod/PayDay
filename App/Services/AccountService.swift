@@ -2,7 +2,8 @@ import Foundation
 import MidgarCore
 import MidgarCredits
 
-/// Deletes the user's account end to end (App Store 5.1.1(v)): the worker's Peppol transmission records first, then
+/// Deletes the user's account end to end (App Store 5.1.1(v)): the worker's records first (the Peppol sends earlier
+/// versions made), then
 /// the server-side mako account (through the wallet, which also erases this app's partition of it), the local
 /// AICredits identity, and all on-device business data. The worker step has to run before mako, because the worker
 /// authenticates with the mako api key. The Midgar ID is shared with the other Midgar apps and stays.
@@ -70,7 +71,7 @@ enum AccountService {
         }
     }
 
-    /// Deletes the worker's Peppol transmission records for the key's user through the gateway's worker route. The
+    /// Deletes the worker's records for the key's user (the Peppol sends earlier versions made) through the gateway's worker route. The
     /// worker checks the key against mako, so this runs while the mako identity still exists. The endpoint is
     /// idempotent; the call is sent once.
     static func deleteWorkerData(

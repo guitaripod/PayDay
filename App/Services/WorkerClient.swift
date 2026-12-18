@@ -2,11 +2,11 @@ import Foundation
 import AICreditsCore
 import MidgarCore
 
-/// Authenticated HTTP to the Pay Day worker (VIES, FX, Peppol) through the Midgar gateway at `/v1/payday/`. Reuses
+/// Authenticated HTTP to the Pay Day worker (VIES, FX) through the Midgar gateway at `/v1/payday/`. Reuses
 /// the AICredits identity's API key as the bearer, because the worker shares the same SIWA-linked identity for
 /// cross-device sync, so a separate auth flow is not needed for these advisory services. Every call is sent once with
-/// a short timeout: the calls are advisory and must degrade promptly when an upstream is unreachable, and the Peppol
-/// send is never repeated by the transport.
+/// a short timeout: the calls are advisory and must degrade promptly when an upstream is unreachable, and no POST is
+/// ever repeated by the transport.
 final class WorkerClient: Sendable {
     static let shared = WorkerClient()
 
@@ -56,7 +56,7 @@ final class WorkerClient: Sendable {
     }
 
     /// The worker answers a failure with `{"error": "<reason>"}`, which the gateway client reports as the message of
-    /// a server error, so the reason a Peppol send was refused reaches the alert as it always did. A status with no
+    /// a server error, so the reason a call was refused reaches the caller. A status with no
     /// message of its own keeps the nil reason and falls back to the generic text.
     private static func workerError(for error: MidgarHTTPError) -> WorkerError {
         switch error {

@@ -34,11 +34,11 @@ struct WorkerClientTests {
         #expect(GatewayStub.capturedBody.contains("FI123"))
     }
 
-    @Test("The reason the worker gives for a refused Peppol send reaches the caller")
+    @Test("The reason the worker gives for a refused call reaches the caller")
     func failureReasonSurvives() async {
         do {
             _ = try await client(status: 502, body: #"{"status":"failed","reason":"recipient_not_reachable","error":"recipient_not_reachable"}"#)
-                .post("v1/peppol/send", body: Payload(vatID: "x"), as: Reply.self)
+                .post("v1/vat/validate", body: Payload(vatID: "x"), as: Reply.self)
             Issue.record("expected a failure")
         } catch let WorkerClient.WorkerError.http(status, reason) {
             #expect(status == 502)
@@ -48,10 +48,10 @@ struct WorkerClientTests {
         }
     }
 
-    @Test("A send is attempted once even when the gateway answers 503")
-    func sendIsNotRepeated() async {
-        _ = try? await client(status: 503, body: #"{"error":"peppol_not_configured"}"#)
-            .post("v1/peppol/send", body: Payload(vatID: "x"), as: Reply.self)
+    @Test("A POST is attempted once even when the gateway answers 503")
+    func postIsNotRepeated() async {
+        _ = try? await client(status: 503, body: #"{"error":"vies_unavailable"}"#)
+            .post("v1/vat/validate", body: Payload(vatID: "x"), as: Reply.self)
         #expect(GatewayStub.requestCount == 1)
     }
 

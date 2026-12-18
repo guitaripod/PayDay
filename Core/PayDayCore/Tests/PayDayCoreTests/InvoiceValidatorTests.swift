@@ -62,46 +62,66 @@ struct InvoiceValidatorTests {
         #expect(InvoiceValidator.isCompliant(doc))
     }
 
-    @Test("Seller with no VAT id, registration or seller id fails BR-CO-26")
+    @Test("Seller with no VAT id, registration or tax number fails BR-CO-26")
     func sellerMustBeIdentifiable() {
         var doc = DemoData.sampleInvoice()
         doc.seller.vatID = ""
         doc.seller.legalRegistrationID = ""
-        doc.seller.peppolEndpointID = ""
         let issues = InvoiceValidator.validate(doc)
         #expect(issues.contains { $0.rule == "BR-CO-26" && $0.severity == .error })
         #expect(!InvoiceValidator.isCompliant(doc))
     }
 
-    @Test("Missing buyer and order reference is an advisory Peppol R003 warning, not a block")
-    func peppolReferenceWarning() {
+    @Test("A seller with only a tax number is identifiable and may charge standard VAT")
+    func taxNumberIdentifiesSeller() {
         var doc = DemoData.sampleInvoice()
-        doc.buyerReference = ""
-        doc.purchaseOrderReference = ""
+        doc.seller.vatID = ""
+        doc.seller.legalRegistrationID = ""
+        doc.seller.taxNumber = "30/123/45678"
         let issues = InvoiceValidator.validate(doc)
-        #expect(issues.contains { $0.rule == "PEPPOL-EN16931-R003" && $0.severity == .warning })
+        #expect(!issues.contains { $0.rule == "BR-CO-26" || $0.rule == "BR-S-02" })
         #expect(InvoiceValidator.isCompliant(doc))
     }
 
-    @Test("Missing Peppol participants block transmission but not document compliance")
-    func peppolEndpointPreflight() {
-        var doc = DemoData.sampleInvoice()
-        doc.seller.peppolEndpointID = ""
-        doc.seller.peppolSchemeID = ""
-        doc.buyer.peppolEndpointID = ""
-        doc.buyer.peppolSchemeID = ""
-        let issues = InvoiceValidator.peppolIssues(doc)
-        #expect(issues.contains { $0.rule == "PEPPOL-EN16931-R020" && $0.severity == .error })
-        #expect(issues.contains { $0.rule == "PEPPOL-EN16931-R010" && $0.severity == .error })
+    @Test("A missing buyer reference is fine in EN 16931 and blocks XRechnung (BR-DE-15)")
+    func buyerReferenceOnlyForXRechnung() {
+        var doc = GermanSamples.standard()
+        doc.buyerReference = ""
+        #expect(InvoiceValidator.isCompliant(doc))
+        let issues = InvoiceValidator.validate(doc, profile: .xrechnung)
+        #expect(issues.contains { $0.rule == "BR-DE-15" && $0.severity == .error })
+    }
+
+    @Test("XRechnung needs the seller contact, both addresses and an IBAN for a transfer")
+    func xrechnungContactAndAddresses() {
+        var doc = GermanSamples.standard()
+        doc.seller.contactName = ""
+        doc.seller.phone = "12"
+        doc.seller.email = "nobody"
+        doc.seller.address.city = ""
+        doc.seller.address.postalCode = ""
+        doc.buyer.address.city = ""
+        doc.buyer.address.postalCode = ""
+        doc.paymentMeans.iban = ""
+        let rules = Set(InvoiceValidator.validate(doc, profile: .xrechnung).map(\.rule))
+        for rule in ["BR-DE-1", "BR-DE-3", "BR-DE-4", "BR-DE-5", "BR-DE-6", "BR-DE-7", "BR-DE-8", "BR-DE-9"] {
+            #expect(rules.contains(rule), "\(rule)")
+        }
         #expect(InvoiceValidator.isCompliant(doc))
     }
 
-    @Test("Buyer without a Peppol participant is flagged, seller with one is not")
-    func peppolBuyerOnlyMissing() {
-        let doc = DemoData.sampleInvoice()
-        let issues = InvoiceValidator.peppolIssues(doc)
-        #expect(issues.contains { $0.rule == "PEPPOL-EN16931-R010" })
-        #expect(!issues.contains { $0.rule == "PEPPOL-EN16931-R020" })
-        #expect(InvoiceValidator.peppolIssues(DemoData.sampleIntraCommunityInvoice()).isEmpty)
+    @Test("XRechnung refuses a direct debit without its SEPA mandate")
+    func xrechnungDirectDebit() {
+        var doc = GermanSamples.standard()
+        doc.paymentMeans.method = .directDebit
+        #expect(!InvoiceValidator.isCompliant(doc, profile: .xrechnung))
+    }
+
+    @Test("A line outside the scope of VAT forbids VAT identifiers (BR-O-02)")
+    func outsideScopeWithoutVATIDs() {
+        var doc = GermanSamples.outsideScope()
+        #expect(InvoiceValidator.isCompliant(doc))
+        doc.buyer.vatID = "DE987654321"
+        #expect(InvoiceValidator.validate(doc).contains { $0.rule == "BR-O-02" })
     }
 }

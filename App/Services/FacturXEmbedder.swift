@@ -14,8 +14,8 @@ import MidgarCore
 ///
 /// The base PDF must itself be transparency-free (see `InvoicePDFRenderer`'s
 /// opaque palette) for the result to validate. The standalone `factur-x.xml`
-/// sidecar and the Peppol UBL are produced regardless, so e-invoicing never
-/// depends on byte-perfect PDF/A.
+/// sidecar is produced regardless, so e-invoicing never depends on
+/// byte-perfect PDF/A.
 final class FacturXEmbedder {
     static let attachmentName = "factur-x.xml"
 

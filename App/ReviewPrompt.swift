@@ -5,8 +5,7 @@ import UIKit
 /// Asks for a rating at the end of a good moment, through the shared Midgar review framework (`docs/review-moments.md` in
 /// the monorepo).
 ///
-/// Pay Day's peak is an invoice delivered over Peppol, once the Delivered note is closed. An invoice or a payment reminder
-/// sent to someone through the share sheet (mail, a message, AirDrop or another app) is a good moment; one only saved,
+/// An invoice, an XRechnung file or a payment reminder sent to someone through the share sheet (mail, a message, AirDrop or another app) is a good moment; one only saved,
 /// printed or copied adds to the momentum. When the Pro offer follows a share, the offer speaks for that ending and
 /// nothing is reported.
 @MainActor

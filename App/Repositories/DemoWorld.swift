@@ -142,11 +142,10 @@ private struct Market {
     let city: String
     let vatID: String
     let registrationID: String
-    let peppolScheme: String
-    let peppolEndpoint: String
     let iban: String
     let bic: String
     let vatRate: Decimal
+    var phone = ""
 
     static func forRegion(_ region: String?) -> Market {
         all.first { $0.country == region } ?? all[0]
@@ -155,10 +154,9 @@ private struct Market {
     func seller() -> Party {
         Party(
             id: "demo-seller", legalName: legalName, tradingName: tradingName, contactName: contact,
-            email: "hello@\(tradingName.lowercased().filter { $0.isLetter }).example", phone: "",
+            email: "hello@\(tradingName.lowercased().filter { $0.isLetter }).example", phone: phone,
             address: PostalAddress(line1: street, city: city, postalCode: postalCode, countryCode: country),
-            vatID: vatID, legalRegistrationID: registrationID,
-            peppolEndpointID: peppolEndpoint, peppolSchemeID: peppolScheme)
+            vatID: vatID, legalRegistrationID: registrationID)
     }
 
     func paymentMeans() -> PaymentMeans {
@@ -168,47 +166,47 @@ private struct Market {
     static let all: [Market] = [
         Market(country: "DE", legalName: "Lindenhof Gestaltung GmbH", tradingName: "Lindenhof", contact: "Mara Hoffmann",
                street: "Sophienstraße 14", postalCode: "10178", city: "Berlin", vatID: "DE318204775",
-               registrationID: "HRB 204118", peppolScheme: "9930", peppolEndpoint: "DE318204775",
-               iban: "DE89 3704 0044 0532 0130 00", bic: "COBADEFFXXX", vatRate: 19),
+               registrationID: "HRB 204118",
+               iban: "DE89 3704 0044 0532 0130 00", bic: "COBADEFFXXX", vatRate: 19, phone: "+49 30 2758 1940"),
         Market(country: "FR", legalName: "Studio Lumen EURL", tradingName: "Studio Lumen", contact: "Hélène Marchand",
                street: "8 rue des Tanneurs", postalCode: "69002", city: "Lyon", vatID: "FR27552081317",
-               registrationID: "552 081 317", peppolScheme: "0009", peppolEndpoint: "55208131700021",
+               registrationID: "552 081 317",
                iban: "FR76 3000 6000 0112 3456 7890 189", bic: "AGRIFRPP", vatRate: 20),
         Market(country: "IT", legalName: "Officina Pixel S.r.l.s.", tradingName: "Officina Pixel", contact: "Matteo Greco",
                street: "Via dei Mille 21", postalCode: "40121", city: "Bologna", vatID: "IT04817520968",
-               registrationID: "BO-1482207", peppolScheme: "0211", peppolEndpoint: "IT04817520968",
+               registrationID: "BO-1482207",
                iban: "IT60 X054 2811 1010 0000 0123 456", bic: "BCITITMM", vatRate: 22),
         Market(country: "ES", legalName: "Taller Nómada S.L.", tradingName: "Taller Nómada", contact: "Lucía Navarro",
                street: "Calle de Alcalá 120", postalCode: "28009", city: "Madrid", vatID: "ESB84522017",
-               registrationID: "B84522017", peppolScheme: "9920", peppolEndpoint: "ESB84522017",
+               registrationID: "B84522017",
                iban: "ES91 2100 0418 4502 0005 1332", bic: "CAIXESBB", vatRate: 21),
         Market(country: "NL", legalName: "Studio Kade B.V.", tradingName: "Studio Kade", contact: "Sanne de Vries",
                street: "Prinsengracht 233", postalCode: "1015 DT", city: "Amsterdam", vatID: "NL862514093B01",
-               registrationID: "68251409", peppolScheme: "0106", peppolEndpoint: "68251409",
+               registrationID: "68251409",
                iban: "NL91 ABNA 0417 1643 00", bic: "ABNANL2A", vatRate: 21),
         Market(country: "PL", legalName: "Pracownia Zorza Sp. z o.o.", tradingName: "Pracownia Zorza", contact: "Agnieszka Wrona",
                street: "ul. Piękna 24/26", postalCode: "00-549", city: "Warszawa", vatID: "PL5252871309",
-               registrationID: "0000481562", peppolScheme: "9945", peppolEndpoint: "5252871309",
+               registrationID: "0000481562",
                iban: "PL61 1090 1014 0000 0712 1981 2874", bic: "WBKPPLPP", vatRate: 23),
         Market(country: "FI", legalName: "Kelo Design Oy", tradingName: "Kelo Design", contact: "Aino Virtanen",
                street: "Annankatu 31", postalCode: "00100", city: "Helsinki", vatID: "FI28471935",
-               registrationID: "2847193-5", peppolScheme: "0216", peppolEndpoint: "003728471935",
+               registrationID: "2847193-5",
                iban: "FI21 1234 5600 0007 85", bic: "NDEAFIHH", vatRate: 25.5),
         Market(country: "SE", legalName: "Fjärilen Formgivning AB", tradingName: "Fjärilen Formgivning", contact: "Elsa Lindqvist",
                street: "Götgatan 22", postalCode: "118 46", city: "Stockholm", vatID: "SE559214806701",
-               registrationID: "559214-8067", peppolScheme: "0007", peppolEndpoint: "5592148067",
+               registrationID: "559214-8067",
                iban: "SE45 5000 0000 0583 9825 7466", bic: "ESSESESS", vatRate: 25),
         Market(country: "DK", legalName: "Vindfang Design ApS", tradingName: "Vindfang Design", contact: "Freja Nielsen",
                street: "Jægersborggade 18", postalCode: "2200", city: "København N", vatID: "DK41736259",
-               registrationID: "41736259", peppolScheme: "0184", peppolEndpoint: "DK41736259",
+               registrationID: "41736259",
                iban: "DK50 0040 0440 1162 43", bic: "DABADKKK", vatRate: 25),
         Market(country: "NO", legalName: "Fjellsol Design AS", tradingName: "Fjellsol Design", contact: "Ingrid Haugen",
                street: "Thorvald Meyers gate 40", postalCode: "0555", city: "Oslo", vatID: "NO927184303MVA",
-               registrationID: "927 184 303", peppolScheme: "0192", peppolEndpoint: "927184303",
+               registrationID: "927 184 303",
                iban: "NO93 8601 1117 947", bic: "DNBANOKK", vatRate: 25),
         Market(country: "GB", legalName: "Fernhill Creative Ltd", tradingName: "Fernhill Creative", contact: "Imogen Clarke",
                street: "14 Queen Square", postalCode: "BS1 4NT", city: "Bristol", vatID: "GB284716103",
-               registrationID: "09481527", peppolScheme: "0088", peppolEndpoint: "5060000000017",
+               registrationID: "09481527",
                iban: "GB29 NWBK 6016 1331 9268 19", bic: "NWBKGB2L", vatRate: 20),
     ]
 }
@@ -216,30 +214,30 @@ private struct Market {
 private enum ClientBook {
     static func all() -> [Party] {
         [
-            party("demo-nordlicht", "Nordlicht GmbH", "Lena Brandt", "Friedrichstraße 100", "10117", "Berlin", "DE", "DE813592047", "9930", "DE813592047"),
-            party("demo-montclair", "Atelier Montclair SAS", "Camille Roux", "12 cours de l'Intendance", "33000", "Bordeaux", "FR", "FR58402117586", "0009", "40211758600027"),
-            party("demo-verdelago", "Studio Verdelago S.r.l.", "Giulia Ferrante", "Via Torino 48", "20123", "Milano", "IT", "IT07318490156", "0211", "IT07318490156"),
-            party("demo-casamarea", "Casa Marea Hostelería S.L.", "Marta Ibáñez", "Calle Colón 17", "46004", "Valencia", "ES", "ESB97135820", "", ""),
-            party("demo-linden", "Van der Linden Bouw B.V.", "Joost van der Linden", "Coolsingel 63", "3012 AC", "Rotterdam", "NL", "NL851647329B01", "0106", "24367518"),
-            party("demo-gdansk", "Gdańska Pracownia Wzornictwa Sp. z o.o.", "Katarzyna Zielińska", "ul. Długa 47/49", "80-831", "Gdańsk", "PL", "PL5832014476", "", ""),
-            party("demo-saimaa", "Saimaa Ventures Oy", "Mikko Laine", "Kauppakatu 3", "33100", "Tampere", "FI", "FI31652049", "0216", "003731652049"),
-            party("demo-brightwater", "Brightwater Design Ltd", "Oliver Hayes", "22 Corn Street", "BS1 1HT", "Bristol", "GB", "GB318294760", "", ""),
-            party("demo-vallombrosa", "Associazione Culturale Fondazione Vallombrosa per le Arti Applicate", "Chiara Bellini", "Via dei Servi 33", "50122", "Firenze", "IT", "IT94027510488", "", ""),
-            party("demo-koskinen", "Anneli Koskinen", "", "Mariankatu 9", "00170", "Helsinki", "FI", "", "", ""),
-            party("demo-lisboa", "Lisboa Leve Estúdio, Lda.", "Inês Carvalho", "Rua da Prata 112", "1100-420", "Lisboa", "PT", "PT509246813", "", ""),
-            party("demo-polar", "Polar Mobile Oy", "Eero Salo", "Hämeenkatu 8", "20100", "Turku", "FI", "FI24681357", "0216", "003724681357"),
+            party("demo-nordlicht", "Nordlicht GmbH", "Lena Brandt", "Friedrichstraße 100", "10117", "Berlin", "DE", "DE813592047"),
+            party("demo-montclair", "Atelier Montclair SAS", "Camille Roux", "12 cours de l'Intendance", "33000", "Bordeaux", "FR", "FR58402117586"),
+            party("demo-verdelago", "Studio Verdelago S.r.l.", "Giulia Ferrante", "Via Torino 48", "20123", "Milano", "IT", "IT07318490156"),
+            party("demo-casamarea", "Casa Marea Hostelería S.L.", "Marta Ibáñez", "Calle Colón 17", "46004", "Valencia", "ES", "ESB97135820"),
+            party("demo-linden", "Van der Linden Bouw B.V.", "Joost van der Linden", "Coolsingel 63", "3012 AC", "Rotterdam", "NL", "NL851647329B01"),
+            party("demo-gdansk", "Gdańska Pracownia Wzornictwa Sp. z o.o.", "Katarzyna Zielińska", "ul. Długa 47/49", "80-831", "Gdańsk", "PL", "PL5832014476"),
+            party("demo-saimaa", "Saimaa Ventures Oy", "Mikko Laine", "Kauppakatu 3", "33100", "Tampere", "FI", "FI31652049"),
+            party("demo-brightwater", "Brightwater Design Ltd", "Oliver Hayes", "22 Corn Street", "BS1 1HT", "Bristol", "GB", "GB318294760"),
+            party("demo-vallombrosa", "Associazione Culturale Fondazione Vallombrosa per le Arti Applicate", "Chiara Bellini", "Via dei Servi 33", "50122", "Firenze", "IT", "IT94027510488"),
+            party("demo-koskinen", "Anneli Koskinen", "", "Mariankatu 9", "00170", "Helsinki", "FI", ""),
+            party("demo-lisboa", "Lisboa Leve Estúdio, Lda.", "Inês Carvalho", "Rua da Prata 112", "1100-420", "Lisboa", "PT", "PT509246813"),
+            party("demo-polar", "Polar Mobile Oy", "Eero Salo", "Hämeenkatu 8", "20100", "Turku", "FI", "FI24681357"),
         ]
     }
 
     private static func party(
         _ id: String, _ name: String, _ contact: String, _ street: String, _ postal: String, _ city: String,
-        _ country: String, _ vat: String, _ scheme: String, _ endpoint: String
+        _ country: String, _ vat: String
     ) -> Party {
         let slug = name.lowercased().filter { $0.isLetter }.prefix(14)
         return Party(
             id: id, legalName: name, contactName: contact, email: "accounts@\(slug).example",
             address: PostalAddress(line1: street, city: city, postalCode: postal, countryCode: country),
-            vatID: vat, peppolEndpointID: endpoint, peppolSchemeID: scheme)
+            vatID: vat)
     }
 }
 

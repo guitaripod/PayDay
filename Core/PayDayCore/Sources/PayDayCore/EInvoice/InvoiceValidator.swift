@@ -27,7 +27,7 @@ public struct ValidationIssue: Sendable, Equatable, Hashable, Codable, Identifia
 /// rule set — the rules whose violation actually causes an access point or tax
 /// authority to reject the document.
 public enum InvoiceValidator {
-    public static func validate(_ invoice: Invoice) -> [ValidationIssue] {
+    public static func validate(_ invoice: Invoice, profile: EInvoiceProfile = .en16931) -> [ValidationIssue] {
         var issues: [ValidationIssue] = []
         let totals = invoice.totals()
 
@@ -44,8 +44,8 @@ public enum InvoiceValidator {
         if invoice.seller.legalName.trimmed.isEmpty {
             error("BR-06", "An invoice must have the seller name (BT-27).")
         }
-        if invoice.seller.vatID.trimmed.isEmpty && invoice.seller.legalRegistrationID.trimmed.isEmpty {
-            error("BR-CO-26", "The seller must be identifiable by a VAT identifier (BT-31) or a legal registration (BT-30).")
+        if !invoice.seller.hasVATID && invoice.seller.legalRegistrationID.trimmed.isEmpty && !invoice.seller.hasTaxNumber {
+            error("BR-CO-26", "The seller must be identifiable by a VAT identifier (BT-31), a legal registration (BT-30) or a tax number (BT-32).")
         }
         if invoice.buyer.legalName.trimmed.isEmpty {
             error("BR-07", "An invoice must have the buyer name (BT-44).")
@@ -65,37 +65,20 @@ public enum InvoiceValidator {
         if invoice.dueDate < invoice.issueDate {
             warning("BR-CO-25", "The payment due date (BT-9) is before the issue date (BT-2).")
         }
-        if invoice.buyerReference.trimmed.isEmpty && invoice.purchaseOrderReference.trimmed.isEmpty {
-            warning("PEPPOL-EN16931-R003", "A buyer reference (BT-10) or a purchase order reference (BT-13) is required for delivery over the Peppol network.")
-        }
 
         validateMonetarySummation(totals, into: &issues)
         validateVATBreakdowns(invoice, totals: totals, into: &issues)
         validateCreditNote(invoice, into: &issues)
+        if profile == .xrechnung {
+            issues.append(contentsOf: XRechnungRules.issues(invoice, totals: totals))
+        }
 
         return issues
     }
 
-    /// Peppol transmission preconditions checked before any network call:
-    /// PEPPOL-EN16931-R020/R010 require seller and buyer electronic addresses
-    /// (BT-34 / BT-49). Kept separate from `validate` so producing a compliant
-    /// Factur-X or UBL document never requires Peppol participants.
-    public static func peppolIssues(_ invoice: Invoice) -> [ValidationIssue] {
-        var issues: [ValidationIssue] = []
-        if invoice.seller.peppolParticipant.isEmpty {
-            issues.append(.init(severity: .error, rule: "PEPPOL-EN16931-R020",
-                message: "Delivery over the Peppol network requires the seller electronic address (BT-34)."))
-        }
-        if invoice.buyer.peppolParticipant.isEmpty {
-            issues.append(.init(severity: .error, rule: "PEPPOL-EN16931-R010",
-                message: "Delivery over the Peppol network requires the buyer electronic address (BT-49)."))
-        }
-        return issues
-    }
-
-    /// Whether the invoice may be issued as a compliant e-invoice (no errors).
-    public static func isCompliant(_ invoice: Invoice) -> Bool {
-        !validate(invoice).contains { $0.severity == .error }
+    /// Whether the invoice may be issued in `profile` (no errors).
+    public static func isCompliant(_ invoice: Invoice, profile: EInvoiceProfile = .en16931) -> Bool {
+        !validate(invoice, profile: profile).contains { $0.severity == .error }
     }
 
     private static func validateMonetarySummation(_ totals: ComputedTotals, into issues: inout [ValidationIssue]) {
@@ -166,10 +149,15 @@ public enum InvoiceValidator {
                         message: "\(cat.displayName) requires the buyer VAT identifier (BT-48)."))
                 }
             }
-            if cat == .standard && !sellerHasVAT {
+            if cat == .standard && !sellerHasVAT && !invoice.seller.hasTaxNumber {
                 issues.append(.init(severity: .error, rule: "BR-S-02",
-                    message: "A standard-rated invoice requires the seller VAT identifier (BT-31)."))
+                    message: "A standard-rated invoice requires the seller VAT identifier (BT-31) or tax number (BT-32)."))
             }
+        }
+
+        if totals.breakdowns.contains(where: { $0.category == .outsideScope }) && (sellerHasVAT || buyerHasVAT) {
+            issues.append(.init(severity: .error, rule: "BR-O-02",
+                message: "An invoice with a line outside the scope of VAT must not carry a VAT identifier (BT-31, BT-48)."))
         }
 
         if sellerHasVAT {

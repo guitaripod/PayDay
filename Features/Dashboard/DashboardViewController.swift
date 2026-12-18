@@ -315,8 +315,7 @@ final class DashboardViewController: UIViewController {
     }
 
     private func applyMandate(_ snapshot: DashboardViewModel.Snapshot) {
-        guard let model = MandateCopy.card(countryCode: snapshot.sellerCountryCode, isPro: isPremium,
-                                           peppolConfigured: snapshot.sellerPeppolConfigured) else {
+        guard let model = MandateCopy.card(countryCode: snapshot.sellerCountryCode, isPro: isPremium) else {
             mandateCard.isHidden = true
             return
         }
@@ -328,8 +327,6 @@ final class DashboardViewController: UIViewController {
         switch action {
         case .unlockPro(let reason):
             present(UINavigationController(rootViewController: PaywallViewController(reason: reason)), animated: true)
-        case .openPeppolSettings:
-            navigationController?.pushViewController(BusinessSettingsViewController(focusesPeppol: true), animated: true)
         case .openBusinessSettings:
             navigationController?.pushViewController(BusinessSettingsViewController(), animated: true)
         case .informationOnly:

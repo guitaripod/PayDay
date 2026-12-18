@@ -34,7 +34,7 @@ public enum TaxEngine {
                 lineNets[index],
                 category: line.vatCategory,
                 rate: line.effectiveRate,
-                reason: line.vatCategory.defaultExemptionReason)
+                reason: exemptionReason(line.vatCategory, seller: invoice.seller))
         }
 
         var allowanceTotal = Money.zero(currency)
@@ -47,7 +47,7 @@ public enum TaxEngine {
                 signed,
                 category: adjustment.vatCategory,
                 rate: rate,
-                reason: adjustment.vatCategory.defaultExemptionReason)
+                reason: exemptionReason(adjustment.vatCategory, seller: invoice.seller))
             if adjustment.isCharge { chargeTotal = chargeTotal + rounded }
             else { allowanceTotal = allowanceTotal + rounded }
         }
@@ -85,6 +85,15 @@ public enum TaxEngine {
             lineNets: lineNets,
             breakdowns: breakdowns,
             summary: summary)
+    }
+
+    /// The statement a German small business must print instead of VAT (§ 19 UStG); every other exempt or zero-rated
+    /// group keeps its category's own reason.
+    public static let smallBusinessExemptionReason = "Kein Ausweis von Umsatzsteuer, da Kleinunternehmer gemäß § 19 UStG"
+
+    private static func exemptionReason(_ category: VATCategory, seller: Party) -> String {
+        if category == .exempt && seller.usesSmallBusinessScheme { return smallBusinessExemptionReason }
+        return category.defaultExemptionReason
     }
 
     private struct GroupKey: Hashable {

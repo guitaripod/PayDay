@@ -7,7 +7,6 @@ extension MidgarLog.Category {
     static let invoice = MidgarLog.Category("invoice")
     static let pdf = MidgarLog.Category("pdf")
     static let einvoice = MidgarLog.Category("einvoice")
-    static let peppol = MidgarLog.Category("peppol")
     static let vat = MidgarLog.Category("vat")
     static let credits = MidgarLog.Category("credits")
 }

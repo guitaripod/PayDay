@@ -5,7 +5,7 @@ import PayDayCore
 /// e-invoicing regime, resolved from the Kit's dated facts into localized copy.
 struct MandateCardModel: Equatable {
     enum Tone: Equatable { case urgent, active, upcoming, neutral }
-    enum Action: Equatable { case unlockPro(reason: String), openPeppolSettings, openBusinessSettings, informationOnly }
+    enum Action: Equatable { case unlockPro(reason: String), openBusinessSettings, informationOnly }
 
     let title: String
     let pillTitle: String
@@ -19,7 +19,7 @@ struct MandateCardModel: Equatable {
 enum MandateCopy {
     /// The card for a seller in `countryCode`, or nil when there is nothing to say
     /// (outside the EU, or an unknown code).
-    static func card(countryCode: String, isPro: Bool, peppolConfigured: Bool,
+    static func card(countryCode: String, isPro: Bool,
                      today: CalendarDate = Format.today(), locale: Locale = .current) -> MandateCardModel? {
         guard let mandate = EInvoicingMandates.mandate(for: countryCode) else { return nil }
         let country = countryName(mandate.countryCode, locale: locale)
@@ -34,7 +34,7 @@ enum MandateCopy {
                 return nil
             }
         }()
-        let (actionTitle, action) = action(for: mandate, country: country, isPro: isPro, peppolConfigured: peppolConfigured)
+        let (actionTitle, action) = action(for: mandate, isPro: isPro)
         return MandateCardModel(
             title: String(localized: "E-invoicing in \(country)", comment: "Dashboard card title; the argument is a country name"),
             pillTitle: pill, tone: tone,
@@ -43,10 +43,9 @@ enum MandateCopy {
     }
 
     /// One line for the welcome screen, keyed off the device region. Nil when the
-    /// regime has no dated obligation Pay Day can help with.
+    /// regime has no dated obligation Pay Day can help with, which is every country but Germany.
     static func welcomeLine(countryCode: String, today: CalendarDate = Format.today(), locale: Locale = .current) -> String? {
-        guard let mandate = EInvoicingMandates.mandate(for: countryCode) else { return nil }
-        if case .nationalPlatform = mandate.channel { return nil }
+        guard let mandate = EInvoicingMandates.mandate(for: countryCode), satisfiesByItself(mandate) else { return nil }
         let country = countryName(mandate.countryCode, locale: locale)
         switch mandate.phase(on: today) {
         case .inForce(let since):
@@ -89,36 +88,31 @@ enum MandateCopy {
         }
     }
 
-    private static func action(for mandate: EInvoicingMandate, country: String, isPro: Bool, peppolConfigured: Bool) -> (String?, MandateCardModel.Action) {
-        switch mandate.channel {
-        case .nationalPlatform:
-            return (nil, .informationOnly)
-        case .peppol:
-            if !isPro {
-                return (String(localized: "Unlock Peppol delivery"),
-                        .unlockPro(reason: String(localized: "Send compliant e-invoices over Peppol from \(country).",
-                                                  comment: "Paywall reason; the argument is a country name")))
-            }
-            if !peppolConfigured {
-                return (String(localized: "Add your Peppol ID"), .openPeppolSettings)
-            }
-            return (String(localized: "You're Peppol-ready"), .openBusinessSettings)
-        case .unspecified:
-            if !isPro {
-                return (String(localized: "Unlock Factur-X e-invoices"),
-                        .unlockPro(reason: String(localized: "Issue EN 16931 e-invoices that \(country)'s mandate accepts.",
-                                                  comment: "Paywall reason; the argument is a country name")))
-            }
-            return (String(localized: "You're e-invoice-ready"), .openBusinessSettings)
+    /// Whether the e-invoices Pay Day makes satisfy the regime with nothing else: Germany, where ZUGFeRD and
+    /// XRechnung travel by email. Everywhere else the regime runs on Peppol, a national platform or an accredited
+    /// provider, so the card informs and never sells.
+    static func satisfiesByItself(_ mandate: EInvoicingMandate) -> Bool {
+        mandate.countryCode == "DE"
+    }
+
+    private static func action(for mandate: EInvoicingMandate, isPro: Bool) -> (String?, MandateCardModel.Action) {
+        guard satisfiesByItself(mandate) else { return (nil, .informationOnly) }
+        if !isPro {
+            return (String(localized: "Unlock ZUGFeRD and XRechnung", comment: "Dashboard card button for a free user in Germany"),
+                    .unlockPro(reason: String(localized: "Issue the e-invoices Germany's mandate requires: ZUGFeRD PDFs and XRechnung files.",
+                                              comment: "Paywall reason from the German mandate card")))
         }
+        return (String(localized: "You're e-invoice-ready"), .openBusinessSettings)
     }
 
     private static func summary(for mandate: EInvoicingMandate, country: String) -> String {
         switch mandate.countryCode {
         case "BE":
-            return String(localized: "Every VAT-registered business in Belgium must send and receive structured e-invoices over Peppol since 1 January 2026. A PDF or paper invoice no longer counts, and fines start at €1,500.")
+            return String(localized: "Every VAT-registered business in Belgium must send and receive structured e-invoices over Peppol since 1 January 2026. A PDF or paper invoice no longer counts, and fines start at €1,500. Pay Day doesn't send over Peppol, so you need a Peppol service for these invoices.",
+                          comment: "Dashboard card for Belgium")
         case "FR":
-            return String(localized: "Every business in France must be able to receive e-invoices since 1 September 2026. Large and mid-sized companies already issue them; small businesses and micro-entrepreneurs must from 1 September 2027, through an accredited platform (PDP). Factur-X is an accepted format.")
+            return String(localized: "Every business in France must be able to receive e-invoices since 1 September 2026. Large and mid-sized companies already issue them; small businesses and micro-entrepreneurs must from 1 September 2027, through an accredited platform (PA). Pay Day isn't one.",
+                          comment: "Dashboard card for France")
         case "DE":
             return String(localized: "Every business in Germany must be able to receive e-invoices since 1 January 2025. Companies above €800,000 turnover must issue them from 1 January 2027, everyone else from 1 January 2028. ZUGFeRD / Factur-X and XRechnung are the accepted formats.")
         case "NL":
@@ -130,7 +124,8 @@ enum MandateCopy {
         case "DK":
             return String(localized: "Under Denmark's Bookkeeping Act, digital bookkeeping systems send e-invoices via NemHandel / Peppol by default since July 2026, and government suppliers must use them. EU-wide cross-border e-invoicing becomes mandatory on 1 July 2030.")
         case "NO":
-            return String(localized: "Norway requires every business to issue e-invoices in the Peppol-based EHF format from 1 January 2027 — a PDF by email will no longer count. Receiving follows on 1 January 2030.")
+            return String(localized: "Norway requires every business to issue e-invoices in the Peppol-based EHF format from 1 January 2027 — a PDF by email will no longer count. Receiving follows on 1 January 2030. Pay Day doesn't send EHF.",
+                          comment: "Dashboard card for Norway")
         case "AT":
             return String(localized: "Austria has no B2B mandate yet, but federal suppliers must send e-invoices and Peppol is the standard. EU-wide cross-border e-invoicing becomes mandatory on 1 July 2030.")
         case "LU":
@@ -146,9 +141,11 @@ enum MandateCopy {
         case "PT":
             return String(localized: "Portugal has no B2B mandate yet. From 1 January 2027 a PDF invoice needs a qualified electronic signature, while a structured e-invoice does not. EU-wide cross-border e-invoicing becomes mandatory on 1 July 2030.")
         case "PL":
-            return String(localized: "Poland's KSeF platform is mandatory for B2B invoices since 2026. Pay Day produces EN 16931 e-invoices and Peppol sends, but does not submit to KSeF.")
+            return String(localized: "Poland's KSeF platform is mandatory for B2B invoices since 2026. Pay Day produces EN 16931 e-invoices but does not submit to KSeF.",
+                          comment: "Dashboard card for Poland")
         case "IT":
-            return String(localized: "Italy's SDI platform has been mandatory for B2B invoices since 2019. Pay Day produces EN 16931 e-invoices and Peppol sends, but does not submit to SDI.")
+            return String(localized: "Italy's SDI platform has been mandatory for B2B invoices since 2019. Pay Day produces EN 16931 e-invoices but does not submit to SDI.",
+                          comment: "Dashboard card for Italy")
         case "ES":
             return String(localized: "Spain phases in mandatory B2B e-invoicing from 1 October 2027 (turnover above €8 million) and 1 October 2028 (everyone else), through the public solution or a private platform. Pay Day produces EN 16931 e-invoices but does not yet connect to the Spanish platform.")
         case "GR":
@@ -156,7 +153,8 @@ enum MandateCopy {
         case "RO":
             return String(localized: "Romania requires every business to send B2B invoices through RO e-Factura since July 2024. Pay Day produces EN 16931 e-invoices but does not submit to RO e-Factura.")
         case "HR":
-            return String(localized: "Croatia requires VAT-registered businesses to issue and receive e-invoices over Peppol with real-time fiscal reporting since 1 January 2026; sole traders and non-VAT businesses follow on 1 January 2027. Pay Day delivers over Peppol but does not do the fiscal reporting.")
+            return String(localized: "Croatia requires VAT-registered businesses to issue and receive e-invoices over Peppol with real-time fiscal reporting since 1 January 2026; sole traders and non-VAT businesses follow on 1 January 2027. Pay Day doesn't send over Peppol or do the fiscal reporting.",
+                          comment: "Dashboard card for Croatia")
         case "SK":
             return String(localized: "Slovakia requires every VAT-registered business to issue, receive and report structured e-invoices from 1 January 2027, over a Peppol-based network with central reporting (IS EFA).")
         default:
