@@ -1,4 +1,5 @@
 > The full guide as it stood on 2026-10-23, kept for its history and detail. The working guide is ../CLAUDE.md.
+> Since 1.4.0 (2026-12-18) the app no longer sends over Peppol: UBLInvoiceWriter, PeppolService and the `peppol` log category are gone, and Pro sells ZUGFeRD and XRechnung for Germany (DESIGN.md, "Why Germany").
 
 # Pay Day — Agent Instructions
 

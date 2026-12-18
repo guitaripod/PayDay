@@ -19,15 +19,13 @@ download→trial ~7% · trial→paid ≥35% · ~82% buy the defaulted (annual) p
 
 - **Day 30**: ≥300 downloads AND ≥5 trial starts → hold course. <50 downloads = visibility problem →
   iterate ASO (subtitle/keywords/screenshot 1 = the compliance hero) before any product work. This is
-  an ASO bet on the e-invoice/Peppol wedge; if compliance keywords don't pull, re-cut the listing.
-- **Day 60**: trial→paid ≥35% → press: annual win-back + push recurring invoices; watch credit-pack
-  attach (Peppol-send demand = the B2B value signal). <20% → lengthen trial to 14 days before prices.
+  an ASO bet on the German e-invoice (E-Rechnung, ZUGFeRD, XRechnung) wedge since 1.4.0; if compliance keywords don't pull, re-cut the listing.
+- **Day 60**: trial→paid ≥35% → press: annual win-back + push recurring invoices; watch XRechnung
+  exports per Pro user (the B2B value signal). <20% → lengthen trial to 14 days before prices.
 - **Day 90**: proceeds ≥€150/mo → experiment cadence, **localization first** (EU app: DE/FR/FI/NL
   listings are the top win lever). Proceeds ≈0 with healthy funnel top → fix positioning, not pricing.
   **Never ship features to fix a funnel.**
 - Standing: reply to every review within 48h; append `docs/metrics.csv` weekly; one decision/episode.
-- Watch: Peppol-send allowance burn (annual 60/yr, monthly 5/mo, server-granted) — if heavy-sender COGS
-  exceeds retained revenue, cut 60→40 via the mako promo grant (no metadata change).
 
 ## Store metadata is canonical in `metadata/` (asc)
 
@@ -49,10 +47,10 @@ marketing/appstore/framed --device-type IPHONE_67 --replace --confirm`. Captions
 
 ## ASO (lead with the wedge, not "invoice maker")
 
-- Title/subtitle keywords: **e-invoice, Factur-X, ZUGFeRD, Peppol, EN 16931, EU VAT, e-lasku,
-  e-Rechnung, facturation électronique**. These are low-competition and intent-rich; the saturated
+- Title/subtitle keywords (1.4.0): **E-Rechnung, ZUGFeRD, XRechnung, e-invoice, Factur-X, EN 16931,
+  Rechnung schreiben, Kleinunternehmer**; German listing first. These are low-competition and intent-rich; the saturated
   "invoice maker" terms are secondary.
-- Screenshots lead with the **compliance moment** (the "✓ EN 16931 compliant" preview + Peppol send),
+- Screenshots lead with the **compliance moment** (the "✓ EN 16931 valid" preview + the XRechnung export),
   then the clean invoice, then "free & unlimited". This also reads as a distinct product for
   App Review 4.3 (do not look like another template invoice app).
 
@@ -60,7 +58,7 @@ marketing/appstore/framed --device-type IPHONE_67 --replace --confirm`. Captions
 
 - Entitlement `pro`. Subscription group "Pay Day Pro": monthly €4.99, annual €39.99 (7-day trial),
   plus a lifetime one-time unlock.
-- Consumable credit packs (Peppol sends + AI). Validated server-side by mako
+- Consumable credit packs (AI drafting). Validated server-side by mako
   (`/v1/credits/purchase/validate`, product↔pack bound) — never grant on customer
   existence alone (the PixiePocket lesson).
 - Map both subs to `pro`; also derive all-access from CustomerInfo as a belt-and-suspenders fallback.
@@ -95,9 +93,10 @@ then `asc review submit --app 6779927672 --version <version> --build-id <id> --c
    `scripts/validate-facturx.sh` (runs the hosted export test on a sim, validates with the bundled
    Mustang CLI). Re-run it after any change to `InvoicePDFRenderer` or `FacturXEmbedder`; it must stay
    green before shipping. Lone Mustang item `BR-DE-21` is a NOTICE (XRechnung CIUS identifier) — not
-   an error for pan-EU/Peppol core EN 16931. Compliant Factur-X export is Pro-gated; free users get a
+   an error for core EN 16931; the XRechnung export is checked by `scripts/einvoice-validate.sh` (KoSIT). Compliant Factur-X export is Pro-gated; free users get a
    clean visual PDF.
-2. **Peppol access point — OPEN (needs your account).** Sign up at recommand.eu (free tier:
+2. **Peppol access point — RETIRED in 1.4.0** (the app no longer sends; the worker serves 1.3.x).
+   History: Sign up at recommand.eu (free tier:
    25 docs/mo, no setup fee) or e-invoice.be (~€0.18/send, no minimum). No OpenPeppol membership or
    certification needed to send via a reseller AP. Set `PEPPOL_API_KEY` + `PEPPOL_LEGAL_ENTITY_ID`
    (+ `PEPPOL_GATEWAY_BASE`) as worker secrets; `makePeppolGateway` switches off the stub once set.
@@ -110,4 +109,3 @@ then `asc review submit --app 6779927672 --version <version> --build-id <id> --c
 - Logo upload in Business settings (renderer already accepts `style.logo`).
 - Recurring invoices + partial-payment ledger (today: mark-paid).
 - Localization pass (EU markets) and a VoiceOver/Dynamic-Type accessibility audit.
-- Live Recommand adapter once the API key exists (Storecove-shaped adapter + stub are in `lib/peppol.ts`).
