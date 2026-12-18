@@ -28,7 +28,7 @@ If downloads move but the paywall does not, the XRechnung button is not being re
 - Version metadata, 17 locales: `store/metadata/ios/version/1.4.0/` (description in the first person, keywords, promotional text, What's New). Names and subtitles: `store/metadata/ios/app-info/`.
 - iPhone 6.9-inch panels, 17 locales, German market in every language: `store/shots/iphone/` (raw in `marketing/appstore/raw/`, captions in `marketing/captions/`).
 - iPhone Duo sets, ten per locale, 17 locales: `store/shots/duo/`.
-- Header and Search Results creative: `store/creative-1.4.0/` (spec `store/creative.json`). `store/creative/` stays the 1.3.2 pair while App Review still holds it.
+- Header and Search Results creative: `store/creative/` (spec `store/creative.json`), placed on every localization of 1.4.0 with `place_creative.py` on 2026-12-18 so it rides the version into review. The 1.3.2 Peppol pair never went live.
 - Review notes: `store/review-notes-1.4.0.txt`.
 - Subscription descriptions without Peppol: `store/products.json`.
 - Landing page copy: `store/landing-1.4.0.json`, copied over `web/midgarcorp/src/data/landing/payday.json` on release day.
@@ -39,7 +39,7 @@ If downloads move but the paywall does not, the XRechnung button is not being re
 1. Build 1.4.0 (`MARKETING_VERSION` 1.4.0) and upload; create the 1.4.0 version, attach the build.
 2. Push metadata, What's New and review notes (`asc review details-update`), and read them back.
 3. Upload the 6.9-inch panels and the Duo sets per locale with `--replace --confirm`; check ten Duo and five iPhone shots per locale.
-4. `tools/store/submit_creative.py` with `store/creative-1.4.0`, then move those files into `store/creative/` once 1.3.2's pair is placed.
+4. `tools/store/place_creative.py 6779927672 <version id> store/creative --apply` while the version is still unapproved, so the pair goes to App Review with it.
 5. Apply `store/products.json` descriptions.
 6. Copy the landing copy into `web/midgarcorp`, and change the Pay Day tagline in `packages/MidgarKit/worker/catalog.json` and `Sources/MidgarPortal/Resources/catalog.fallback.json` to "E-invoices for Germany: ZUGFeRD and XRechnung."
 7. Submit for review.
