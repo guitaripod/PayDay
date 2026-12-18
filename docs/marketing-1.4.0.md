@@ -26,8 +26,8 @@ If downloads move but the paywall does not, the XRechnung button is not being re
 ## Staged in the repo, applied with the release
 
 - Version metadata, 17 locales: `store/metadata/ios/version/1.4.0/` (description in the first person, keywords, promotional text, What's New). Names and subtitles: `store/metadata/ios/app-info/`.
-- iPhone 6.9-inch panels, 17 locales, German market in every language: `marketing/appstore/framed/` (raw in `marketing/appstore/raw/`, captions in `marketing/captions/`).
-- iPhone Duo sets, ten per locale, 17 locales: `marketing/appstore/duo/`.
+- iPhone 6.9-inch panels, 17 locales, German market in every language: `store/shots/iphone/` (raw in `marketing/appstore/raw/`, captions in `marketing/captions/`).
+- iPhone Duo sets, ten per locale, 17 locales: `store/shots/duo/`.
 - Header and Search Results creative: `store/creative-1.4.0/` (spec `store/creative.json`). `store/creative/` stays the 1.3.2 pair while App Review still holds it.
 - Review notes: `store/review-notes-1.4.0.txt`.
 - Subscription descriptions without Peppol: `store/products.json`.

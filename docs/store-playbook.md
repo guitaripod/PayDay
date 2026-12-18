@@ -41,8 +41,8 @@ second keyword set for BE/FR/DE/NL/FI (see `docs/aso-2026-09.md`).
 `scripts/ios-build.sh` (Debug, simulator) → `scripts/capture-screenshots.sh` (raw 1320×2868 per
 locale via the `PAYDAY_DEMO` routes, `PAYDAY_DEMO_COUNTRY` pins the dashboard card) →
 `swift scripts/frame-screenshots.swift --raw marketing/appstore/raw --captions marketing/captions
---out marketing/appstore/framed` → `asc screenshots upload --app 6779927672 --version <v> --path
-marketing/appstore/framed --device-type IPHONE_67 --replace --confirm`. Captions live in
+--out store/shots/iphone` → `asc screenshots upload --app 6779927672 --version <v> --path
+store/shots/iphone --device-type IPHONE_67 --replace --confirm`. Captions live in
 `marketing/captions/<locale>.json`; en-GB reuses the en-US set.
 
 ## ASO (lead with the wedge, not "invoice maker")
