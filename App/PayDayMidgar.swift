@@ -3,6 +3,7 @@ import MidgarCommerce
 import MidgarCore
 import MidgarCredits
 import MidgarPortal
+import MidgarUI
 
 /// The composition root of everything Pay Day shares with the other Midgar apps: the Midgar ID, the gateway client
 /// built on it, the purchase engine and the credit wallet, the client of Pay Day's own worker and the gateway addresses
@@ -125,6 +126,7 @@ final class PayDayMidgar: Sendable {
             MidgarLog.info("Midgar services not started: test host or demo", category: .auth)
             return
         }
+        MidgarCrashReplyBanner.install()
         MidgarSignals.configure(configuration: MidgarHTTPConfiguration(appID: Self.appID))
         let identity = identity
         if let store {
