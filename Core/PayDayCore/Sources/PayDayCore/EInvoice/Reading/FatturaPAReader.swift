@@ -37,9 +37,9 @@ struct FatturaPAReader {
         invoice.taxes = isSimplified
             ? body.children("DatiBeniServizi").compactMap { simplifiedTax($0, currency: currency) }
             : (body.child("DatiBeniServizi")?.children("DatiRiepilogo") ?? []).map { tax($0, currency: currency) }
-        let discounts = discounts(general, on: sumWithVAT(body, currency: currency), currency: currency)
-        invoice.adjustments = discounts + charges(body, general: general, currency: currency)
-        invoice.totals = totals(body, general: general, discounts: discounts, currency: currency)
+        let afterTax = afterTax(general, on: sumWithVAT(body, currency: currency), currency: currency)
+        invoice.adjustments = charges(body, general: general, currency: currency) + afterTax
+        invoice.totals = totals(body, general: general, afterTax: afterTax, currency: currency)
         addPayments(of: body, to: &invoice)
         invoice.statesPaid = isPaidOnTheSpot(invoice)
         invoice.attachments = body.children("Allegati").compactMap(attachment)
@@ -165,9 +165,16 @@ struct FatturaPAReader {
             base: nil, amount: amount, exemptionReason: Self.exemption(element))
     }
 
-    /// Discounts and surcharges on the total with VAT, as an amount or as a share of `sum`.
-    private func discounts(_ general: XMLTree, on sum: Money?, currency: Currency) -> [ReceivedInvoice.Adjustment] {
-        general.children("ScontoMaggiorazione").compactMap { adjustment($0, base: sum?.amount, units: 1, currency: currency) }
+    /// Discounts and surcharges on the total with VAT, as an amount or as a share of `sum`, and how that total was rounded.
+    private func afterTax(_ general: XMLTree, on sum: Money?, currency: Currency) -> [ReceivedInvoice.Adjustment] {
+        let discounts = general.children("ScontoMaggiorazione").compactMap { element -> ReceivedInvoice.Adjustment? in
+            var found = adjustment(element, base: sum?.amount, units: 1, currency: currency)
+            found?.step = .gross
+            return found
+        }
+        guard let rounding = EInvoiceValue.money(general.text("Arrotondamento"), in: currency), !rounding.isZero else { return discounts }
+        let amount = Money(rounding: rounding.amount.magnitude, in: currency)
+        return discounts + [.init(isCharge: !rounding.isNegative, reason: "Arrotondamento", percent: nil, amount: amount, step: .gross)]
     }
 
     /// What is added before VAT: the share for the sender's pension fund that Italian professionals charge, and expenses.
@@ -236,7 +243,7 @@ struct FatturaPAReader {
     /// The file states the total of the document but not what is left to pay, which is less when the buyer keeps back
     /// income tax or pays the VAT to the tax office itself.
     private func totals(
-        _ body: XMLTree, general: XMLTree, discounts: [ReceivedInvoice.Adjustment], currency: Currency
+        _ body: XMLTree, general: XMLTree, afterTax: [ReceivedInvoice.Adjustment], currency: Currency
     ) -> ReceivedInvoice.Totals {
         var totals = ReceivedInvoice.Totals()
         if !isSimplified {
@@ -244,9 +251,8 @@ struct FatturaPAReader {
             totals.tax = summed("Imposta", body, currency: currency)
         }
         totals.stampDuty = EInvoiceValue.money(general.text("DatiBollo", "ImportoBollo"), in: currency).flatMap(Self.unlessZero)
-        let afterTax = discounts.map { $0.isCharge ? $0.amount.amount : -$0.amount.amount }
-            + [EInvoiceValue.decimal(general.text("Arrotondamento"))].compactMap(\.self)
-        totals.afterTax = EInvoiceValue.sum(afterTax, in: currency).flatMap(Self.unlessZero)
+        totals.afterTax = EInvoiceValue.sum(afterTax.map { $0.isCharge ? $0.amount.amount : -$0.amount.amount }, in: currency)
+            .flatMap(Self.unlessZero)
         totals.withheld = EInvoiceValue.sum(
             general.children("DatiRitenuta").compactMap { EInvoiceValue.decimal($0.text("ImportoRitenuta")) }, in: currency
         ).flatMap(Self.unlessZero)
@@ -257,6 +263,7 @@ struct FatturaPAReader {
         let sum = sumWithVAT(body, currency: currency)
         let stated = isSimplified ? nil : EInvoiceValue.money(general.text("ImportoTotaleDocumento"), in: currency)
         totals.gross = stated.map { totalBeforeWithholding($0, sum: sum, totals: totals) } ?? sum
+        totals.isStampDutyCounted = isStampDutyCounted(totals, sum: sum)
         totals.payable = totals.gross.map { gross in
             Money(rounding: gross.amount - (totals.withheld?.amount ?? 0) - (totals.vatPaidByBuyer?.amount ?? 0), in: currency)
         }
@@ -269,6 +276,11 @@ struct FatturaPAReader {
         let optional = [totals.stampDuty, totals.afterTax]
         let isStatedWithout = !stated.agrees(with: sum, countingAnyOf: optional) && stated.agrees(with: sum - withheld, countingAnyOf: optional)
         return isStatedWithout ? stated + withheld : stated
+    }
+
+    private func isStampDutyCounted(_ totals: ReceivedInvoice.Totals, sum: Money?) -> Bool {
+        guard let duty = totals.stampDuty, let gross = totals.gross, let sum else { return false }
+        return !gross.agrees(with: sum, countingAnyOf: [totals.afterTax]) && gross.agrees(with: sum + duty, countingAnyOf: [totals.afterTax])
     }
 
     private static func unlessZero(_ amount: Money) -> Money? {

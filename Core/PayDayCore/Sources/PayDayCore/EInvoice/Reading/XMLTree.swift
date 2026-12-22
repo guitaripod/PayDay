@@ -7,11 +7,16 @@ import FoundationXML
 ///
 /// Names are matched without their namespace. Invoice files pick any prefix they like, and ZUGFeRD 1 files use other
 /// namespaces than today's, while no two elements an invoice needs share a local name under one parent.
-struct XMLTree: Sendable, Equatable {
-    let name: String
-    let attributes: [String: String]
-    fileprivate(set) var text = ""
-    fileprivate(set) var children: [XMLTree] = []
+public struct XMLTree: Sendable, Equatable {
+    public let name: String
+    public let attributes: [String: String]
+    public fileprivate(set) var text = ""
+    public fileprivate(set) var children: [XMLTree] = []
+
+    /// Any XML file as it stands, whether or not it is an invoice.
+    public static func read(_ data: Data) throws(EInvoiceReader.Failure) -> XMLTree {
+        try XMLTreeParser.parse(data)
+    }
 
     /// The first child with one of `names`, tried in the order they are given.
     func child(_ names: String...) -> XMLTree? {

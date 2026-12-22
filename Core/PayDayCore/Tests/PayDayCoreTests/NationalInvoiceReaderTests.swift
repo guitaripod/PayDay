@@ -47,6 +47,7 @@ struct NationalInvoiceReaderTests {
         #expect(invoice.totals.net == euros(331_400))
         #expect(invoice.totals.tax == euros(70_928))
         #expect(invoice.totals.stampDuty == euros(200))
+        #expect(invoice.totals.isStampDutyCounted)
         #expect(invoice.totals.gross == euros(402_528))
         #expect(invoice.totals.withheld == euros(62_000))
         #expect(invoice.totals.payable == euros(340_528))
@@ -76,6 +77,25 @@ struct NationalInvoiceReaderTests {
         #expect(invoice.findings.isEmpty, "\(invoice.findings)")
         #expect(invoice.totals.withheld == euros(62_000))
         #expect(invoice.isPayable)
+    }
+
+    @Test("A discount and a rounding after VAT are listed after it, and stamp duty nobody counted is not")
+    func italianAfterTax() throws {
+        let total = "<ImportoTotaleDocumento>4025.28</ImportoTotaleDocumento>"
+        let discount = "<ScontoMaggiorazione><Tipo>SC</Tipo><Importo>23.28</Importo></ScontoMaggiorazione>"
+        let invoice = try read(NationalSamples.italianProfessional, [
+            (total, discount + "<ImportoTotaleDocumento>4000.20</ImportoTotaleDocumento><Arrotondamento>0.20</Arrotondamento>"),
+            ("<ImportoPagamento>3405.28<", "<ImportoPagamento>3380.20<"),
+        ])
+        #expect(invoice.adjustments.map(\.step) == [.net, .gross, .gross])
+        #expect(invoice.adjustments.dropFirst() == [
+            .init(isCharge: false, reason: "", percent: nil, amount: euros(2_328), step: .gross),
+            .init(isCharge: true, reason: "Arrotondamento", percent: nil, amount: euros(20), step: .gross),
+        ])
+        #expect(invoice.totals.afterTax == euros(-2_308))
+        #expect(invoice.totals.stampDuty == euros(200))
+        #expect(!invoice.totals.isStampDutyCounted)
+        #expect(invoice.findings.isEmpty, "\(invoice.findings)")
     }
 
     @Test("A total that no rule explains is an alarm, and so is a sum above what is due")
@@ -195,6 +215,31 @@ struct NationalInvoiceReaderTests {
         #expect(wrong.findings.contains(.vatDoesNotAddUp(rate: 23, stated: zlotys(48_000), expected: zlotys(46_000))))
     }
 
+    @Test("What a Polish seller settles besides the invoice changes only what is due")
+    func polishSettlement() throws {
+        let settlement = "<Rozliczenie><Obciazenia><Kwota>12.50</Kwota><Powod>Odsetki</Powod></Obciazenia><SumaObciazen>12.50</SumaObciazen>"
+            + "<Odliczenia><Kwota>112.50</Kwota><Powod>Nadpłata</Powod></Odliczenia><SumaOdliczen>112.50</SumaOdliczen><DoZaplaty>2900.00</DoZaplaty></Rozliczenie>"
+        let invoice = try read(NationalSamples.polish, [("<Platnosc>", settlement + "<Platnosc>")])
+        #expect(invoice.adjustments == [
+            .init(isCharge: true, reason: "Odsetki", percent: nil, amount: zlotys(1_250), step: .payable),
+            .init(isCharge: false, reason: "Nadpłata", percent: nil, amount: zlotys(11_250), step: .payable),
+        ])
+        #expect(invoice.totals.gross == zlotys(300_000))
+        #expect(invoice.totals.thirdParty == zlotys(-10_000))
+        #expect(invoice.totals.payable == zlotys(190_000))
+        #expect(invoice.findings.isEmpty, "\(invoice.findings)")
+    }
+
+    @Test("Poland's KSeF finds an invoice by its seller, its day and the fingerprint of its file")
+    func polishCheck() throws {
+        let digest = Data([0xFB, 0xEF, 0xBE] + Array(repeating: 0xFF, count: 29))
+        let invoice = try read(NationalSamples.polish)
+        #expect(invoice.officialCheck(digest: digest)?.absoluteString
+            == "https://qr.ksef.mf.gov.pl/invoice/1234563218/10-12-2026/----______________________________________8")
+        #expect(try read(NationalSamples.polish, [("<NIP>1234563218</NIP>", "<NrID>77</NrID>")]).officialCheck(digest: digest) == nil)
+        #expect(try read(NationalSamples.italianProfessional).officialCheck(digest: digest) == nil)
+    }
+
     @Test("A Polish correction shows the line before and after, and what comes back")
     func polishCorrection() throws {
         let correction = try read(NationalSamples.polishCorrection)
@@ -240,6 +285,15 @@ struct NationalInvoiceReaderTests {
         #expect(try read(NationalSamples.mexican, [("MetodoPago=\"PPD\"", "MetodoPago=\"PUE\"")]).statesPaid)
     }
 
+    @Test("Mexico's tax office finds an invoice by its number, its two parties, its total and the end of its seal")
+    func mexicanCheck() throws {
+        let sealed = [("Version=\"4.0\" Serie", "Version=\"4.0\" Sello=\"abcdefGH12+/3w==\" Serie"), ("Rfc=\"DLM020202BB2\"", "Rfc=\"L&amp;Ñ020202BB2\"")]
+        #expect(try read(NationalSamples.mexican, sealed).officialCheck(digest: [])?.absoluteString
+            == "https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?id=AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE"
+            + "&re=HPA010101AA1&rr=L%26%C3%91020202BB2&tt=3656.53&fe=12%2B%2F3w%3D%3D")
+        #expect(try read(NationalSamples.mexican).officialCheck(digest: []) == nil)
+    }
+
     @Test("A Mexican credit note is money back, and a total nobody can explain is an alarm")
     func mexicanCreditNote() throws {
         let note = try read(NationalSamples.mexican, [("TipoDeComprobante=\"I\"", "TipoDeComprobante=\"E\"")])
@@ -275,6 +329,17 @@ struct NationalInvoiceReaderTests {
         #expect(invoice.totals.payable == pesos(20_880))
         #expect(invoice.officialCodes.map(\.value) == ["ingreso", "Oaxaca"])
         #expect(invoice.findings.isEmpty)
+    }
+
+    @Test("Any XML file opens as a tree, with its attributes and its order")
+    func anyFile() throws {
+        let tree = try XMLTree.read(Data("\n<n:Ricevuta xmlns:n=\"urn:x\" versione=\"1.0\"><IdentificativoSdI> 77 </IdentificativoSdI><Lista><E/><E>b</E></Lista></n:Ricevuta>".utf8))
+        #expect(tree.name == "Ricevuta")
+        #expect(tree.attributes == ["versione": "1.0"])
+        #expect(tree.children.map(\.name) == ["IdentificativoSdI", "Lista"])
+        #expect(tree.children[0].text == "77")
+        #expect(tree.children[1].children.map(\.text) == ["", "b"])
+        #expect(throws: EInvoiceReader.Failure.unreadable) { try XMLTree.read(Data("Buongiorno".utf8)) }
     }
 
     @Test("Files of these countries with nothing of an invoice in them are refused", arguments: [

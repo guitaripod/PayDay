@@ -28,6 +28,7 @@ struct CFDIInvoiceReader {
         invoice.payments = payment
         invoice.statesPaid = value("MetodoPago") == "PUE" && kind == .invoice
         invoice.officialCodes = officialCodes
+        invoice.satCheck = satCheck
         invoice.terms = value("CondicionesDePago") ?? ""
         return invoice
     }
@@ -158,6 +159,19 @@ struct CFDIInvoiceReader {
         default: .other
         }
         return [.init(method: method, description: OfficialNames.mexicanPayments[code] ?? code)]
+    }
+
+    /// The address the QR code on a printed CFDI leads to: who sent it, to whom, how much, and the end of the seal.
+    private var satCheck: URL? {
+        guard let folio = stamp.flatMap({ Self.value("UUID", of: $0) }), let total = value("Total"), let seal = value("Sello"),
+              let sender = root.child("Emisor").flatMap({ Self.value("Rfc", of: $0) }),
+              let recipient = root.child("Receptor").flatMap({ Self.value("Rfc", of: $0) })
+        else { return nil }
+        let query = [("id", folio), ("re", sender), ("rr", recipient), ("tt", total), ("fe", String(seal.suffix(8)))].compactMap { name, value in
+            value.addingPercentEncoding(withAllowedCharacters: .alphanumerics.intersection(.init(charactersIn: "\u{0}"..."\u{7F}")).union(.init(charactersIn: "-.")))
+                .map { "\(name)=\($0)" }
+        }
+        return URL(string: "https://verificacfdi.facturaelectronica.sat.gob.mx/default.aspx?" + query.joined(separator: "&"))
     }
 
     private var officialCodes: [ReceivedInvoice.OfficialCode] {

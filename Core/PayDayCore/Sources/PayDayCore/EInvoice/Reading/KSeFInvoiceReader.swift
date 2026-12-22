@@ -169,7 +169,7 @@ struct KSeFInvoiceReader {
         func adjustments(_ name: String, isCharge: Bool) -> [ReceivedInvoice.Adjustment] {
             (settlement?.children(name) ?? []).compactMap { element in
                 guard let amount = EInvoiceValue.money(element.text("Kwota"), in: currency), !amount.isZero else { return nil }
-                return .init(isCharge: isCharge, reason: element.words("Powod") ?? "", percent: nil, amount: amount)
+                return .init(isCharge: isCharge, reason: element.words("Powod") ?? "", percent: nil, amount: amount, step: .payable)
             }
         }
         return adjustments("Obciazenia", isCharge: true) + adjustments("Odliczenia", isCharge: false)

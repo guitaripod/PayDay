@@ -89,16 +89,28 @@ public struct ReceivedInvoice: Sendable, Equatable {
 
     /// A discount or an extra charge, on one line or on the whole invoice.
     public struct Adjustment: Sendable, Equatable {
+        /// Which sum it changes on the way from the lines to what is due.
+        public enum Step: Sendable, Equatable {
+            /// The net amount, so VAT is counted on what is left.
+            case net
+            /// The total with its VAT.
+            case gross
+            /// Only what is due, such as interest or a balance from before.
+            case payable
+        }
+
         public var isCharge = false
         public var reason = ""
         public var percent: Decimal?
         public var amount: Money
+        public var step: Step
 
-        public init(isCharge: Bool, reason: String, percent: Decimal?, amount: Money) {
+        public init(isCharge: Bool, reason: String, percent: Decimal?, amount: Money, step: Step = .net) {
             self.isCharge = isCharge
             self.reason = reason
             self.percent = percent
             self.amount = amount
+            self.step = step
         }
     }
 
@@ -129,6 +141,8 @@ public struct ReceivedInvoice: Sendable, Equatable {
         public var vatPaidByBuyer: Money?
         /// Stamp duty on the invoice, which some senders count into the total and others only name.
         public var stampDuty: Money?
+        /// Whether `gross` only adds up with the stamp duty in it.
+        public var isStampDutyCounted = false
         /// A discount on the total with VAT together with its rounding, below zero when it lowers the total.
         public var afterTax: Money?
         public var payable: Money?
@@ -235,6 +249,8 @@ public struct ReceivedInvoice: Sendable, Equatable {
     /// Whether the file itself says that it was paid.
     public var statesPaid = false
     public var officialCodes: [OfficialCode] = []
+    /// The page of Mexico's tax office that says whether it knows this invoice and whether it was cancelled.
+    var satCheck: URL?
     public var terms = ""
     public var earlyPayments: [EarlyPayment] = []
     public var attachments: [Attachment] = []
@@ -275,6 +291,20 @@ public struct ReceivedInvoice: Sendable, Equatable {
         guard let payable = totals.payable, early.percent > 0, early.percent < 100 else { return nil }
         let discount = Money(rounding: (early.base ?? payable.amount) * early.percent / 100, in: currency)
         return Money(rounding: payable.amount - discount.amount, in: currency)
+    }
+
+    /// The page on which a country's tax office says whether it has this very invoice, where there is one.
+    /// - Parameter digest: the SHA-256 of the XML file, by which Poland's KSeF finds an invoice.
+    public func officialCheck(digest: some Sequence<UInt8>) -> URL? {
+        guard syntax == .ksef else { return satCheck }
+        let number = seller.taxNumber.filter(\.isNumber)
+        guard number.count == 10, let day = issueDate else { return nil }
+        let date = [(day.day, 2), (day.month, 2), (day.year, 4)].map { part in
+            String(repeating: "0", count: max(0, part.1 - String(part.0).count)) + String(part.0)
+        }.joined(separator: "-")
+        let code = Data(digest).base64EncodedString().replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        return URL(string: "https://qr.ksef.mf.gov.pl/invoice/\(number)/\(date)/\(code)")
     }
 
     /// The last day `early` still applies, counted from the invoice date.

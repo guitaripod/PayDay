@@ -22,6 +22,8 @@ public enum ReceivedInvoiceFinding: Sendable, Equatable, Hashable {
     case numberSeenBefore
     /// German tax offices do not take this file as an e-invoice.
     case notAnEInvoiceInGermany
+    /// The file is not the one that was signed any more.
+    case changedAfterSigning
 }
 
 extension ReceivedInvoice {
