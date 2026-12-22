@@ -53,6 +53,21 @@ struct OpenedFileTests {
         #expect(file.findings.isEmpty)
     }
 
+    @Test("The copy another app hands over is gone once it has been read, and a file kept elsewhere stays")
+    func handedCopy() async throws {
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        let handed = home.appendingPathComponent("Documents/Inbox/contratto.xml.p7m")
+        let own = home.appendingPathComponent("Documents/OpenedFileTests/contratto.xml.p7m")
+        for url in [handed, own] {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try SignedFiles.invoice().data.write(to: url)
+            guard case .invoice = try await OpenedFile.open(url).get() else { return #expect(Bool(false), "it is an invoice") }
+        }
+        #expect(!FileManager.default.fileExists(atPath: handed.path))
+        #expect(FileManager.default.fileExists(atPath: own.path))
+        try FileManager.default.removeItem(at: own.deletingLastPathComponent())
+    }
+
     @Test("A signed invoice changed afterwards still opens, with the warning first")
     func alteredInvoice() throws {
         guard case .invoice(let file) = try OpenedFile.open(SignedFiles.altered(), name: "a.xml.p7m") else { return #expect(Bool(false), "it is an invoice") }

@@ -9,7 +9,11 @@ enum OpenedFile: Sendable {
     /// Reads a file another app or the Files app handed over, which may still have to come down from iCloud. The wait
     /// happens on a plain queue, because a blocked thread of Swift's own pool can stall every other task.
     static func open(_ url: URL) async -> Result<OpenedFile, EInvoiceFile.Failure> {
-        await offTheMainThread { () throws(EInvoiceFile.Failure) in try open(contents(of: url), name: url.lastPathComponent) }
+        await offTheMainThread { () throws(EInvoiceFile.Failure) in
+            let data = try contents(of: url)
+            discardHandedCopy(at: url)
+            return try open(data, name: url.lastPathComponent)
+        }
     }
 
     /// ``enclosed(_:name:)`` without keeping the screen waiting.
@@ -56,6 +60,15 @@ enum OpenedFile: Sendable {
         default:
             throw failure
         }
+    }
+
+    /// Deletes the copy the system puts into this app's own inbox when another app hands a file over. It has been read by
+    /// now, and nobody expects their contract or their e-mail to stay behind. A file anywhere else is the person's own.
+    private static func discardHandedCopy(at url: URL) {
+        let folder = url.deletingLastPathComponent().resolvingSymlinksInPath()
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true).resolvingSymlinksInPath()
+        guard folder.path.hasPrefix(home.path + "/"), folder.lastPathComponent.hasSuffix("Inbox") else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     private static func contents(of url: URL) throws(EInvoiceFile.Failure) -> Data {
