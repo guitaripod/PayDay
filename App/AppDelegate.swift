@@ -1,6 +1,7 @@
 import UIKit
 import MidgarCore
 import MidgarStage
+import MidgarUI
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -9,6 +10,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         PayDayMidgar.configureLogging()
+        MidgarTheme.install(.payDay)
         PayDayMidgar.shared.start()
         MidgarHeroRenderer.prepare()
         ReviewPrompt.start()

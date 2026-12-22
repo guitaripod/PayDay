@@ -1,6 +1,7 @@
 import Combine
 import UIKit
 import PayDayCore
+import MidgarBoardUI
 import MidgarCore
 import MidgarUI
 
@@ -46,8 +47,16 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         #endif
 
         openHandedFile(in: connectionOptions.urlContexts)
+        MidgarBugBoard.handle(connectionOptions)
         reportAdAttributionOnce()
         MidgarLog.info("scene connected", category: .app)
+    }
+
+    /// The one quick action on the app's Home Screen icon opens the bug board.
+    func windowScene(
+        _ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void
+    ) {
+        completionHandler(MidgarBugBoard.handle(shortcutItem))
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

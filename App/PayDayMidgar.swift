@@ -1,4 +1,5 @@
 import Foundation
+import MidgarBoardUI
 import MidgarCommerce
 import MidgarCore
 import MidgarCredits
@@ -127,6 +128,7 @@ final class PayDayMidgar: Sendable {
             return
         }
         MidgarCrashReplyBanner.install()
+        MidgarBugBoard.install(client: account) { [store] in await store?.purchaseSummary }
         MidgarSignals.configure(configuration: MidgarHTTPConfiguration(appID: Self.appID))
         let identity = identity
         if let store {

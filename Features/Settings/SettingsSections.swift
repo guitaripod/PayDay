@@ -1,3 +1,4 @@
+import MidgarBoardUI
 import MidgarUI
 import UIKit
 
@@ -76,6 +77,7 @@ extension SettingsViewController {
                 },
                 .privacyPolicy(url: Self.privacyURL),
                 .termsOfUse(url: Self.termsURL),
+                MidgarBugBoard.settingsRow(),
                 .support(),
                 .version(),
             ])
