@@ -21,7 +21,7 @@ struct PageWordsTests {
 
     @Test("Every language counts every unit without leaving a placeholder behind")
     func quantityInEveryLanguage() throws {
-        #expect(Self.languages.count == 17)
+        #expect(Self.languages.count == 18)
         for language in Self.languages {
             let bundle = try #require(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init))
             for unit in Self.units {
