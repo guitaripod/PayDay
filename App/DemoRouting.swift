@@ -1,13 +1,17 @@
 #if DEBUG
 import UIKit
 import PayDayCore
+import MidgarPortal
 import MidgarUI
 
 /// Deterministic screen routing for App Store screenshot capture and layout
 /// checks. `PAYDAY_DEMO=<screen>` picks the screen; `PAYDAY_DEMO_DOC` (a document
 /// number suffix) and `PAYDAY_DEMO_CLIENT` (a name fragment) pick the record;
-/// `PAYDAY_DEMO_APPEARANCE` (`light` or `dark`) picks the appearance, and
-/// `PAYDAY_DEMO_RECEIVED=none` leaves out the e-invoices from suppliers.
+/// `PAYDAY_DEMO_KIND` (`invoice`, `estimate` or `receipt`) picks what the list
+/// shows; `PAYDAY_DEMO_APPEARANCE` (`light` or `dark`) picks the appearance;
+/// `PAYDAY_DEMO_RECEIVED=none` leaves out the e-invoices from suppliers, and
+/// `changed` adds `4602`, whose bank account is not its sender's last one; and
+/// `PAYDAY_DEMO_SHEET=signatures` opens the details of a received file's signatures.
 @MainActor
 enum DemoRouting {
     static func root(for screen: String) -> UIViewController? {
@@ -29,6 +33,9 @@ enum DemoRouting {
         dress(tabs)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             switch screen {
+            case "list": DemoWorld.launchValue("PAYDAY_DEMO_KIND").flatMap(DocumentType.init(rawValue:)).map { kind in
+                (tabs.invoicesSplit.primaryList as? InvoiceListViewController)?.selectKind(kind)
+            }
             case "editor": showEditor(in: tabs)
             case "preview": showPreview(in: tabs)
             case "reminder":
@@ -37,7 +44,7 @@ enum DemoRouting {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { preview?.startReminderForDemo(tone: tone) }
             case "line": presentLine(in: tabs)
             case "client": showClient(in: tabs)
-            case "business": tabs.settingsSplit.showDetail([BusinessSettingsViewController()])
+            case "business": showBusiness(in: tabs)
             case "paywall": present(PaywallViewController(), over: tabs)
             case "setup": present(BusinessSetupViewController(), over: tabs)
             case "received": showReceived(in: tabs)
@@ -106,9 +113,15 @@ enum DemoRouting {
 
     private static func showEditor(in tabs: RootViewController) {
         guard let invoice = document() else { return }
-        let editor = InvoiceEditorViewController(viewModel: InvoiceEditorViewModel(existing: invoice))
-        tabs.invoicesSplit.showDetail([editor])
-        (tabs.invoicesSplit.primaryList as? InvoiceListViewController)?.markShown(id: invoice.id)
+        show([InvoiceEditorViewController(viewModel: InvoiceEditorViewModel(existing: invoice))], of: invoice, in: tabs)
+    }
+
+    /// Puts screens about a document beside the list of its kind, with its row lit.
+    private static func show(_ screens: [UIViewController], of invoice: Invoice, in tabs: RootViewController) {
+        let list = tabs.invoicesSplit.primaryList as? InvoiceListViewController
+        list?.selectKind(invoice.type)
+        tabs.invoicesSplit.showDetail(screens)
+        list?.markShown(id: invoice.id)
     }
 
     @discardableResult
@@ -116,8 +129,7 @@ enum DemoRouting {
         guard let invoice = document() else { return nil }
         let editor = InvoiceEditorViewController(viewModel: InvoiceEditorViewModel(existing: invoice))
         let preview = InvoicePreviewViewController(invoice: invoice, demoForceCompliant: true)
-        tabs.invoicesSplit.showDetail([editor, preview])
-        (tabs.invoicesSplit.primaryList as? InvoiceListViewController)?.markShown(id: invoice.id)
+        show([editor, preview], of: invoice, in: tabs)
         return preview
     }
 
@@ -130,29 +142,58 @@ enum DemoRouting {
         tabs.present(nav, animated: false)
     }
 
+    /// Opens the business form. Beside it the settings start at the business's own rows, without the card of Midgar's
+    /// other apps, which says nothing about Pay Day in a store picture and would shine through the bar.
+    private static func showBusiness(in tabs: RootViewController) {
+        tabs.settingsSplit.showDetail([BusinessSettingsViewController()])
+        guard let settings = tabs.settingsSplit.primaryList, let list = first(UITableView.self, in: settings.view), list.numberOfSections > 1 else { return }
+        list.layoutIfNeeded()
+        first(MidgarEntryView.self, in: list)?.isHidden = true
+        list.setContentOffset(CGPoint(x: 0, y: list.rect(forSection: 1).minY - list.adjustedContentInset.top), animated: false)
+    }
+
     private static func showClient(in tabs: RootViewController) {
         guard let client = DemoWorld.client(named: DemoWorld.launchValue("PAYDAY_DEMO_CLIENT")),
               let list = tabs.clientsSplit.primaryList as? ClientListViewController else { return }
         list.edit(client)
     }
 
-    /// Opens the kept invoice whose number ends in `PAYDAY_DEMO_DOC`, or the first one, scrolled to
+    /// Opens the kept invoice whose number has `PAYDAY_DEMO_DOC` in it, or the first one, scrolled to
     /// `PAYDAY_DEMO_SCROLL` points when that is set. `PAYDAY_DEMO_FILE` names a file to open instead.
     private static func showReceived(in tabs: RootViewController) {
         if let path = DemoWorld.launchValue("PAYDAY_DEMO_FILE") {
-            return EInvoiceOpener.shared.open(URL(fileURLWithPath: path), over: tabs)
+            EInvoiceOpener.shared.open(URL(fileURLWithPath: path), over: tabs)
+            return showSignatures(over: tabs)
         }
         Task {
             let all = (try? await ReceivedRepository.shared.all()) ?? []
-            let suffix = DemoWorld.launchValue("PAYDAY_DEMO_DOC")
-            guard let id = (suffix.flatMap { suffix in all.first { $0.number.hasSuffix(suffix) } } ?? all.first)?.id,
+            let part = DemoWorld.launchValue("PAYDAY_DEMO_DOC")
+            guard let id = (part.flatMap { part in all.first { $0.number.contains(part) } } ?? all.first)?.id,
                   let (file, kept) = try? await ReceivedRepository.shared.file(id: id) else { return }
             let screen = ReceivedInvoiceViewController.screen(for: file, kept: kept)
             tabs.present(screen, animated: false)
+            showSignatures(over: tabs)
             guard let offset = DemoWorld.launchValue("PAYDAY_DEMO_SCROLL").flatMap(Double.init) else { return }
             try? await Task.sleep(for: .milliseconds(400))
             firstScrollable(in: screen.view)?.setContentOffset(CGPoint(x: 0, y: offset), animated: false)
         }
+    }
+
+    /// Presses the row that names a received file's signers, once the file is on screen, when
+    /// `PAYDAY_DEMO_SHEET=signatures` asks for it.
+    private static func showSignatures(over tabs: UIViewController) {
+        guard DemoWorld.launchValue("PAYDAY_DEMO_SHEET") == "signatures" else { return }
+        Task {
+            for _ in 0..<20 {
+                try? await Task.sleep(for: .milliseconds(200))
+                guard let received = tabs.presentedViewController, !received.isBeingPresented, let row = first(SignatureRow.self, in: received.view) else { continue }
+                return row.sendActions(for: .touchUpInside)
+            }
+        }
+    }
+
+    private static func first<View: UIView>(_ type: View.Type, in view: UIView) -> View? {
+        (view as? View) ?? view.subviews.lazy.compactMap { first(type, in: $0) }.first
     }
 
     private static func present(_ screen: UIViewController, over tabs: UIViewController) {

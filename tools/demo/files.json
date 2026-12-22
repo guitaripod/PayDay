@@ -1,0 +1,531 @@
+{
+ "en-US": {
+  "mail": {
+   "from": "Rachel Nguyen",
+   "to": "Dana Whitfield",
+   "subject": "Signed contract and the tile invoice",
+   "body": "Hi Dana,\n\nhere is the contract with my signature, and the invoice for the tiles.\nCan you start on January 11? My number is (207) 555-0188.\n\nThanks,\nRachel",
+   "file": "Kitchen.eml",
+   "contract": "Contract.pdf",
+   "invoice": "Tiles 2210.xml"
+  }
+ },
+ "en-GB": {
+  "mail": {
+   "from": "Oliver Hayes",
+   "to": "Imogen Clarke",
+   "subject": "Signed contract and the tile invoice",
+   "body": "Hi Imogen,\n\nhere is the contract with my signature, and the invoice for the tiles.\nCan you start on 11 January? My number is 0117 496 0188.\n\nThanks,\nOliver",
+   "file": "Kitchen.eml",
+   "contract": "Works agreement.pdf.p7m",
+   "invoice": "Tiles 2210.xml"
+  },
+  "contract": {
+   "title": "Works agreement",
+   "subject": "Kitchen renovation",
+   "parties": "Between Oliver Hayes, 22 Corn Street, Bristol (the client) and Fernhill Renovations Ltd, 14 Queen Square, Bristol (the builder).",
+   "clauses": [
+    [
+     "1. The work",
+     "The builder renovates the kitchen at 22 Corn Street as described in estimate EST-2026-0018, which is part of this agreement."
+    ],
+    [
+     "2. The price",
+     "The price is the one in the estimate. Half is paid on order, the rest when the work is done."
+    ],
+    [
+     "3. The time",
+     "The work starts on 11 January 2027 and takes five days."
+    ],
+    [
+     "4. Materials",
+     "Materials are included. The builder takes away the old units, the tiles and the rubble."
+    ],
+    [
+     "5. Defects",
+     "The builder puts right any defect reported within twelve months."
+    ]
+   ],
+   "signers": [
+    [
+     "Oliver Hayes",
+     ""
+    ],
+    [
+     "Imogen Clarke",
+     "Fernhill Renovations Ltd"
+    ]
+   ],
+   "authority": "Example Authority",
+   "country": "GB",
+   "file": "Works agreement.pdf"
+  },
+  "order": {
+   "tags": {
+    "root": "Order",
+    "head": "Header",
+    "number": "Number",
+    "date": "Date",
+    "currency": "Currency",
+    "buyer": "Buyer",
+    "name": "Name",
+    "address": "Address",
+    "street": "Street",
+    "city": "City",
+    "postcode": "Postcode",
+    "lines": "Lines",
+    "line": "Line",
+    "item": "Item",
+    "quantity": "Quantity",
+    "price": "Price",
+    "total": "Total"
+   },
+   "buyer": [
+    "Fernhill Renovations Ltd",
+    "14 Queen Square",
+    "Bristol",
+    "BS1 4NT"
+   ],
+   "currency": "GBP",
+   "items": [
+    [
+     "Wall tiles, white",
+     "24",
+     "18.50"
+    ],
+    [
+     "Tile adhesive, 20 kg",
+     "3",
+     "14.90"
+    ],
+    [
+     "Grout, light grey",
+     "2",
+     "9.80"
+    ]
+   ],
+   "file": "Order 4417.xml"
+  }
+ },
+ "de-DE": {
+  "mail": {
+   "from": "Lena Brandt",
+   "to": "Mara Hoffmann",
+   "subject": "Unterschriebener Vertrag und Rechnung",
+   "body": "Hallo Frau Hoffmann,\n\nanbei der unterschriebene Vertrag und die Rechnung für die Fliesen.\nKönnen Sie am 11. Januar anfangen? Sie erreichen mich unter 030 2758 1988.\n\nViele Grüße\nLena Brandt",
+   "file": "Küche.eml",
+   "contract": "Vertrag.pdf.p7m",
+   "invoice": "Fliesen 2210.xml"
+  },
+  "order": {
+   "tags": {
+    "root": "Bestellung",
+    "head": "Kopf",
+    "number": "Nummer",
+    "date": "Datum",
+    "currency": "Währung",
+    "buyer": "Käufer",
+    "name": "Name",
+    "address": "Anschrift",
+    "street": "Straße",
+    "city": "Ort",
+    "postcode": "Postleitzahl",
+    "lines": "Positionen",
+    "line": "Position",
+    "item": "Artikel",
+    "quantity": "Menge",
+    "price": "Preis",
+    "total": "Summe"
+   },
+   "buyer": [
+    "Lindenhof Ausbau GmbH",
+    "Sophienstraße 14",
+    "Berlin",
+    "10178"
+   ],
+   "currency": "EUR",
+   "items": [
+    [
+     "Wandfliesen, weiß",
+     "24",
+     "18.50"
+    ],
+    [
+     "Fliesenkleber, 20 kg",
+     "3",
+     "14.90"
+    ],
+    [
+     "Fugenmörtel, hellgrau",
+     "2",
+     "9.80"
+    ]
+   ],
+   "file": "Bestellung 4417.xml"
+  },
+  "received": {
+   "file": "tools/demo/xrechnung.txt",
+   "name": "R-2026-118.xml"
+  }
+ },
+ "it": {
+  "mail": {
+   "from": "Giulia Ferrante",
+   "to": "Matteo Greco",
+   "subject": "Contratto firmato e fattura delle piastrelle",
+   "body": "Buongiorno Matteo,\n\nle invio il contratto firmato e la fattura delle piastrelle.\nPuò iniziare l'11 gennaio? Il mio numero è 051 555 0188.\n\nCordiali saluti\nGiulia Ferrante",
+   "file": "postacert.eml",
+   "contract": "Contratto.pdf.p7m",
+   "invoice": "Piastrelle 2210.xml.p7m",
+   "host": "pec.example"
+  },
+  "contract": {
+   "title": "Contratto d'appalto",
+   "subject": "Ristrutturazione della cucina",
+   "parties": "Tra Giulia Ferrante, Via Saragozza 48, Bologna (la committente) ed Edilizia Greco S.r.l.s., Via dei Mille 21, Bologna (l'impresa).",
+   "clauses": [
+    [
+     "1. Lavori",
+     "L'impresa ristruttura la cucina di Via Saragozza 48 come descritto nel preventivo EST-2026-0018, che fa parte di questo contratto."
+    ],
+    [
+     "2. Prezzo",
+     "Il prezzo è quello del preventivo. Metà si paga all'ordine, il resto a lavori finiti."
+    ],
+    [
+     "3. Tempi",
+     "I lavori iniziano l'11 gennaio 2027 e durano cinque giorni."
+    ],
+    [
+     "4. Materiali",
+     "I materiali sono compresi. L'impresa porta via i vecchi mobili, le piastrelle e le macerie."
+    ],
+    [
+     "5. Difetti",
+     "L'impresa ripara i difetti segnalati entro due anni dalla consegna."
+    ]
+   ],
+   "signers": [
+    [
+     "Giulia Ferrante",
+     ""
+    ],
+    [
+     "Matteo Greco",
+     "Edilizia Greco S.r.l.s."
+    ]
+   ],
+   "authority": "Autorità di esempio",
+   "country": "IT",
+   "file": "Contratto.pdf"
+  },
+  "order": {
+   "tags": {
+    "root": "Ordine",
+    "head": "Testata",
+    "number": "Numero",
+    "date": "Data",
+    "currency": "Valuta",
+    "buyer": "Cliente",
+    "name": "Nome",
+    "address": "Indirizzo",
+    "street": "Via",
+    "city": "Città",
+    "postcode": "Cap",
+    "lines": "Righe",
+    "line": "Riga",
+    "item": "Articolo",
+    "quantity": "Quantità",
+    "price": "Prezzo",
+    "total": "Totale"
+   },
+   "buyer": [
+    "Edilizia Greco S.r.l.s.",
+    "Via dei Mille 21",
+    "Bologna",
+    "40121"
+   ],
+   "currency": "EUR",
+   "items": [
+    [
+     "Piastrelle bianche",
+     "24",
+     "18.50"
+    ],
+    [
+     "Colla per piastrelle, 20 kg",
+     "3",
+     "14.90"
+    ],
+    [
+     "Stucco grigio chiaro",
+     "2",
+     "9.80"
+    ]
+   ],
+   "file": "Ordine 4417.xml"
+  },
+  "received": {
+   "file": "tools/examples/it.xml",
+   "name": "IT01234567897_00118.xml.p7m"
+  }
+ },
+ "pl": {
+  "mail": {
+   "from": "Katarzyna Zielińska",
+   "to": "Agnieszka Wrona",
+   "subject": "Podpisana umowa i faktura za płytki",
+   "body": "Dzień dobry,\n\nw załączniku podpisana umowa i faktura za płytki.\nCzy może Pani zacząć 11 stycznia? Mój numer to 22 555 01 88.\n\nPozdrawiam\nKatarzyna Zielińska",
+   "file": "Kuchnia.eml",
+   "contract": "Umowa.pdf",
+   "invoice": "Płytki 2210.xml"
+  },
+  "order": {
+   "tags": {
+    "root": "Zamówienie",
+    "head": "Nagłówek",
+    "number": "Numer",
+    "date": "Data",
+    "currency": "Waluta",
+    "buyer": "Nabywca",
+    "name": "Nazwa",
+    "address": "Adres",
+    "street": "Ulica",
+    "city": "Miasto",
+    "postcode": "KodPocztowy",
+    "lines": "Pozycje",
+    "line": "Pozycja",
+    "item": "Towar",
+    "quantity": "Ilość",
+    "price": "Cena",
+    "total": "Razem"
+   },
+   "buyer": [
+    "Zorza Remonty Sp. z o.o.",
+    "ul. Piękna 24/26",
+    "Warszawa",
+    "00-549"
+   ],
+   "currency": "PLN",
+   "items": [
+    [
+     "Płytki ścienne, białe",
+     "24",
+     "79.00"
+    ],
+    [
+     "Klej do płytek, 20 kg",
+     "3",
+     "64.00"
+    ],
+    [
+     "Fuga jasnoszara",
+     "2",
+     "42.00"
+    ]
+   ],
+   "file": "Zamówienie 4417.xml"
+  },
+  "received": {
+   "file": "Resources/Examples/pl.xml",
+   "name": "FV-118.xml"
+  }
+ },
+ "nl-NL": {
+  "mail": {
+   "from": "Joost van der Linden",
+   "to": "Sanne de Vries",
+   "subject": "Getekend contract en factuur van de tegels",
+   "body": "Hoi Sanne,\n\nhierbij het getekende contract en de factuur van de tegels.\nKun je op 11 januari beginnen? Mijn nummer is 020 555 0188.\n\nGroet,\nJoost",
+   "file": "Keuken.eml",
+   "contract": "Contract.pdf",
+   "invoice": "Tegels 2210.xml"
+  },
+  "order": {
+   "tags": {
+    "root": "Bestelling",
+    "head": "Kop",
+    "number": "Nummer",
+    "date": "Datum",
+    "currency": "Valuta",
+    "buyer": "Koper",
+    "name": "Naam",
+    "address": "Adres",
+    "street": "Straat",
+    "city": "Plaats",
+    "postcode": "Postcode",
+    "lines": "Regels",
+    "line": "Regel",
+    "item": "Artikel",
+    "quantity": "Aantal",
+    "price": "Prijs",
+    "total": "Totaal"
+   },
+   "buyer": [
+    "Kade Verbouwingen B.V.",
+    "Prinsengracht 233",
+    "Amsterdam",
+    "1015 DT"
+   ],
+   "currency": "EUR",
+   "items": [
+    [
+     "Wandtegels, wit",
+     "24",
+     "18.50"
+    ],
+    [
+     "Tegellijm, 20 kg",
+     "3",
+     "14.90"
+    ],
+    [
+     "Voegmiddel, lichtgrijs",
+     "2",
+     "9.80"
+    ]
+   ],
+   "file": "Bestelling 4417.xml"
+  },
+  "received": {
+   "file": "Resources/Examples/peppol.xml",
+   "name": "2026-0118.xml"
+  }
+ },
+ "fr-FR": {
+  "mail": {
+   "from": "Camille Roux",
+   "to": "Hélène Marchand",
+   "subject": "Contrat signé et facture du carrelage",
+   "body": "Bonjour Hélène,\n\nvoici le contrat signé et la facture du carrelage.\nPouvez-vous commencer le 11 janvier ? Mon numéro : 04 55 50 01 88.\n\nCordialement,\nCamille Roux",
+   "file": "Cuisine.eml",
+   "contract": "Contrat.pdf",
+   "invoice": "Carrelage 2210.xml"
+  }
+ },
+ "es-ES": {
+  "mail": {
+   "from": "Marta Ibáñez",
+   "to": "Lucía Navarro",
+   "subject": "Contrato firmado y factura de los azulejos",
+   "body": "Hola, Lucía:\n\nte envío el contrato firmado y la factura de los azulejos.\n¿Puedes empezar el 11 de enero? Mi número es 915 550 188.\n\nGracias,\nMarta",
+   "file": "Cocina.eml",
+   "contract": "Contrato.pdf",
+   "invoice": "Azulejos 2210.xml"
+  }
+ },
+ "es-MX": {
+  "mail": {
+   "from": "Fernanda Castillo",
+   "to": "Diego Salgado",
+   "subject": "Contrato firmado y factura de los azulejos",
+   "body": "Hola, Diego:\n\nte mando el contrato firmado y la factura de los azulejos.\n¿Puedes empezar el 11 de enero? Mi número es 55 5555 0188.\n\nGracias,\nFernanda",
+   "file": "Cocina.eml",
+   "contract": "Contrato.pdf",
+   "invoice": "CFDI azulejos.xml"
+  },
+  "received": {
+   "file": "Resources/Examples/mx.xml",
+   "name": "A118.xml"
+  }
+ },
+ "pt-BR": {
+  "mail": {
+   "from": "Juliana Martins",
+   "to": "Camila Andrade",
+   "subject": "Contrato assinado e nota dos azulejos",
+   "body": "Oi, Camila,\n\nsegue o contrato assinado e a nota dos azulejos.\nVocê consegue começar em 11 de janeiro? Meu número é (11) 95555-0188.\n\nObrigada,\nJuliana",
+   "file": "Cozinha.eml",
+   "contract": "Contrato.pdf",
+   "invoice": "Azulejos 2210.xml"
+  }
+ },
+ "sv": {
+  "mail": {
+   "from": "Erik Sandberg",
+   "to": "Elsa Lindqvist",
+   "subject": "Signerat avtal och faktura för kaklet",
+   "body": "Hej Elsa,\n\nhär kommer det signerade avtalet och fakturan för kaklet.\nKan du börja den 11 januari? Mitt nummer är 08-555 01 88.\n\nHälsningar\nErik",
+   "file": "Kök.eml",
+   "contract": "Avtal.pdf",
+   "invoice": "Kakel 2210.xml"
+  }
+ },
+ "no": {
+  "mail": {
+   "from": "Kari Solberg",
+   "to": "Ingrid Haugen",
+   "subject": "Signert kontrakt og faktura for flisene",
+   "body": "Hei Ingrid,\n\nher er den signerte kontrakten og fakturaen for flisene.\nKan du begynne 11. januar? Nummeret mitt er 55 50 01 88.\n\nHilsen\nKari",
+   "file": "Kjøkken.eml",
+   "contract": "Kontrakt.pdf",
+   "invoice": "Fliser 2210.xml"
+  }
+ },
+ "da": {
+  "mail": {
+   "from": "Mads Kjær",
+   "to": "Freja Nielsen",
+   "subject": "Underskrevet kontrakt og faktura for fliserne",
+   "body": "Hej Freja,\n\nher er den underskrevne kontrakt og fakturaen for fliserne.\nKan du begynde den 11. januar? Mit nummer er 55 50 01 88.\n\nHilsen\nMads",
+   "file": "Køkken.eml",
+   "contract": "Kontrakt.pdf",
+   "invoice": "Fliser 2210.xml"
+  }
+ },
+ "fi": {
+  "mail": {
+   "from": "Mikko Laine",
+   "to": "Aino Virtanen",
+   "subject": "Allekirjoitettu sopimus ja lasku laatoista",
+   "body": "Hei Aino,\n\ntässä on allekirjoitettu sopimus ja lasku laatoista.\nVoitko aloittaa 11. tammikuuta? Numeroni on 09 555 0188.\n\nTerveisin\nMikko",
+   "file": "Keittiö.eml",
+   "contract": "Sopimus.pdf",
+   "invoice": "Laatat 2210.xml"
+  }
+ },
+ "ja": {
+  "mail": {
+   "from": "田中 恵",
+   "to": "佐藤 美咲",
+   "subject": "契約書とタイルの請求書をお送りします",
+   "body": "佐藤様\n\nお世話になっております。\n署名した契約書と、タイルの請求書をお送りします。\n1月11日から始めていただけますか。電話は03-5555-0188です。\n\n田中 恵",
+   "file": "キッチン.eml",
+   "contract": "契約書.pdf",
+   "invoice": "タイル請求書.xml"
+  }
+ },
+ "ko": {
+  "mail": {
+   "from": "이서연",
+   "to": "김도윤",
+   "subject": "서명한 계약서와 타일 청구서 보내드립니다",
+   "body": "김도윤 대표님, 안녕하세요.\n\n서명한 계약서와 타일 청구서를 보내드립니다.\n1월 11일에 시작하실 수 있을까요? 제 번호는 02-555-0188입니다.\n\n감사합니다.\n이서연 드림",
+   "file": "주방.eml",
+   "contract": "계약서.pdf",
+   "invoice": "타일 청구서.xml"
+  }
+ },
+ "zh-Hant": {
+  "mail": {
+   "from": "林雅婷",
+   "to": "陳怡君",
+   "subject": "已簽名的合約與磁磚發票",
+   "body": "陳小姐您好：\n\n附上我簽好名的合約，還有磁磚的發票。\n1 月 11 日可以開工嗎？我的電話是 02-5555-0188。\n\n謝謝！\n林雅婷",
+   "file": "廚房.eml",
+   "contract": "合約.pdf",
+   "invoice": "磁磚發票.xml"
+  }
+ },
+ "zh-Hans": {
+  "mail": {
+   "from": "陈美玲",
+   "to": "林佳颖",
+   "subject": "已签名的合同和瓷砖发票",
+   "body": "林小姐，你好：\n\n附上我签好名的合同，还有瓷砖的发票。\n1 月 11 日可以开工吗？我的电话是 6555 0188。\n\n谢谢！\n陈美玲",
+   "file": "厨房.eml",
+   "contract": "合同.pdf",
+   "invoice": "瓷砖发票.xml"
+  }
+ }
+}

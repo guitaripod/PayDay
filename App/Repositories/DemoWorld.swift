@@ -34,9 +34,10 @@ enum DemoWorld {
                 for (type, next) in World.nextNumbers {
                     try SequenceRecord(NumberSequence(type: type, template: NumberSequence.defaultTemplate(for: type), nextValue: next)).insert(db)
                 }
-                for (index, file) in (launchValue("PAYDAY_DEMO_RECEIVED") == "none" ? [] : world.received).enumerated() {
+                let received = world.received(launchValue("PAYDAY_DEMO_RECEIVED"))
+                for (index, file) in received.enumerated() {
                     var record = ReceivedRecord(file, addedAt: Date(timeIntervalSince1970: 1_700_000_000 - Double(index)))
-                    if index == world.received.count - 1 { record.paidAt = Date(timeIntervalSince1970: 1_700_000_000) }
+                    if index == received.count - 1 { record.paidAt = Date(timeIntervalSince1970: 1_700_000_000) }
                     try record.insert(db)
                 }
             }
@@ -74,7 +75,8 @@ private struct World {
     let profile: BusinessProfile
     let clients: [Party]
     let documents: [Invoice]
-    let received: [EInvoiceFile]
+    private let suppliers: [EInvoiceFile]
+    private let changedAccount: EInvoiceFile?
 
     static let nextNumbers: [(DocumentType, Int)] = [(.invoice, 54), (.estimate, 19), (.receipt, 13)]
 
@@ -85,11 +87,23 @@ private struct World {
         self.market = market
         clients = market.clients
         documents = Self.jobs.map { $0.document(for: market, in: home, currency: currency, taxRate: rate, today: today) }
-        received = Supplier.files(for: market.seller, in: EInvoiceMarket(region: country.code), today: today)
+        let received = EInvoiceMarket(region: country.code)
+        suppliers = Supplier.files(for: market.seller, in: received, today: today)
+        changedAccount = Supplier.changedAccount(for: market.seller, in: received, today: today)
         profile = BusinessProfile(
             seller: market.seller, defaultCurrencyCode: currency.code,
             defaultVATRatePercent: NSDecimalNumber(decimal: rate).doubleValue, defaultPaymentTermDays: 14,
             defaultEInvoiceProfile: .en16931, paymentMeans: market.payment)
+    }
+
+    /// The e-invoices suppliers sent: none of them for `none`, and for `changed` one more that asks for payment to
+    /// another bank account than its sender's last.
+    func received(_ choice: String?) -> [EInvoiceFile] {
+        switch choice {
+        case "none": []
+        case "changed": [changedAccount].compactMap(\.self) + suppliers
+        default: suppliers
+        }
     }
 
     private struct Job {
@@ -154,6 +168,7 @@ private struct World {
 private struct Supplier {
     let number: String
     let name: String
+    let street: String
     let postalCode: String
     let city: String
     let vatID: String
@@ -168,45 +183,57 @@ private struct Supplier {
         return ([carpenter] + land.suppliers.map { $0.file(for: buyer, in: land, today: today) }).compactMap(\.self)
     }
 
+    /// A newer invoice from the first of them, `4602`, that asks for payment to another bank account than before.
+    static func changedAccount(for buyer: Party, in market: EInvoiceMarket, today: CalendarDate) -> EInvoiceFile? {
+        var land = Land.of(market)
+        guard let first = land.suppliers.first, !land.otherIBAN.isEmpty else { return nil }
+        land.iban = land.otherIBAN
+        return Supplier(
+            number: "4602", name: first.name, street: first.street, postalCode: first.postalCode, city: first.city, vatID: first.vatID,
+            item: first.item, price: first.price, daysAgo: 1).file(for: buyer, in: land, today: today)
+    }
+
     private struct Land {
         let country: String
         let currency: Currency
         let vatRate: Decimal
-        let iban: String
+        var iban: String
+        /// Another account that passes the checksum, for the invoice that asks for payment somewhere new.
+        let otherIBAN: String
         let bic: String
         let suppliers: [Supplier]
 
         static func of(_ market: EInvoiceMarket) -> Land {
             switch market {
             case .italy:
-                return Land(country: "IT", currency: .eur, vatRate: 22, iban: "IT60 X054 2811 1010 0000 0123 456", bic: "BCITITMM", suppliers: [
-                    .init(number: "417", name: "Luce Noleggi S.r.l.", postalCode: "40138", city: "Bologna", vatID: "IT02345678901", item: "Softbox, 2 pz.", price: 340, daysAgo: 18),
-                    .init(number: "210", name: "Cartiera Brenta S.r.l.", postalCode: "35131", city: "Padova", vatID: "IT03456789012", item: "Biglietti da visita, 500 pz.", price: 129, daysAgo: 41),
+                return Land(country: "IT", currency: .eur, vatRate: 22, iban: "IT60 X054 2811 1010 0000 0123 456", otherIBAN: "IT64 X054 2811 1010 0000 0987 654", bic: "BCITITMM", suppliers: [
+                    .init(number: "417", name: "Luce Noleggi S.r.l.", street: "Via Emilia Ponente 88", postalCode: "40138", city: "Bologna", vatID: "IT02345678901", item: "Softbox, 2 pz.", price: 340, daysAgo: 18),
+                    .init(number: "210", name: "Cartiera Brenta S.r.l.", street: "Via San Marco 41", postalCode: "35131", city: "Padova", vatID: "IT03456789012", item: "Biglietti da visita, 500 pz.", price: 129, daysAgo: 41),
                 ])
             case .france:
-                return Land(country: "FR", currency: .eur, vatRate: 20, iban: "FR76 3000 6000 0112 3456 7890 189", bic: "AGRIFRPP", suppliers: [
-                    .init(number: "4417", name: "Lumière Location SAS", postalCode: "69003", city: "Lyon", vatID: "FR00000000417", item: "Softbox, 2 pièces", price: 340, daysAgo: 18),
-                    .init(number: "2210", name: "Papeterie Brunet SARL", postalCode: "38000", city: "Grenoble", vatID: "FR00000000210", item: "Cartes de visite, 500 ex.", price: 129, daysAgo: 41),
+                return Land(country: "FR", currency: .eur, vatRate: 20, iban: "FR76 3000 6000 0112 3456 7890 189", otherIBAN: "FR14 2004 1010 0505 0001 3M02 606", bic: "AGRIFRPP", suppliers: [
+                    .init(number: "4417", name: "Lumière Location SAS", street: "22 rue de Créqui", postalCode: "69003", city: "Lyon", vatID: "FR00000000417", item: "Softbox, 2 pièces", price: 340, daysAgo: 18),
+                    .init(number: "2210", name: "Papeterie Brunet SARL", street: "9 cours Berriat", postalCode: "38000", city: "Grenoble", vatID: "FR00000000210", item: "Cartes de visite, 500 ex.", price: 129, daysAgo: 41),
                 ])
             case .poland:
-                return Land(country: "PL", currency: Currency("PLN"), vatRate: 23, iban: "PL61 1090 1014 0000 0712 1981 2874", bic: "WBKPPLPP", suppliers: [
-                    .init(number: "FV/4417", name: "Światło Rental Sp. z o.o.", postalCode: "30-302", city: "Kraków", vatID: "PL0000004417", item: "Softbox, 2 szt.", price: 1460, daysAgo: 18),
-                    .init(number: "FV/2210", name: "Papiernia Brzoza Sp. z o.o.", postalCode: "61-131", city: "Poznań", vatID: "PL0000002210", item: "Wizytówki, 500 szt.", price: 550, daysAgo: 41),
+                return Land(country: "PL", currency: Currency("PLN"), vatRate: 23, iban: "PL61 1090 1014 0000 0712 1981 2874", otherIBAN: "PL27 1140 2004 0000 3002 0135 5387", bic: "WBKPPLPP", suppliers: [
+                    .init(number: "FV/4417", name: "Światło Rental Sp. z o.o.", street: "ul. Zwierzyniecka 14", postalCode: "30-302", city: "Kraków", vatID: "PL0000004417", item: "Softbox, 2 szt.", price: 1460, daysAgo: 18),
+                    .init(number: "FV/2210", name: "Papiernia Brzoza Sp. z o.o.", street: "ul. Hetmańska 60", postalCode: "61-131", city: "Poznań", vatID: "PL0000002210", item: "Wizytówki, 500 szt.", price: 550, daysAgo: 41),
                 ])
             case .mexico:
-                return Land(country: "MX", currency: Currency("MXN"), vatRate: 16, iban: "", bic: "", suppliers: [
-                    .init(number: "B 4417", name: "LUZ RENTA DE EQUIPO", postalCode: "06700", city: "Ciudad de México", vatID: "", item: "Softbox, 2 piezas", price: 6800, daysAgo: 18),
-                    .init(number: "F 2210", name: "PAPELERA BRENES", postalCode: "68000", city: "Oaxaca", vatID: "", item: "Tarjetas de presentación, 500 piezas", price: 2600, daysAgo: 41),
+                return Land(country: "MX", currency: Currency("MXN"), vatRate: 16, iban: "", otherIBAN: "", bic: "", suppliers: [
+                    .init(number: "B 4417", name: "LUZ RENTA DE EQUIPO", street: "Calle Durango 210", postalCode: "06700", city: "Ciudad de México", vatID: "", item: "Softbox, 2 piezas", price: 6800, daysAgo: 18),
+                    .init(number: "F 2210", name: "PAPELERA BRENES", street: "Calle Reforma 507", postalCode: "68000", city: "Oaxaca", vatID: "", item: "Tarjetas de presentación, 500 piezas", price: 2600, daysAgo: 41),
                 ])
             case .peppol:
-                return Land(country: "BE", currency: .eur, vatRate: 21, iban: "BE68 5390 0754 7034", bic: "GKCCBEBB", suppliers: [
-                    .init(number: "4417", name: "Lichtpunt Verhuur BV", postalCode: "9000", city: "Gent", vatID: "BE0000004417", item: "Softbox, 2 stuks", price: 340, daysAgo: 18),
-                    .init(number: "2210", name: "Papierhandel Brems BV", postalCode: "2018", city: "Antwerpen", vatID: "BE0000002210", item: "Visitekaartjes, 500 stuks", price: 129, daysAgo: 41),
+                return Land(country: "BE", currency: .eur, vatRate: 21, iban: "BE68 5390 0754 7034", otherIBAN: "BE71 0961 2345 6769", bic: "GKCCBEBB", suppliers: [
+                    .init(number: "4417", name: "Lichtpunt Verhuur BV", street: "Dok-Noord 5", postalCode: "9000", city: "Gent", vatID: "BE0000004417", item: "Softbox, 2 stuks", price: 340, daysAgo: 18),
+                    .init(number: "2210", name: "Papierhandel Brems BV", street: "Plantin en Moretuslei 112", postalCode: "2018", city: "Antwerpen", vatID: "BE0000002210", item: "Visitekaartjes, 500 stuks", price: 129, daysAgo: 41),
                 ])
             case .germany, .other:
-                return Land(country: "DE", currency: .eur, vatRate: 19, iban: "DE89 3704 0044 0532 0130 00", bic: "COBADEFFXXX", suppliers: [
-                    .init(number: "4417", name: "Lichtwerk Studioverleih GmbH", postalCode: "20457", city: "Hamburg", vatID: "DE811204775", item: "Softbox, 2 Stk.", price: 340, daysAgo: 18),
-                    .init(number: "2210", name: "Papierhaus Brenner KG", postalCode: "04109", city: "Leipzig", vatID: "DE293847561", item: "Visitenkarten, 500 Stk.", price: 129, daysAgo: 41),
+                return Land(country: "DE", currency: .eur, vatRate: 19, iban: "DE89 3704 0044 0532 0130 00", otherIBAN: "DE02 1203 0000 0000 2020 51", bic: "COBADEFFXXX", suppliers: [
+                    .init(number: "4417", name: "Lichtwerk Studioverleih GmbH", street: "Brooktorkai 11", postalCode: "20457", city: "Hamburg", vatID: "DE811204775", item: "Softbox, 2 Stk.", price: 340, daysAgo: 18),
+                    .init(number: "2210", name: "Papierhaus Brenner KG", street: "Käthe-Kollwitz-Straße 36", postalCode: "04109", city: "Leipzig", vatID: "DE293847561", item: "Visitenkarten, 500 Stk.", price: 129, daysAgo: 41),
                 ])
             }
         }
@@ -217,7 +244,7 @@ private struct Supplier {
         let host = name.lowercased().prefix { $0.isASCII && $0.isLetter }
         let seller = Party(
             id: "supplier-\(number)", legalName: name, email: "office@\(host).example",
-            address: PostalAddress(line1: "12", city: city, postalCode: postalCode, countryCode: land.country), vatID: vatID)
+            address: PostalAddress(line1: street, city: city, postalCode: postalCode, countryCode: land.country), vatID: vatID)
         let invoice = Invoice(
             id: number, type: .invoice, status: .sent, number: "\(issued.year)-\(number)", issueDate: issued,
             dueDate: issued.adding(days: 14), currency: land.currency, seller: seller, buyer: buyer,

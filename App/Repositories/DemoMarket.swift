@@ -125,7 +125,7 @@ struct DemoMarket {
         .init("SG", name: "晨光装修", short: "晨光装修", contact: "林佳颖", street: "12 Jalan Besar #03-08", postal: "208787", city: "Singapore",
               number: "201812345K", phone: "+65 5555 0142", domain: "chenguang", details: "PayNow UEN 201812345K",
               client: ("陈美玲", "88 Tiong Bahru Road #05-12", "160088", "Singapore", ""),
-              others: ["早安咖啡", "明亮牙科", "黄伟杰", "碧山阁管委会", "第九页书店", "林诗雨", "小太阳幼儿园"]),
+              others: ["早安咖啡", "明亮牙科", "黄伟杰", "碧山阁管委会", "第九页书店", "林诗雨", "小太阳幼儿园"], seal: ["晨光", "装修"]),
     ]
 }
 #endif
