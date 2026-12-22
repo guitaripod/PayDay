@@ -47,7 +47,7 @@ another country's picture. From a Debug simulator build (`scripts/ios-build.sh`,
    simulators. Add `--only receipt-list` (en-US, ja), `quote-list` or `list` for the search picture.
 3. `marketing/compose_store_shots.py RAW FILES LOCALE…` frames and captions them into
    `store/shots/iphone/`. Words, order and screens are in `marketing/captions/<locale>.json`.
-4. `tools/demo/capture_duo_raws.py APP FILES WORK --on UDID…` takes the ten iPhone Duo pictures per
+4. `tools/demo/capture_duo_raws.py APP WORK --files FILES --on UDID…` takes the ten iPhone Duo pictures per
    language into `store/shots/duo/`, unframed.
 5. `marketing/compose_creative.py RAW FILES LOCALE…` makes the iOS 27 search picture and header per
    country into `store/creative/`, and `tools/store/place_creative.py` puts them on the version.
