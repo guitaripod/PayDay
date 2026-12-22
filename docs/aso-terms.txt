@@ -1,4 +1,71 @@
+us:receipt maker
+us:receipt generator
+us:estimate maker
+us:eml viewer
+us:p7m viewer
+ca:receipt maker
+au:receipt maker
+nz:receipt maker
+ph:receipt maker
+za:receipt maker
+in:receipt maker
+gb:eml viewer
+gb:receipt maker
+gb:xml viewer
+gb:p7m viewer
+it:p7m viewer
+it:p7m
+it:eml viewer
+it:xml viewer
+it:preventivi
+de:e-rechnung viewer
 de:e-rechnung
+de:xrechnung viewer
+de:xml viewer
+de:eml viewer
+de:quittung
+de:kostenvoranschlag
+at:e-rechnung
+pl:ksef
+pl:ksef viewer
+pl:faktura
+nl:peppol
+nl:factuur maken
+be:peppol
+be:peppol factuur
+fr:devis facture
+fr:devis
+fr:facture electronique
+es:presupuesto
+es:presupuestos
+ar:presupuesto
+mx:cotizaciones
+mx:cotizacion
+mx:cfdi
+co:cotizacion
+cl:cotizacion
+pe:cotizacion
+br:orçamento
+br:orçamento pdf
+br:recibo
+jp:領収書
+jp:請求書
+jp:見積書
+kr:견적서
+kr:거래명세서
+kr:간이영수증
+tw:估價單
+tw:報價單
+hk:報價單
+sg:receipt maker
+se:faktura
+se:kvitto
+no:faktura
+dk:faktura
+fi:lasku
+fi:laskutus
+fi:verkkolasku
+
 de:xrechnung
 de:zugferd
 de:rechnung
@@ -7,15 +74,10 @@ de:e-rechnung erstellen
 de:e-rechnung schreiben
 de:xrechnung erstellen
 fr:factur-x
-fr:facture électronique
 fr:facture
 fr:facture peppol
-be:peppol
 be:e-invoice
-be:peppol factuur
 nl:e-factuur
 nl:factuur
 us:peppol
 gb:invoice maker
-fi:verkkolasku
-fi:lasku

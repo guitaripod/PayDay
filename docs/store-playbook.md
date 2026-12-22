@@ -1,6 +1,6 @@
 # Pay Day — Store playbook
 
-App Store Connect + RevenueCat + release mechanics for Pay Day. Read
+App Store Connect and release mechanics for Pay Day. Read
 `~/.config/midgar/OPERATIONS.md` first; this file is the per-app specifics.
 The decided launch metadata/pricing/copy lives in `docs/launch-spec.md`.
 
@@ -8,9 +8,7 @@ The decided launch metadata/pricing/copy lives in `docs/launch-spec.md`.
 
 - Bundle `com.guitaripod.payday` (registered, id `AL4DRY5YYV`, SIWA enabled). App Store id `6779927672`;
   app shell created in ASC web UI (Apple forbids app-record CREATE via API). Vendor `93803823`.
-- RC project: TODO (create in dashboard; add `RC_SECRET_PAYDAY` to credentials.env). Entitlement `pro`.
 - mako tenant `payday` (credit packs + capability costs seeded per launch-spec credit costing).
-- No revenue to protect; pre-launch.
 
 ## Gates (evaluated weekly by /revenue-ops)
 
@@ -19,7 +17,8 @@ download→trial ~7% · trial→paid ≥35% · ~82% buy the defaulted (annual) p
 
 - **Day 30**: ≥300 downloads AND ≥5 trial starts → hold course. <50 downloads = visibility problem →
   iterate ASO (subtitle/keywords/screenshot 1 = the compliance hero) before any product work. This is
-  an ASO bet on the German e-invoice (E-Rechnung, ZUGFeRD, XRechnung) wedge since 1.4.0; if compliance keywords don't pull, re-cut the listing.
+  an ASO bet. The German e-invoice wedge of 1.4.0 did not pull; 1.5.0 re-cut the listing per country
+  (`docs/aso-2026-12.md`, judged 2027-01-31).
 - **Day 60**: trial→paid ≥35% → press: annual win-back + push recurring invoices; watch XRechnung
   exports per Pro user (the B2B value signal). <20% → lengthen trial to 14 days before prices.
 - **Day 90**: proceeds ≥€150/mo → experiment cadence, **localization first** (EU app: DE/FR/FI/NL
@@ -27,45 +26,53 @@ download→trial ~7% · trial→paid ≥35% · ~82% buy the defaulted (annual) p
   **Never ship features to fix a funnel.**
 - Standing: reply to every review within 48h; append `docs/metrics.csv` weekly; one decision/episode.
 
-## Store metadata is canonical in `metadata/` (asc)
+## Store metadata is canonical in `store/metadata/`
 
-`metadata/app-info/<locale>.json` + `metadata/version/<version>/<locale>.json` are the source of
-truth for every listing field, pulled and pushed with `asc metadata pull/push` (app-info id for the
-pending version: `asc apps info list`). Edit the files, `asc metadata validate --subscription-app`,
-dry-run, push. `docs/asc-metadata.json` and the copy blocks in `docs/launch-spec.md` are historical.
+`store/metadata/ios/app-info/<locale>.json` (name, subtitle) and
+`store/metadata/ios/version/<version>/<locale>.json` are the source of truth for every listing field,
+compared and pushed with `midgar listing pay-day --train ios --version <v> [--apply]`.
+`docs/asc-metadata.json` and the copy blocks in `docs/launch-spec.md` are historical.
 Always keep an **en-GB** localization: Apple indexes English (U.K.) in every EU storefront, so it is a
-second keyword set for BE/FR/DE/NL/FI (see `docs/aso-2026-09.md`).
+second keyword set for BE/FR/DE/NL/FI (see `docs/aso-2026-09.md`), and es-MX, which all of Latin
+America sees and the US also indexes.
 
 ## Screenshots
 
-`scripts/ios-build.sh` (Debug, simulator) → `scripts/capture-screenshots.sh` (raw 1320×2868 per
-locale via the `PAYDAY_DEMO` routes, `PAYDAY_DEMO_COUNTRY` pins the dashboard card) →
-`swift scripts/frame-screenshots.swift --raw marketing/appstore/raw --captions marketing/captions
---out store/shots/iphone` → `asc screenshots upload --app 6779927672 --version <v> --path
-store/shots/iphone --device-type IPHONE_67 --replace --confirm`. Captions live in
-`marketing/captions/<locale>.json`; en-GB reuses the en-US set.
+Every country has a business, a client, prices and files of its own, so nothing is translated onto
+another country's picture. From a Debug simulator build (`scripts/ios-build.sh`, iOS 27.1 SDK or later):
 
-## ASO (lead with the wedge, not "invoice maker")
+1. `tools/demo/make_files.py FILES` writes what a country's people are sent: an e-invoice, a signed
+   contract, an e-mail with attachments, an order in XML.
+2. `tools/demo/capture_store_raws.py APP FILES RAW --on UDID…` photographs the screens on 6.9-inch
+   simulators. Add `--only receipt-list` (en-US, ja), `quote-list` or `list` for the search picture.
+3. `marketing/compose_store_shots.py RAW FILES LOCALE…` frames and captions them into
+   `store/shots/iphone/`. Words, order and screens are in `marketing/captions/<locale>.json`.
+4. `tools/demo/capture_duo_raws.py APP FILES WORK --on UDID…` takes the ten iPhone Duo pictures per
+   language into `store/shots/duo/`, unframed.
+5. `marketing/compose_creative.py RAW FILES LOCALE…` makes the iOS 27 search picture and header per
+   country into `store/creative/`, and `tools/store/place_creative.py` puts them on the version.
 
-- Title/subtitle keywords (1.4.0): **E-Rechnung, ZUGFeRD, XRechnung, e-invoice, Factur-X, EN 16931,
-  Rechnung schreiben, Kleinunternehmer**; German listing first. These are low-competition and intent-rich; the saturated
-  "invoice maker" terms are secondary.
-- Screenshots lead with the **compliance moment** (the "✓ EN 16931 valid" preview + the XRechnung export),
-  then the clean invoice, then "free & unlimited". This also reads as a distinct product for
-  App Review 4.3 (do not look like another template invoice app).
+en-CA and en-AU have no pictures of their own and show those of en-US.
 
-## Monetization (RevenueCat)
+## ASO (named after what each country searches for, since 1.5.0)
 
-- Entitlement `pro`. Subscription group "Pay Day Pro": monthly €4.99, annual €39.99 (7-day trial),
-  plus a lifetime one-time unlock.
-- Consumable credit packs (AI drafting). Validated server-side by mako
-  (`/v1/credits/purchase/validate`, product↔pack bound) — never grant on customer
-  existence alone (the PixiePocket lesson).
-- Map both subs to `pro`; also derive all-access from CustomerInfo as a belt-and-suspenders fallback.
+- The name opens with the searched phrase of its country: a receipt, a quote, or the file people
+  cannot open. Which phrase where, and why, is in `docs/aso-2026-12.md`. "Pay Day" stands under the
+  icon and in every description, and the review notes explain the difference (App Review 2.3.8).
+- Pictures lead with that same thing. A promise in a caption, a name or a keyword has to be true in
+  the app of that country before it is written.
+- Never in a text: "no watermark" (free pages carry the app's line), a trial, sending over a network,
+  "any file", a price, a brand of someone else.
+
+## Monetization
+
+Plans, packs, prices and the store engine: `CLAUDE.md`, "Commerce engine". RevenueCat left the app in
+the P2.09 move and there is no lifetime unlock.
 
 ## App Review gates
 
-- **4.3 spam:** lead with compliance, per ASO above.
+- **4.3 spam:** no other invoice maker also opens P7M, EML and e-invoice files; the review notes walk
+  through both halves.
 - **3.1.1 IAP:** all unlocks are StoreKit; no external purchase links.
 - **2.1 completeness:** first launch seeds a configured business, two clients, and two worked
   invoices (`DemoSeeder`) so a reviewer sees real output and can generate a PDF immediately.
@@ -106,6 +113,6 @@ then `asc review submit --app 6779927672 --version <version> --build-id <id> --c
 
 ## Known fast-follows (post-1.0, not blockers)
 
-- Logo upload in Business settings (renderer already accepts `style.logo`).
-- Recurring invoices + partial-payment ledger (today: mark-paid).
-- Localization pass (EU markets) and a VoiceOver/Dynamic-Type accessibility audit.
+- Recurring invoices.
+- A VoiceOver and Dynamic Type accessibility audit.
+- Outlook's `.msg` and `winmail.dat` beside `.eml` (`docs/aso-2026-12.md`).

@@ -1,13 +1,27 @@
 # Pay Day — Design
 
-Authoritative architecture for **Pay Day**, a native UIKit iOS **invoice & estimate app for
-freelancers and small businesses**, built for **Germany's e-invoicing mandate** (EN 16931 as
-ZUGFeRD and XRechnung). You create a client, build an invoice from line items, and export a
-beautiful PDF; Pro turns that same PDF into a **ZUGFeRD hybrid e-invoice** (a PDF/A-3 carrying
-embedded EN 16931 CII XML) and exports **XRechnung 3.0** files, both checked against the official
-rules before they leave.
+Authoritative architecture for **Pay Day**, a native UIKit iOS app with two halves. It **writes
+receipts, estimates and invoices** for a small business in any country, on that country's page, and it
+**opens the files a business is sent** and a phone cannot read: e-invoices, signed files (P7M),
+e-mails (EML), any other XML. In Europe Pro turns the same page into a **ZUGFeRD hybrid e-invoice**
+(a PDF/A-3 carrying embedded EN 16931 CII XML) and exports **XRechnung 3.0** files, both checked
+against the official rules before they leave.
 
-## Why Germany (1.4.0, 2026-12-18)
+## Why every country, and why files (1.5.0, 2026-12-22)
+
+1.4.0 aimed at Germany's mandate, and the searches around it turned out to be small: the apps that
+lead them gain next to no ratings, whatever their place. The searches people really make are for the
+plain document, a receipt in the US and Japan, a quote in Brazil, Mexico and Korea, and for a file
+that will not open, P7M in Italy, KSeF XML in Poland, EML everywhere (`docs/aso-2026-12.md` has the
+numbers). An app can only be named after what it is, so 1.5.0 made both true first: sellers in every
+country with their own currency, tax words, numbers and page, receipts beside estimates and invoices,
+and a reader that turns any of those files into a page and says who signed it and whether it changed.
+
+Reading is free without a limit because it is what brings people. Writing is free without a limit
+too, with the person's logo. Pro is what a business wants once it uses the page: its signature or
+seal, no line that names the app, and in Europe the e-invoice inside the PDF.
+
+## Why Germany first (1.4.0, 2026-12-18)
 
 Pay Day 1.0 to 1.3 led with Peppol delivery. A year of data said nobody paid: 36 first-time
 downloads, 0% week-1 retention, fewer than a dozen paywall views and no Peppol send logged. Belgium,
@@ -20,23 +34,24 @@ France and the format ViDA requires for cross-border invoices from 2030.
 
 ## Status
 
-Shipped. **PayDayCore (the EN 16931 CII writer for ZUGFeRD and XRechnung, the validator and the VAT
-engine) is the differentiated, fully unit-tested core and builds on Linux/macOS via `swift build`.**
+Shipped. **PayDayCore (the EN 16931 CII writer for ZUGFeRD and XRechnung, the validator, the VAT
+engine, and the readers for e-invoices, signed files and e-mails) is the differentiated, fully
+unit-tested core and builds on Linux/macOS via `swift build`.**
 `scripts/einvoice-validate.sh` runs every German sample through KoSIT with the XRechnung 3.0
 configuration and fails unless the app and KoSIT agree on each; `scripts/validate-facturx.sh` checks
 the embedded PDF with Mustang. The worker's Peppol routes stay only for 1.3.x installs.
 
 ## Product shape
 
-- **One operator, B2B output.** A freelancer/contractor creates invoices and estimates, tracks
-  payment status, and exports/sends them. No two-sided marketplace, no network effects, no licensed
-  data.
-- **Free tier is generous** (this is a switcher play): unlimited invoices + estimates, unlimited
-  clients, professional PDF export with your own logo, multi-currency, the full VAT engine, and the
-  German essentials on every PDF (Steuernummer, date of supply, § 19 UStG).
-- **Pro (subscription)** unlocks the e-invoices: **ZUGFeRD** PDF/A-3 hybrids, **XRechnung** export,
-  recurring invoices, custom templates/accent branding, VIES VAT-number validation, CSV/accounting
-  export, and overdue automation.
+- **One operator.** A freelancer or contractor writes estimates, invoices and receipts, tracks what is
+  paid, and shares them as a PDF or a picture; and opens what suppliers and clients send. No
+  marketplace, no network, no licensed data.
+- **Free is the whole job:** documents and clients without a limit, the logo, every currency, the full
+  tax engine, each country's essentials on the page (Steuernummer, date of supply and § 19 UStG in
+  Germany, the registration number in Japan, a Pix code in Brazil), VIES checks, and every received
+  file opened, with its signers and its findings.
+- **Pro (subscription):** the signature or seal, a page without the line that names Pay Day, and in
+  Europe **ZUGFeRD** PDF/A-3 hybrids and **XRechnung** export.
 - **Credits (consumable, metered via mako)** cover each **AI action**: photo/receipt → drafted line
   items, natural-language → invoice, and tone-adjustable payment-reminder drafting.
 
@@ -47,8 +62,10 @@ the embedded PDF with Mustang. The worker's Peppol routes stay only for 1.3.x in
                          │ PayDayCore  (platform-agnostic, Swift 6)    │
    pure value types  ←→  │  Money · Currency · Invoice · Party        │
    no UIKit/PDFKit       │  TaxEngine (EN 16931 VAT categories)       │
-   builds on Linux       │  CIIInvoiceWriter  (ZUGFeRD / XRechnung)   │
+   builds on Linux       │  RegionalDefaults  (a country's page)      │
+                         │  CIIInvoiceWriter  (ZUGFeRD / XRechnung)   │
                          │  InvoiceValidator  (BR-*, BR-DE-* rules)   │
+                         │  EInvoiceReader · SignedFile · MailMessage │
                          │  NumberSequence · GRDB record structs      │
                          │  Sendable protocols (AsyncStream surface)  │
                          └────────────────────┬───────────────────────┘
@@ -58,9 +75,10 @@ the embedded PDF with Mustang. The worker's Peppol routes stay only for 1.3.x in
    @MainActor VM   ───→  │  DatabaseManager (GRDB) + Repositories       │
    PassthroughSubject    │  DesignSystem (tokens, glass, factories)     │
    at VM↔VC seam only    │  InvoicePDFRenderer → FacturXEmbedder        │
+                         │  OpenedFile → FileEnvelope → EInvoiceFile    │
                          │  AICreditsManager (mako) · XRechnungExport   │
                          │  VCs: Dashboard·Invoices·Editor·Clients·     │
-                         │       Preview·Settings·Paywall·Onboarding    │
+                         │       Received·Preview·Settings·Paywall      │
                          └────────────────────┬───────────────────────┘
                                               │ HTTPS (authed)
             ┌─────────────────────────────────┴─────────────────────────┐
@@ -88,7 +106,8 @@ GRDB `DatabaseQueue`; the VM consumes their `async` reads/writes from a `Task`.
   currency, payment terms, invoice/estimate number sequences. One row (the operator).
 - `Client` — buyer parties: legal name, contact, address, VAT id, country, and a default buyer
   reference (Leitweg-ID for public buyers, BT-10) copied onto new invoices.
-- `Document` — the invoice or estimate: type (`invoice` / `estimate` / `credit_note`), number,
+- `Document` — the invoice, estimate or receipt: type (`invoice` / `estimate` / `credit_note` /
+  `receipt`), number,
   issue date, date of supply (BT-72, defaults to the issue date), due date, buyer reference, currency, status (`draft`/`sent`/`viewed`/`paid`/`overdue`/`void`),
   client reference, notes, payment terms, accent color, and a denormalized totals snapshot.
 - `LineItem` — name, description, quantity, unit, unit price, discount, VAT category + rate, and a
@@ -130,13 +149,14 @@ as **integer minor units** (cents) + ISO-4217 currency code — never `Double` c
 
 ## App Review gates
 
-- **4.3 (spam):** the invoice-maker category is crowded — we lead screenshots and copy with the
-  **German e-invoice (E-Rechnung, ZUGFeRD, XRechnung)** angle, not "make an invoice", to read as a distinct product.
+- **4.3 (spam):** the invoice-maker category is crowded. What sets Pay Day apart is that it also reads
+  what others send (P7M, EML, e-invoices), and the review notes walk through both halves.
 - **3.1.1 / IAP:** all unlocks are StoreKit IAP; no external purchase links in-app.
 - **5.1.1 (data):** business/client data is on-device (GRDB); the worker only sees what the user
   explicitly sends (a VAT id to validate). Privacy page at
   `https://mako.midgarcorp.cc/privacy/payday`. **China availability OFF** (no metadata AI-string risk).
-- **2.1 (completeness):** seed demo data + a sample invoice so reviewers see output immediately.
+- **2.1 (completeness):** a first launch holds one example document and client, and the welcome screen
+  opens an example of a received invoice, so reviewers see output immediately.
 
 ## Spikes (gate the build)
 
