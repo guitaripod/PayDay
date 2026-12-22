@@ -2,6 +2,7 @@
 import Foundation
 import GRDB
 import PayDayCore
+import MidgarCommerce
 import MidgarCore
 
 /// An offline, deterministic renovation business for App Store captures and
@@ -254,5 +255,14 @@ private struct Supplier {
         guard let xml = try? CIIInvoiceWriter(profile: .en16931).xml(for: invoice) else { return nil }
         return try? EInvoiceFile(data: Data(xml.utf8), name: "\(number).xml")
     }
+}
+
+/// A store whose owner has Pro and which sells nothing, so what Pro adds can be tried on every screen without a purchase.
+struct DemoProStore: ProStoring {
+    func isEntitled(to name: String) async -> Bool { true }
+    func purchase(_ productID: String) async throws -> MidgarPurchaseResult { .cancelled }
+    func restore() async throws {}
+    func refresh() async {}
+    func events() async -> AsyncStream<MidgarStoreEvent> { AsyncStream { $0.finish() } }
 }
 #endif

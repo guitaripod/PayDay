@@ -10,8 +10,9 @@ import MidgarUI
 /// `PAYDAY_DEMO_KIND` (`invoice`, `estimate` or `receipt`) picks what the list
 /// shows; `PAYDAY_DEMO_APPEARANCE` (`light` or `dark`) picks the appearance;
 /// `PAYDAY_DEMO_RECEIVED=none` leaves out the e-invoices from suppliers, and
-/// `changed` adds `4602`, whose bank account is not its sender's last one; and
+/// `changed` adds `4602`, whose bank account is not its sender's last one;
 /// `PAYDAY_DEMO_SHEET=signatures` opens the details of a received file's signatures.
+/// `PAYDAY_DEMO_PRO=1` is someone who has Pro.
 @MainActor
 enum DemoRouting {
     static func root(for screen: String) -> UIViewController? {

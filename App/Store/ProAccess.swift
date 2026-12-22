@@ -43,7 +43,7 @@ enum ProRestoreOutcome: Equatable {
 /// Midgar service (a test host, a demo capture) there is no store and Pro stays off.
 @MainActor
 final class ProAccess: ObservableObject {
-    static let shared = ProAccess(store: PayDayMidgar.shared.store)
+    static let shared = ProAccess(store: sharedStore)
 
     @Published private(set) var isPro = false
     @Published private(set) var plans: [ProPlan] = []
@@ -62,6 +62,14 @@ final class ProAccess: ObservableObject {
             }
         }
         Task { [weak self] in await self?.refresh() }
+    }
+
+    /// The purchase engine of the running app, or in a demo that asks for one a store whose owner has Pro.
+    private static var sharedStore: (any ProStoring)? {
+        #if DEBUG
+        if DemoWorld.isActive, DemoWorld.launchValue("PAYDAY_DEMO_PRO") != nil { return DemoProStore() }
+        #endif
+        return PayDayMidgar.shared.store
     }
 
     /// Reads the entitlement from the store and returns whether the person has Pro. A host without a store answers false.
