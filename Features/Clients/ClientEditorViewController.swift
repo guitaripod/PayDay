@@ -131,7 +131,7 @@ final class ClientEditorViewController: UIViewController {
                 guard let self else { return }
                 guard let result else { self.vatStatusLabel.text = nil; return }
                 if !result.reachable {
-                    self.vatStatusLabel.text = String(localized: "Couldn't reach VIES — you can still issue.", comment: "VIES is the EU VAT Information Exchange System; keep the acronym")
+                    self.vatStatusLabel.text = String(localized: "Couldn't reach VIES. You can still issue.", comment: "VIES is the EU VAT Information Exchange System; keep the acronym")
                     self.vatStatusLabel.textColor = DesignSystem.Color.secondary
                 } else if result.valid {
                     self.vatStatusLabel.text = result.name.map {

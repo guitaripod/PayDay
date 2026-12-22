@@ -12,7 +12,7 @@ enum ReminderCopy {
     static let unusable = String(
         localized: "The draft didn't state this invoice correctly, so it was thrown away. Try again.",
         comment: "Alert message when a drafted reminder failed its checks")
-    static let offline = String(localized: "The AI request failed — check your connection and try again.")
+    static let offline = String(localized: "The AI request failed. Check your connection and try again.")
 
     static func name(of tone: ReminderTone) -> String {
         switch tone {

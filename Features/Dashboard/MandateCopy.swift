@@ -28,7 +28,7 @@ enum MandateCopy {
         let deadline: String? = {
             switch phase {
             case .phasingIn(let next), .scheduled(let next):
-                return String(localized: "Next: \(Format.date(next.date, style: .long, locale: locale)) — \(scopePhrase(next.scope))",
+                return String(localized: "Next: \(Format.date(next.date, style: .long, locale: locale)), \(scopePhrase(next.scope))",
                               comment: "Dashboard card deadline line: a date, then who becomes obliged on it")
             case .inForce, .noMandate:
                 return nil
@@ -52,7 +52,7 @@ enum MandateCopy {
             return String(localized: "\(country): e-invoicing is mandatory for every business since \(Format.date(since, style: .long, locale: locale)).",
                           comment: "Welcome screen hook; arguments are a country name and a date")
         case .phasingIn(let next):
-            return String(localized: "\(country): e-invoicing is phasing in — next deadline \(Format.date(next.date, style: .long, locale: locale)).",
+            return String(localized: "\(country): e-invoicing is phasing in. Next deadline \(Format.date(next.date, style: .long, locale: locale)).",
                           comment: "Welcome screen hook; arguments are a country name and a date")
         case .scheduled(let first):
             return String(localized: "\(country): mandatory e-invoicing starts \(Format.date(first.date, style: .long, locale: locale)).",
@@ -124,7 +124,7 @@ enum MandateCopy {
         case "DK":
             return String(localized: "Under Denmark's Bookkeeping Act, digital bookkeeping systems send e-invoices via NemHandel / Peppol by default since July 2026, and government suppliers must use them. EU-wide cross-border e-invoicing becomes mandatory on 1 July 2030.")
         case "NO":
-            return String(localized: "Norway requires every business to issue e-invoices in the Peppol-based EHF format from 1 January 2027 — a PDF by email will no longer count. Receiving follows on 1 January 2030. Pay Day doesn't send EHF.",
+            return String(localized: "Norway requires every business to issue e-invoices in the Peppol-based EHF format from 1 January 2027. A PDF by email will no longer count. Receiving follows on 1 January 2030. Pay Day doesn't send EHF.",
                           comment: "Dashboard card for Norway")
         case "AT":
             return String(localized: "Austria has no B2B mandate yet, but federal suppliers must send e-invoices and Peppol is the standard. EU-wide cross-border e-invoicing becomes mandatory on 1 July 2030.")

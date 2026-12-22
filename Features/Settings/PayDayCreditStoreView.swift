@@ -106,7 +106,7 @@ struct PayDayCreditStoreView: View {
             }
         case .unavailable:
             VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "Credit packs are temporarily unavailable from the App Store. You can keep using the app fully — please try again later."))
+                Text(String(localized: "Credit packs are temporarily unavailable from the App Store. You can keep using the app fully. Please try again later."))
                     .font(.callout).foregroundStyle(.secondary)
                 Button(String(localized: "Try again")) { Task { await model.load() } }
             }

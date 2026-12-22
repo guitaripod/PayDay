@@ -63,7 +63,7 @@ final class AIConsentViewController: UIViewController {
                        """)),
             bullet(String(localized: "How it is used"),
                    String(localized: """
-                       The content is used only to generate your draft. It is not stored by us \
+                       The content is used only to generate your draft. It is not stored \
                        after the response, not used to train AI models, and never used for \
                        advertising. You review and edit every draft.
                        """)),

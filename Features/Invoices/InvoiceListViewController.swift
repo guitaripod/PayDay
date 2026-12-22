@@ -177,7 +177,7 @@ final class InvoiceListViewController: UIViewController {
             symbol: isEstimate ? "doc.plaintext" : "doc.text.badge.plus",
             title: isEstimate ? String(localized: "No estimates yet") : String(localized: "No invoices yet"),
             subtitle: isEstimate
-                ? String(localized: "Create an estimate to send a quote — convert it to an invoice when it's accepted.")
+                ? String(localized: "Create an estimate to send a quote. Convert it to an invoice when it's accepted.")
                 : String(localized: "Create your first invoice. It's free, unlimited, and ready for EU e-invoicing."),
             ctaTitle: isEstimate ? String(localized: "Create estimate") : String(localized: "Create invoice"),
             ctaAction: { [weak self] in self?.create(kind) })

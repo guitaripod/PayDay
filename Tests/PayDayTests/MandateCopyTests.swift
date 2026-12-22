@@ -61,7 +61,7 @@ struct MandateCopyTests {
 
     @Test("The welcome line speaks only where Pay Day meets the mandate by itself")
     func welcomeLine() {
-        #expect(MandateCopy.welcomeLine(countryCode: "DE", today: today, locale: english)?.contains("next deadline January 1, 2027") == true)
+        #expect(MandateCopy.welcomeLine(countryCode: "DE", today: today, locale: english)?.contains("Next deadline January 1, 2027") == true)
         for code in ["BE", "NO", "NL", "IT", "FR"] {
             #expect(MandateCopy.welcomeLine(countryCode: code, today: today, locale: english) == nil, "\(code)")
         }

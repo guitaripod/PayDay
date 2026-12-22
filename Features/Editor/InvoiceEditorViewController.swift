@@ -233,7 +233,7 @@ final class InvoiceEditorViewController: UIViewController {
                 let drafts = try await work(InvoiceAIService(), currency)
                 if drafts.isEmpty {
                     self.presentInfo(String(localized: "Nothing found"),
-                                     String(localized: "Couldn't extract line items — try describing them instead."))
+                                     String(localized: "Couldn't extract line items. Try describing them instead."))
                 } else {
                     self.viewModel.appendDraftedLines(drafts)
                 }
@@ -248,7 +248,7 @@ final class InvoiceEditorViewController: UIViewController {
                     CreditStorePresenter.present(from: self)
                 } else {
                     self.presentInfo(String(localized: "Couldn't draft"),
-                                     String(localized: "The AI request failed — check your connection and try again."))
+                                     String(localized: "The AI request failed. Check your connection and try again."))
                 }
             }
         }

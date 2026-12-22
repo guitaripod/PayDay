@@ -8,7 +8,7 @@ final class InvoiceListViewModel {
     let documentsPublisher = PassthroughSubject<[Invoice], Never>()
     let errorPublisher = PassthroughSubject<String, Never>()
 
-    private static let numberAllocationFailure = String(localized: "Couldn't allocate a number — try again")
+    private static let numberAllocationFailure = String(localized: "Couldn't allocate a number. Try again")
 
     var kind: DocumentType
     private let invoices: InvoiceRepository

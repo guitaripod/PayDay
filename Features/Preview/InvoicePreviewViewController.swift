@@ -232,7 +232,7 @@ final class InvoicePreviewViewController: UIViewController {
 
     private func updateStatus() {
         guard invoice.type.isEInvoiceable else {
-            statusLabel.text = String(localized: "Estimate — not an e-invoice.")
+            statusLabel.text = String(localized: "Estimate, not an e-invoice.")
             statusLabel.textColor = DesignSystem.Color.secondary
             return
         }

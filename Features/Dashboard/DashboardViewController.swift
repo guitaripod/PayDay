@@ -325,7 +325,7 @@ final class DashboardViewController: UIViewController {
         Haptics.warning()
         let alert = UIAlertController(
             title: String(localized: "Couldn't allocate a number"),
-            message: String(localized: "Couldn't allocate a number — try again."),
+            message: String(localized: "Couldn't allocate a number. Try again."),
             preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
         present(alert, animated: true)

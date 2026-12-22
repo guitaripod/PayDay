@@ -27,7 +27,7 @@ extension SettingsViewController {
     private var proRow: MidgarSettingsRow {
         if isPremium {
             return MidgarSettingsRow(
-                id: "pro", title: String(localized: "Pay Day Pro — Active"), systemImage: "checkmark.seal.fill")
+                id: "pro", title: String(localized: "Pay Day Pro: Active"), systemImage: "checkmark.seal.fill")
         }
         return .custom(id: "pro", title: String(localized: "Upgrade to Pro"), systemImage: "seal") { [weak self] in
             guard let self else { return }
