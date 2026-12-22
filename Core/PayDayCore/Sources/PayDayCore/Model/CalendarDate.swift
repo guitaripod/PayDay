@@ -22,6 +22,13 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Codable, Comparable {
         self.day = c.day ?? 1
     }
 
+    /// Reads back ``iso8601``. Nil for anything that is not a day of the calendar.
+    public init?(iso8601 text: String) {
+        let parts = text.split(separator: "-", omittingEmptySubsequences: false).compactMap { Int($0) }
+        guard parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
+        self.init(year: parts[0], month: parts[1], day: parts[2])
+    }
+
     /// CII / UN/CEFACT date string, format qualifier 102.
     public var ciiString: String {
         String(format: "%04d%02d%02d", year, month, day)
