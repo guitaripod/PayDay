@@ -14,9 +14,10 @@ extension SettingsViewController {
             id: "business",
             title: String(localized: "Your business"),
             rows: [
-                destination("business", String(localized: "Business details"), "building.2"),
-                destination("payment", String(localized: "Payment & IBAN"), "creditcard"),
-                destination("defaults", String(localized: "Invoice defaults"), "slider.horizontal.3"),
+                destination("brand", String(localized: "Logo and signature", comment: "Settings row"), "signature", part: .brand),
+                destination("business", String(localized: "Business details"), "building.2", part: .identity),
+                destination("payment", String(localized: "Getting paid"), "creditcard", part: .payment),
+                destination("defaults", String(localized: "Currency, tax and terms", comment: "Settings row: what new estimates and invoices start with"), "slider.horizontal.3", part: .defaults),
             ])
     }
 
@@ -89,15 +90,15 @@ extension SettingsViewController {
                     confirmation: .init(
                         title: String(localized: "Delete account?"),
                         message: String(
-                            localized: "This permanently deletes your account, credit balance, and every invoice, estimate, and client on this device. This cannot be undone."),
+                            localized: "This permanently deletes your account, credit balance, and every document and client on this device. This cannot be undone."),
                         confirmTitle: String(localized: "Delete account"))
                 ) { [weak self] in try await self?.deleteAccount() }
             ])
     }
 
-    private func destination(_ id: String, _ title: String, _ symbol: String) -> MidgarSettingsRow {
+    private func destination(_ id: String, _ title: String, _ symbol: String, part: BusinessSettingsViewController.Part) -> MidgarSettingsRow {
         .custom(id: id, title: title, systemImage: symbol) { [weak self] in
-            self?.showDetailScreen(BusinessSettingsViewController())
+            self?.showDetailScreen(BusinessSettingsViewController(opening: part))
         }
     }
 }

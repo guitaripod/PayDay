@@ -12,6 +12,17 @@ public enum GiroCode {
             reference: transfer.reference.isEmpty ? invoice.number : transfer.reference)
     }
 
+    /// The text to encode beside the account number on an invoice of one's own, or nil when it cannot be paid by a SEPA
+    /// transfer.
+    public static func payload(for invoice: Invoice) -> String? {
+        guard invoice.type == .invoice else { return nil }
+        let means = invoice.paymentMeans
+        return payload(
+            name: means.accountName.trimmed.isEmpty ? invoice.seller.legalName : means.accountName,
+            iban: means.iban, bic: means.bic, amount: invoice.totals().summary.payableAmount,
+            reference: means.remittanceReference.trimmed.isEmpty ? invoice.number : means.remittanceReference)
+    }
+
     static func payload(name: String, iban: String, bic: String, amount: Money, reference: String) -> String? {
         let payee = singleLine(name, limit: 70)
         guard amount.currency == .eur, (1...99_999_999_999).contains(amount.minorUnits), IBAN.isValid(iban), !payee.isEmpty

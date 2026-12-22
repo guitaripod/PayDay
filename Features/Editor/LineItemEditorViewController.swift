@@ -1,27 +1,33 @@
 import UIKit
 import PayDayCore
 
-/// A compact form for one line item: name, details, quantity, unit price, unit,
-/// and VAT category/rate. Saves back a fully-formed `LineItem`.
+/// The form for one line: what was done, how much of it, at what price, with what discount and tax. A line written
+/// before can be taken over whole.
 final class LineItemEditorViewController: UIViewController {
     private var line: LineItem
     private let currency: Currency
+    private let country: SellerCountry
     private let onSave: (LineItem) -> Void
     private let onDelete: (() -> Void)?
     private let barFoot = BarFoot()
 
-    private let nameField = LineItemEditorViewController.makeField(placeholder: String(localized: "Description"))
-    private let detailField = LineItemEditorViewController.makeField(placeholder: String(localized: "Details (optional)"))
-    private let quantityField = LineItemEditorViewController.makeField(placeholder: String(localized: "Qty", comment: "Short placeholder for the line-item quantity field"), keyboard: .decimalPad)
-    private let priceField = LineItemEditorViewController.makeField(placeholder: String(localized: "Unit price"), keyboard: .decimalPad)
-    private let rateField = LineItemEditorViewController.makeField(placeholder: String(localized: "VAT %", comment: "Placeholder for the VAT rate percentage field"), keyboard: .decimalPad)
-    private let categoryButton = UIButton(type: .system)
-    private var selectedVATCategory: VATCategory = .standard
+    private let nameField = FormField(String(localized: "What you did or sold", comment: "Placeholder for the description of a line on a quote or an invoice"))
+    private let detailField = FormField(String(localized: "Details (optional)"))
+    private let quantityField = FormField(keyboard: .decimalPad)
+    private let priceField = FormField(keyboard: .decimalPad)
+    private let discountField = FormField("0", keyboard: .decimalPad)
+    private let rateField = FormField(keyboard: .decimalPad)
+    private let unitField = ChoiceField(String(localized: "Unit", comment: "Caption of the unit of measure on a line, e.g. hour or m²"))
+    private let categoryField = ChoiceField(String(localized: "VAT category", comment: "EN 16931 VAT category (UNCL 5305) selector caption"))
+    private let earlierButton = DesignSystem.secondaryButton(
+        String(localized: "Use an Earlier Line", comment: "Opens the list of lines billed before, to use one again"), symbol: "clock.arrow.circlepath")
     private let vatCategories: [VATCategory] = [.standard, .intraCommunity, .reverseCharge, .zeroRated, .exempt]
+    private var earlier: [LineItem] = []
 
-    init(line: LineItem, currency: Currency, onSave: @escaping (LineItem) -> Void, onDelete: (() -> Void)?) {
+    init(line: LineItem, currency: Currency, country: SellerCountry, onSave: @escaping (LineItem) -> Void, onDelete: (() -> Void)?) {
         self.line = line
         self.currency = currency
+        self.country = country
         self.onSave = onSave
         self.onDelete = onDelete
         super.init(nibName: nil, bundle: nil)
@@ -39,11 +45,18 @@ final class LineItemEditorViewController: UIViewController {
         barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
         refreshBarFoot()
         build()
+        show()
+        loadEarlier()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         refreshBarFoot()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if onDelete == nil, nameField.trimmed.isEmpty { nameField.becomeFirstResponder() }
     }
 
     /// Done at the foot of the bar, nearest the thumb, where the phone's own Done
@@ -57,58 +70,105 @@ final class LineItemEditorViewController: UIViewController {
     }
 
     private func build() {
+        nameField.autocapitalizationType = .sentences
+        detailField.autocapitalizationType = .sentences
+        earlierButton.isHidden = true
+        earlierButton.addAction(UIAction { [weak self] _ in self?.chooseEarlier() }, for: .touchUpInside)
+        let rateRow = CaptionedField("\(country.taxName) %", rateField)
+        let form = FormColumn(in: view)
+        for row in [
+            CaptionedField(String(localized: "Description"), nameField),
+            CaptionedField(String(localized: "Details"), detailField),
+            FormColumn.pair(CaptionedField(String(localized: "Quantity"), quantityField), CaptionedField(String(localized: "Unit", comment: "Caption of the unit of measure on a line, e.g. hour or m²"), unitField)),
+            FormColumn.pair(
+                CaptionedField(String(localized: "Unit price (\(currency.code))", comment: "Field caption with the ISO 4217 currency code, e.g. Unit price (EUR)"), priceField),
+                CaptionedField(String(localized: "Discount %", comment: "Caption of the discount on one line, in percent"), discountField)),
+        ] { form.stack.addArrangedSubview(row) }
+        if country.isEuropean {
+            form.stack.addArrangedSubview(CaptionedField(String(localized: "VAT category", comment: "EN 16931 VAT category (UNCL 5305) selector caption"), categoryField))
+        }
+        form.stack.addArrangedSubview(rateRow)
+        form.stack.setCustomSpacing(DesignSystem.Spacing.l, after: rateRow)
+        form.stack.addArrangedSubview(earlierButton)
+        if onDelete != nil {
+            let delete = DesignSystem.secondaryButton(String(localized: "Delete line"), symbol: "trash")
+            delete.configuration?.baseForegroundColor = DesignSystem.Color.overdue
+            delete.addAction(UIAction { [weak self] _ in self?.onDelete?(); self?.dismiss(animated: true) }, for: .touchUpInside)
+            form.stack.addArrangedSubview(delete)
+        }
+    }
+
+    private func show() {
         nameField.text = line.name
         detailField.text = line.details
         quantityField.text = DecimalInput.text(line.quantity)
-        priceField.text = DecimalInput.text(line.unitPrice)
+        priceField.text = line.unitPrice.isZero ? "" : DecimalInput.text(line.unitPrice)
+        priceField.placeholder = "0"
+        discountField.text = line.discountPercent.isZero ? "" : DecimalInput.text(line.discountPercent)
         rateField.text = DecimalInput.text(line.vatRatePercent)
-        selectedVATCategory = line.vatCategory
-        configureCategoryButton()
-
-        let rows: [UIView] = [
-            labeled(String(localized: "Description"), nameField),
-            labeled(String(localized: "Details"), detailField),
-            labeled(String(localized: "Quantity"), quantityField),
-            labeled(String(localized: "Unit price (\(currency.code))",
-                           comment: "Field caption with the ISO 4217 currency code, e.g. Unit price (EUR)"), priceField),
-            labeled(String(localized: "VAT category", comment: "EN 16931 VAT category (UNCL 5305) selector caption"), categoryButton),
-            labeled(String(localized: "VAT rate %"), rateField),
-        ]
-        let stack = UIStackView(arrangedSubviews: rows)
-        stack.axis = .vertical
-        stack.spacing = DesignSystem.Spacing.m
-        stack.translatesAutoresizingMaskIntoConstraints = false
-
-        if onDelete != nil {
-            let delete = DesignSystem.secondaryButton(String(localized: "Delete line"), symbol: "trash")
-            delete.tintColor = DesignSystem.Color.overdue
-            delete.addAction(UIAction { [weak self] _ in self?.onDelete?(); self?.dismiss(animated: true) }, for: .touchUpInside)
-            stack.addArrangedSubview(delete)
-        }
-
-        view.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: DesignSystem.Spacing.l),
-            stack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: DesignSystem.Spacing.m),
-            stack.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -DesignSystem.Spacing.m),
-        ])
-        syncRateEnabled()
+        showUnit()
+        showCategory()
     }
 
-    private func syncRateEnabled() {
-        rateField.isEnabled = selectedCategory() == .standard
+    private func showUnit() {
+        unitField.value = Localized.name(line.unit)
+        let hasFeet = country.measuresInFeet || Locale.current.measurementSystem != .metric
+        let units = UnitCode.allCases.filter { hasFeet || ![.foot, .squareFoot].contains($0) || $0 == line.unit }
+        unitField.offer(UIMenu(children: units.map { unit in
+            UIAction(title: Localized.name(unit), state: unit == line.unit ? .on : .off) { [weak self] _ in
+                self?.line.unit = unit
+                self?.showUnit()
+            }
+        }))
+    }
+
+    private func showCategory() {
+        categoryField.value = Self.title(of: line.vatCategory)
+        categoryField.offer(UIMenu(children: vatCategories.map { category in
+            UIAction(title: Self.title(of: category), state: category == line.vatCategory ? .on : .off) { [weak self] _ in
+                self?.line.vatCategory = category
+                self?.showCategory()
+            }
+        }))
+        rateField.isEnabled = line.vatCategory == .standard
         rateField.alpha = rateField.isEnabled ? 1 : 0.4
     }
 
+    private static func title(of category: VATCategory) -> String {
+        String(localized: "\(Localized.name(category)) (\(category.rawValue))",
+               comment: "VAT category name followed by its EN 16931 code, e.g. Reverse charge (AE)")
+    }
+
+    private func loadEarlier() {
+        Task {
+            earlier = (try? await InvoiceRepository.shared.earlierLines()) ?? []
+            earlierButton.isHidden = earlier.isEmpty
+        }
+    }
+
+    private func chooseEarlier() {
+        let choices = earlier.map { line in
+            ChoiceListViewController.Choice(
+                id: line.id, title: line.name,
+                detail: [Format.unitPrice(line.unitPrice, currency: currency), Localized.name(line.unit)].joined(separator: " / "))
+        }
+        ChoiceListViewController(title: String(localized: "Earlier lines", comment: "Title of the list of lines billed before"), groups: [choices]) { [weak self] id in
+            guard let self, var taken = earlier.first(where: { $0.id == id }) else { return }
+            taken.id = line.id
+            taken.vatCategory = line.vatCategory
+            taken.vatRatePercent = line.vatRatePercent
+            line = taken
+            show()
+        }.present(over: self)
+    }
+
     private func commit() {
-        let category = selectedCategory()
-        line.name = nameField.text ?? ""
-        line.details = detailField.text ?? ""
+        line.name = nameField.trimmed
+        line.details = detailField.trimmed
         line.quantity = DecimalInput.parse(quantityField.text) ?? 1
         line.unitPrice = DecimalInput.parse(priceField.text) ?? 0
-        line.discountPercent = Self.clampPercent(line.discountPercent)
-        line.vatCategory = category
-        line.vatRatePercent = category == .standard ? (DecimalInput.parse(rateField.text) ?? 0) : 0
+        line.discountPercent = Self.clampPercent(DecimalInput.parse(discountField.text) ?? 0)
+        line.vatRatePercent = line.vatCategory == .standard ? (DecimalInput.parse(rateField.text) ?? 0) : 0
         onSave(line)
         dismiss(animated: true)
     }
@@ -117,49 +177,5 @@ final class LineItemEditorViewController: UIViewController {
     /// never produce a negative line net.
     nonisolated static func clampPercent(_ value: Decimal) -> Decimal {
         min(max(value, 0), 100)
-    }
-
-    private func selectedCategory() -> VATCategory { selectedVATCategory }
-
-    private func configureCategoryButton() {
-        var config = UIButton.Configuration.gray()
-        config.baseForegroundColor = DesignSystem.Color.label
-        config.title = String(
-            localized: "\(Localized.name(selectedVATCategory)) (\(selectedVATCategory.rawValue))",
-            comment: "VAT category name followed by its EN 16931 code, e.g. Reverse charge (AE)")
-        config.image = UIImage(systemName: "chevron.up.chevron.down")
-        config.imagePlacement = .trailing
-        config.imagePadding = 8
-        config.cornerStyle = .medium
-        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { var c = $0; c.font = DesignSystem.Typography.body(); return c }
-        categoryButton.configuration = config
-        categoryButton.contentHorizontalAlignment = .leading
-        categoryButton.menu = UIMenu(children: vatCategories.map { cat in
-            UIAction(title: String(localized: "\(Localized.name(cat)) (\(cat.rawValue))",
-                                   comment: "VAT category name followed by its EN 16931 code, e.g. Reverse charge (AE)"),
-                     state: cat == selectedVATCategory ? .on : .off) { [weak self] _ in
-                self?.selectedVATCategory = cat
-                self?.configureCategoryButton()
-                self?.syncRateEnabled()
-            }
-        })
-        categoryButton.showsMenuAsPrimaryAction = true
-    }
-
-    private func labeled(_ caption: String, _ control: UIView) -> UIView {
-        let label = DesignSystem.label(caption, font: DesignSystem.Typography.scaledSystem(12, .semibold, relativeTo: .caption2), color: DesignSystem.Color.secondary)
-        let stack = UIStackView(arrangedSubviews: [label, control])
-        stack.axis = .vertical
-        stack.spacing = 6
-        return stack
-    }
-
-    private static func makeField(placeholder: String, keyboard: UIKeyboardType = .default) -> UITextField {
-        let field = UITextField()
-        field.placeholder = placeholder
-        field.borderStyle = .roundedRect
-        field.keyboardType = keyboard
-        field.font = DesignSystem.Typography.body()
-        return field
     }
 }

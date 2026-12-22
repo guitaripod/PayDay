@@ -2,22 +2,29 @@ import Foundation
 import UniformTypeIdentifiers
 import MidgarCore
 
-/// The one file being shared and the one being previewed right now. Each write clears the one before, so nothing piles
+/// The files being shared and the one being previewed right now. Each write clears the one before, so nothing piles
 /// up between the system's own cleanings of the temporary folder.
 enum TemporaryFile {
-    /// Two places, because a file can be shared out of its own preview, which goes on reading from the disk.
+    /// Separate places, because a file can be shared out of its own preview, which goes on reading from the disk.
     enum Purpose: String {
-        case sharing = "received", previewing = "received-preview"
+        case sharing = "received", previewing = "received-preview", sending = "sent"
     }
 
     static func write(_ data: Data, named name: String, mimeType: String, for purpose: Purpose) -> URL? {
+        write([(fileName(name, mimeType: mimeType), data)], for: purpose)?.first
+    }
+
+    /// Writes files that belong together, under names that are safe already.
+    static func write(_ files: [(name: String, data: Data)], for purpose: Purpose) -> [URL]? {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(purpose.rawValue, isDirectory: true)
-        let url = folder.appendingPathComponent(fileName(name, mimeType: mimeType))
         do {
             try? FileManager.default.removeItem(at: folder)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try data.write(to: url)
-            return url
+            return try files.map { file in
+                let url = folder.appendingPathComponent(file.name)
+                try file.data.write(to: url)
+                return url
+            }
         } catch {
             MidgarLog.error("temporary file write failed: \(error)", category: .einvoice)
             return nil

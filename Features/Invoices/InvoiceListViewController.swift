@@ -44,6 +44,8 @@ final class InvoiceListViewController: UIViewController {
     private var renderedKind: DocumentType
     private var shownID: Invoice.ID?
     private let barFoot = BarFoot()
+    private let country = SellerCountry.ofDevice
+    private var kinds: [DocumentType] { country.kinds }
 
     private lazy var dataSource = UITableViewDiffableDataSource<Int, Invoice.ID>(tableView: tableView) { [weak self] tableView, indexPath, id in
         let cell = tableView.dequeueReusableCell(withIdentifier: InvoiceCell.reuseID, for: indexPath)
@@ -64,16 +66,16 @@ final class InvoiceListViewController: UIViewController {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    private let kindControl = UISegmentedControl(items: [String(localized: "Invoices"), String(localized: "Estimates")])
+    private lazy var kindControl = UISegmentedControl(items: kinds.map(Localized.plural))
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = DesignSystem.Color.background
-        kindControl.selectedSegmentIndex = viewModel.kind == .estimate ? 1 : 0
+        title = Localized.plural(viewModel.kind)
+        kindControl.selectedSegmentIndex = kinds.firstIndex(of: viewModel.kind) ?? 0
         kindControl.apportionsSegmentWidthsByContent = true
         kindControl.accessibilityLabel = String(localized: "Document type")
         kindControl.addAction(UIAction { [weak self] _ in self?.switchKind() }, for: .valueChanged)
-        navigationItem.titleView = kindControl
         barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
         refreshBarFoot()
         setupTable()
@@ -86,28 +88,42 @@ final class InvoiceListViewController: UIViewController {
         MidgarSignals.noteScreen("invoices")
     }
 
+    /// The kinds as segments where the bar has room for them, and as a menu behind the title beside an open document,
+    /// where the list is a narrow column.
+    private func placeKindControl() {
+        let buttons: CGFloat = listDetailSplit?.isShowingBothColumns == true ? 152 : 92
+        let fits = kindControl.intrinsicContentSize.width <= view.bounds.width - buttons
+        guard fits != (navigationItem.titleView === kindControl) || (!fits && navigationItem.titleMenuProvider == nil) else { return }
+        navigationItem.titleView = fits ? kindControl : nil
+        navigationItem.titleMenuProvider = fits ? nil : { [weak self] _ in self?.makeKindMenu() }
+    }
+
+    private func makeKindMenu() -> UIMenu {
+        UIMenu(children: kinds.map { kind in
+            UIAction(
+                title: Localized.plural(kind), image: UIImage(systemName: Localized.symbol(kind)), state: kind == viewModel.kind ? .on : .off
+            ) { [weak self] _ in self?.selectKind(kind) }
+        })
+    }
+
     private func switchKind() {
-        viewModel.kind = kindControl.selectedSegmentIndex == 1 ? .estimate : .invoice
+        viewModel.kind = kinds[kindControl.selectedSegmentIndex]
         forgetShownDocument()
-        title = viewModel.kind == .estimate ? String(localized: "Estimates") : String(localized: "Invoices")
+        title = Localized.plural(viewModel.kind)
         setupEmpty()
         refreshBarFoot()
         viewModel.load()
     }
 
-    /// The list's other room and its create action, at the foot of the bar: one
-    /// item flips between invoices and estimates, one makes the kind on screen.
+    /// The list's next room and its create action, at the foot of the bar: one
+    /// item turns to the next kind of document, one makes the kind on screen.
     /// The segmented title view never goes into a vertical bar, and two items
     /// leave a short outer bar no reason to fold anything into an overflow menu.
     private func refreshBarFoot() {
-        let isEstimate = viewModel.kind == .estimate
-        let other = UIBarButtonItem.foot(
-            isEstimate ? String(localized: "Invoices") : String(localized: "Estimates"),
-            isEstimate ? "doc.text" : "doc.plaintext"
-        ) { [weak self] in self?.selectKind(isEstimate ? .invoice : .estimate) }
-        let create = UIBarButtonItem.foot(
-            isEstimate ? String(localized: "New Estimate") : String(localized: "New Invoice"), "plus"
-        ) { [weak self] in self?.create(isEstimate ? .estimate : .invoice) }
+        let kind = viewModel.kind
+        let next = kinds[((kinds.firstIndex(of: kind) ?? 0) + 1) % kinds.count]
+        let other = UIBarButtonItem.foot(Localized.plural(next), Localized.symbol(next)) { [weak self] in self?.selectKind(next) }
+        let create = UIBarButtonItem.foot(Localized.newTitle(kind), "plus") { [weak self] in self?.create(kind) }
         VerticalBar.rank(create, .keep)
         barFoot.update([other, create])
         updateNavigationAdd()
@@ -126,15 +142,16 @@ final class InvoiceListViewController: UIViewController {
     }
 
     private func makeAddMenu() -> UIMenu {
-        UIMenu(children: [
-            UIAction(title: String(localized: "New Invoice"), image: UIImage(systemName: "doc.text")) { [weak self] _ in self?.create(.invoice) },
-            UIAction(title: String(localized: "New Estimate"), image: UIImage(systemName: "doc.plaintext")) { [weak self] _ in self?.create(.estimate) },
-        ])
+        UIMenu(children: kinds.map { kind in
+            UIAction(title: Localized.newTitle(kind), image: UIImage(systemName: Localized.symbol(kind))) { [weak self] _ in self?.create(kind) }
+        })
     }
 
-    private func selectKind(_ kind: DocumentType) {
-        guard viewModel.kind != kind else { return }
-        kindControl.selectedSegmentIndex = kind == .estimate ? 1 : 0
+    /// Brings the documents of `kind` forward.
+    func selectKind(_ kind: DocumentType) {
+        guard viewModel.kind != kind, let index = kinds.firstIndex(of: kind) else { return }
+        loadViewIfNeeded()
+        kindControl.selectedSegmentIndex = index
         switchKind()
     }
 
@@ -147,6 +164,7 @@ final class InvoiceListViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        placeKindControl()
         syncSelectionWithDetail()
     }
 
@@ -159,6 +177,7 @@ final class InvoiceListViewController: UIViewController {
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.delegate = self
         tableView.register(InvoiceCell.self, forCellReuseIdentifier: InvoiceCell.reuseID)
+        tableView.separatorStyle = .none
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 68
         let refresh = UIRefreshControl()
@@ -171,16 +190,7 @@ final class InvoiceListViewController: UIViewController {
 
     private func setupEmpty() {
         emptyView?.removeFromSuperview()
-        let isEstimate = viewModel.kind == .estimate
-        let kind = viewModel.kind
-        let empty = DesignSystem.emptyState(
-            symbol: isEstimate ? "doc.plaintext" : "doc.text.badge.plus",
-            title: isEstimate ? String(localized: "No estimates yet") : String(localized: "No invoices yet"),
-            subtitle: isEstimate
-                ? String(localized: "Create an estimate to send a quote. Convert it to an invoice when it's accepted.")
-                : String(localized: "Create your first invoice. It's free, unlimited, and ready for EU e-invoicing."),
-            ctaTitle: isEstimate ? String(localized: "Create estimate") : String(localized: "Create invoice"),
-            ctaAction: { [weak self] in self?.create(kind) })
+        let empty = makeEmptyState(for: viewModel.kind)
         empty.translatesAutoresizingMaskIntoConstraints = false
         empty.isHidden = true
         view.addSubview(empty)
@@ -193,16 +203,37 @@ final class InvoiceListViewController: UIViewController {
         emptyView = empty
     }
 
+    private func makeEmptyState(for kind: DocumentType) -> UIView {
+        let create = { [weak self] in self?.create(kind) }
+        switch kind {
+        case .estimate:
+            return DesignSystem.emptyState(
+                symbol: "doc.plaintext", title: String(localized: "No estimates yet"),
+                subtitle: String(localized: "Create an estimate to send a quote. Convert it to an invoice when it's accepted."),
+                ctaTitle: String(localized: "Create estimate"), ctaAction: { create() })
+        case .receipt:
+            return DesignSystem.emptyState(
+                symbol: Localized.symbol(.receipt), title: String(localized: "No receipts yet"),
+                subtitle: String(localized: "Write a receipt when a client has paid. A finished invoice or estimate becomes one in one press.",
+                                 comment: "Under No receipts yet, in the list of receipts"),
+                ctaTitle: String(localized: "Create Receipt", comment: "Menu item and button: writes the receipt for a paid invoice or quote"),
+                ctaAction: { create() })
+        case .invoice, .creditNote:
+            return DesignSystem.emptyState(
+                symbol: "doc.text.badge.plus", title: String(localized: "No invoices yet"),
+                subtitle: country.isEuropean
+                    ? String(localized: "Create your first invoice. It's free, unlimited, and ready for EU e-invoicing.")
+                    : String(localized: "Create your first invoice. It's free and unlimited.", comment: "Under No invoices yet, outside Europe"),
+                ctaTitle: String(localized: "Create invoice"), ctaAction: { create() })
+        }
+    }
+
     private func bind() {
         viewModel.documentsPublisher
             .receive(on: DispatchQueue.main)
             .sink { [weak self] documents in
                 self?.apply(documents)
             }
-            .store(in: &cancellables)
-        viewModel.errorPublisher
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] message in self?.presentError(message) }
             .store(in: &cancellables)
         NotificationCenter.default.publisher(for: .documentsDidChange)
             .receive(on: DispatchQueue.main)
@@ -297,11 +328,7 @@ final class InvoiceListViewController: UIViewController {
     /// Starts a new document of `kind`, once the person's business is set up.
     func create(_ kind: DocumentType) {
         Haptics.tap()
-        if kind != viewModel.kind {
-            viewModel.kind = kind
-            kindControl.selectedSegmentIndex = kind == .estimate ? 1 : 0
-            title = kind == .estimate ? String(localized: "Estimates") : String(localized: "Invoices")
-        }
+        selectKind(kind)
         BusinessSetupGate.beforeNewDocument(from: self) { [weak self] in
             guard let self else { return }
             let editor = InvoiceEditorViewController(viewModel: InvoiceEditorViewModel(kind: kind))
@@ -316,6 +343,12 @@ final class InvoiceListViewController: UIViewController {
     func markShown(id: Invoice.ID) {
         shownID = id
         selectShownRow()
+    }
+
+    /// Brings `document` forward: the kind it is, and the document itself.
+    func show(_ document: Invoice) {
+        selectKind(document.type)
+        open(document)
     }
 
     private func open(_ invoice: Invoice, isAutomatic: Bool = false) {
@@ -343,17 +376,9 @@ extension InvoiceListViewController: UITableViewDelegate {
     }
 
     private func buildAccessibilityActions(for invoice: Invoice) -> [UIAccessibilityCustomAction] {
-        var actions: [UIAccessibilityCustomAction] = []
-        if let primary = primaryAction(for: invoice) {
-            let title = invoice.type == .estimate ? String(localized: "Convert to Invoice") : primary.title
-            actions.append(UIAccessibilityCustomAction(name: title) { _ in primary.run(); return true })
+        (DocumentAction.nextSteps(for: invoice) + [.duplicate, .delete]).map { action in
+            UIAccessibilityCustomAction(name: action.title) { [weak self] _ in self?.perform(action, on: invoice); return true }
         }
-        if let sent = sentAction(for: invoice) {
-            actions.append(UIAccessibilityCustomAction(name: sent.title) { _ in sent.run(); return true })
-        }
-        actions.append(UIAccessibilityCustomAction(name: String(localized: "Duplicate")) { [weak self] _ in self?.duplicate(invoice); return true })
-        actions.append(UIAccessibilityCustomAction(name: String(localized: "Delete")) { [weak self] _ in self?.remove(invoice); return true })
-        return actions
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -361,78 +386,48 @@ extension InvoiceListViewController: UITableViewDelegate {
         open(invoice)
     }
 
-    private func markPaid(_ invoice: Invoice) { Haptics.success(); viewModel.markPaid(invoice) }
-    private func markSent(_ invoice: Invoice) { Haptics.success(); viewModel.markSent(invoice) }
-    private func convert(_ invoice: Invoice) { Haptics.success(); viewModel.convertToInvoice(invoice) }
-    private func duplicate(_ invoice: Invoice) { Haptics.tap(); viewModel.duplicate(invoice) }
-    private func remove(_ invoice: Invoice) { Haptics.warning(); viewModel.delete(invoice) }
-
-    /// The natural "primary" gesture per document type: pay an invoice, convert an estimate.
-    private func primaryAction(for invoice: Invoice) -> (title: String, symbol: String, color: UIColor, run: () -> Void)? {
-        if invoice.type == .invoice && invoice.status != .paid {
-            return (String(localized: "Mark Paid"), "checkmark.circle.fill", DesignSystem.Color.paid, { [weak self] in self?.markPaid(invoice) })
+    /// Carries out a row's action. The document that follows from it, the invoice for a quote or the receipt for a
+    /// payment, opens at once, because it is what the person asked for.
+    private func perform(_ action: DocumentAction, on invoice: Invoice) {
+        action.playHaptic()
+        Task { [weak self] in
+            do {
+                if let next = try await action.perform(on: invoice, today: Format.today()) { self?.show(next) }
+            } catch {
+                self?.presentError(error.localizedDescription)
+            }
         }
-        if invoice.type == .estimate {
-            return (String(localized: "Invoice"), "arrow.right.circle.fill", DesignSystem.Color.accent, { [weak self] in self?.convert(invoice) })
-        }
-        return nil
-    }
-
-    private func sentAction(for invoice: Invoice) -> (title: String, symbol: String, color: UIColor, run: () -> Void)? {
-        guard invoice.type == .invoice, invoice.status == .draft else { return nil }
-        return (String(localized: "Mark Sent"), "paperplane.fill", DesignSystem.Color.sent, { [weak self] in self?.markSent(invoice) })
     }
 
     func tableView(_ tableView: UITableView, leadingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
         guard let invoice = invoice(at: indexPath) else { return nil }
-        var actions: [UIContextualAction] = []
-        if let primary = primaryAction(for: invoice) {
-            let action = UIContextualAction(style: .normal, title: primary.title) { _, _, done in primary.run(); done(true) }
-            action.image = UIImage(systemName: primary.symbol)
-            action.backgroundColor = primary.color
-            actions.append(action)
-        }
-        if let sent = sentAction(for: invoice) {
-            let action = UIContextualAction(style: .normal, title: sent.title) { _, _, done in sent.run(); done(true) }
-            action.image = UIImage(systemName: sent.symbol)
-            action.backgroundColor = sent.color
-            actions.append(action)
-        }
-        guard !actions.isEmpty else { return nil }
-        let config = UISwipeActionsConfiguration(actions: actions)
-        config.performsFirstActionWithFullSwipe = true
+        let steps = DocumentAction.nextSteps(for: invoice).prefix(2)
+        guard !steps.isEmpty else { return nil }
+        let config = UISwipeActionsConfiguration(actions: steps.map { swipe($0, on: invoice) })
+        config.performsFirstActionWithFullSwipe = steps.first != .makeReceipt
         return config
     }
 
     func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {
         guard let invoice = invoice(at: indexPath) else { return nil }
-        let delete = UIContextualAction(style: .destructive, title: String(localized: "Delete")) { [weak self] _, _, done in
-            self?.remove(invoice); done(true)
+        return UISwipeActionsConfiguration(actions: [swipe(.delete, on: invoice), swipe(.duplicate, on: invoice)])
+    }
+
+    private func swipe(_ action: DocumentAction, on invoice: Invoice) -> UIContextualAction {
+        let isDelete = action == .delete
+        let swipe = UIContextualAction(style: isDelete ? .destructive : .normal, title: action.shortTitle(for: invoice)) { [weak self] _, _, done in
+            self?.perform(action, on: invoice)
+            done(true)
         }
-        let duplicate = UIContextualAction(style: .normal, title: String(localized: "Duplicate")) { [weak self] _, _, done in
-            self?.duplicate(invoice); done(true)
-        }
-        duplicate.backgroundColor = DesignSystem.Color.sent
-        return UISwipeActionsConfiguration(actions: [delete, duplicate])
+        if !isDelete { swipe.backgroundColor = action.color }
+        if ![.delete, .duplicate].contains(action) { swipe.image = UIImage(systemName: action.symbol) }
+        return swipe
     }
 
     func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
         guard let invoice = invoice(at: indexPath) else { return nil }
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
-            guard let self else { return nil }
-            var children: [UIMenuElement] = [
-                UIAction(title: String(localized: "Open"), image: UIImage(systemName: "doc.text")) { _ in self.open(invoice) },
-                UIAction(title: String(localized: "Duplicate"), image: UIImage(systemName: "plus.square.on.square")) { _ in self.duplicate(invoice) },
-            ]
-            if let primary = self.primaryAction(for: invoice) {
-                children.append(UIAction(title: invoice.type == .estimate ? String(localized: "Convert to Invoice") : primary.title,
-                                         image: UIImage(systemName: primary.symbol)) { _ in primary.run() })
-            }
-            if let sent = self.sentAction(for: invoice) {
-                children.append(UIAction(title: sent.title, image: UIImage(systemName: sent.symbol)) { _ in sent.run() })
-            }
-            children.append(UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { _ in self.remove(invoice) })
-            return UIMenu(children: children)
+            .forDocument(invoice, open: { self?.open(invoice) }, perform: { self?.perform($0, on: invoice) })
         }
     }
 }

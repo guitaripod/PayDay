@@ -50,6 +50,14 @@ public struct CalendarDate: Sendable, Equatable, Hashable, Codable, Comparable {
         return CalendarDate(shifted, calendar: calendar)
     }
 
+    /// How many days later `date` is, negative when it is earlier.
+    public func days(until date: CalendarDate, calendar: Calendar = Calendar(identifier: .gregorian)) -> Int {
+        guard let start = calendar.date(from: DateComponents(year: year, month: month, day: day)),
+              let end = calendar.date(from: DateComponents(year: date.year, month: date.month, day: date.day))
+        else { return 0 }
+        return calendar.dateComponents([.day], from: start, to: end).day ?? 0
+    }
+
     public static func < (lhs: CalendarDate, rhs: CalendarDate) -> Bool {
         (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
     }

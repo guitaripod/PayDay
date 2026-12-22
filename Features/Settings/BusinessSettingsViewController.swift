@@ -2,144 +2,85 @@ import UIKit
 import PayDayCore
 import MidgarCore
 
-/// Edits the seller business profile and invoice defaults. Saved values pre-fill
-/// every new document, so this is the one form that pays off on every invoice.
-///
-/// `.essentials` is the same form cut to what a first invoice needs — legal
-/// name, country, IBAN — for onboarding and for the setup a new invoice routes
-/// to while the seller is still the example business.
+/// Edits the business behind every document: its name and numbers, its logo and signature, how it is paid, and what new
+/// documents start from. The one form that pays off on every quote and invoice.
 final class BusinessSettingsViewController: UIViewController {
-    enum Mode { case settings, essentials }
+    /// The part of the form a person came for.
+    enum Part { case brand, identity, payment, defaults }
 
-    /// Called in `.essentials` once the user saves (`true`) or defers (`false`).
-    var onFinish: ((_ saved: Bool) -> Void)?
-
+    private let part: Part
+    private var headings: [Part: UIView] = [:]
+    private weak var form: FormColumn?
     private var profile = BusinessProfile()
-    private let mode: Mode
-
-    private let nameField = BusinessSettingsViewController.field(String(localized: "Legal name"))
-    private let vatField = BusinessSettingsViewController.field(String(localized: "VAT ID", comment: "Seller VAT identifier, EN 16931 BT-31"))
-    private let regField = BusinessSettingsViewController.field(String(localized: "Company registration no.", comment: "Seller legal registration identifier, EN 16931 BT-30"))
-    private let taxNumberField = BusinessSettingsViewController.field(String(localized: "Tax number (Steuernummer)", comment: "Seller tax registration number with the local tax office, EN 16931 BT-32"))
-    private let contactField = BusinessSettingsViewController.field(String(localized: "Contact person", comment: "Seller contact point, EN 16931 BT-41"))
-    private let emailField = BusinessSettingsViewController.field(String(localized: "Email"), keyboard: .emailAddress)
-    private let phoneField = BusinessSettingsViewController.field(String(localized: "Phone"), keyboard: .phonePad)
+    private lazy var fields = BusinessFields(host: self)
     private let smallBusinessSwitch = UISwitch()
-    private let smallBusinessRow = UIStackView()
-    private let line1Field = BusinessSettingsViewController.field(String(localized: "Street address"))
-    private let cityField = BusinessSettingsViewController.field(String(localized: "City"))
-    private let postalField = BusinessSettingsViewController.field(String(localized: "Postal code"))
-    private let countryField = BusinessSettingsViewController.field(String(localized: "Country code", comment: "ISO 3166 two-letter country code"))
-    private lazy var ibanField = BusinessSettingsViewController.field(mode == .essentials
-        ? String(localized: "IBAN (optional)", comment: "Placeholder for the seller's bank account during setup; keep the acronym")
-        : String(localized: "IBAN", comment: "International Bank Account Number; keep the acronym"))
-    private let countryButton = UIButton(type: .system)
-    private let regionalDefaultsLabel = UILabel()
-    private lazy var continueButton = DesignSystem.primaryButton(String(localized: "Continue"))
-    private var selectedCountryCode = ""
-    private let bicField = BusinessSettingsViewController.field(String(localized: "BIC", comment: "Bank Identifier Code (SWIFT); keep the acronym"))
-    private let vatRateField = BusinessSettingsViewController.field(String(localized: "Default VAT %"), keyboard: .decimalPad)
-    private let termsField = BusinessSettingsViewController.field(String(localized: "Default payment terms"))
+    private lazy var smallBusinessRow = makeSmallBusinessRow()
     private let barFoot = BarFoot()
 
-    init(mode: Mode = .settings) {
-        self.mode = mode
+    init(opening part: Part = .brand) {
+        self.part = part
         super.init(nibName: nil, bundle: nil)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        if mode == .settings { refreshBarFoot() }
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
+        title = String(localized: "Business")
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = DesignSystem.Color.background
-        switch mode {
-        case .settings:
-            title = String(localized: "Business")
-            barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
-            refreshBarFoot()
-            build()
-        case .essentials:
-            buildEssentials()
-        }
+        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        refreshBarFoot()
+        build()
         load()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        refreshBarFoot()
+    }
+
+    private func build() {
+        let form = FormColumn(in: view)
+        self.form = form
+        headings[.brand] = form.add(String(localized: "On your documents", comment: "Business settings section with the logo and the signature"), [
+            FormColumn.pair(BrandImageWell(.logo, host: self), BrandImageWell(.signature, host: self)),
+        ])
+        headings[.identity] = form.add(String(localized: "Identity"), [
+            fields.nameRow, fields.countryRow, fields.numberRow, fields.taxNumberRow, fields.registrationRow,
+        ])
+        form.add(String(localized: "Contact", comment: "Business settings section: the person, email and phone on every invoice"), [
+            CaptionedField(String(localized: "Contact person", comment: "Seller contact point, EN 16931 BT-41"), fields.contact),
+            CaptionedField(String(localized: "Email"), fields.email), fields.phoneRow,
+        ])
+        form.add(String(localized: "Address"), [
+            CaptionedField(String(localized: "Street address"), fields.street),
+            FormColumn.pair(
+                CaptionedField(String(localized: "Postal code"), fields.postalCode), CaptionedField(String(localized: "City"), fields.city)),
+            fields.stateRow,
+        ])
+        headings[.payment] = form.add(String(localized: "Getting paid"), [fields.pixRow, fields.ibanRow, fields.bicRow, fields.detailsRow])
+        headings[.defaults] = form.add(String(localized: "Defaults"), [
+            FormColumn.pair(CaptionedField(String(localized: "Currency"), fields.currencyField), fields.taxRateRow),
+            CaptionedField(String(localized: "Payment terms"), fields.terms), smallBusinessRow,
+        ])
+        fields.onCountryChange = { [weak self] in self?.refreshSmallBusinessRow() }
     }
 
     private func load() {
         Task {
             let loaded = (try? await BusinessRepository.shared.load()) ?? BusinessProfile()
-            await MainActor.run { self.profile = Self.editable(loaded); self.populate() }
+            profile = loaded.editable
+            fields.show(profile)
+            smallBusinessSwitch.isOn = profile.seller.usesSmallBusinessScheme
+            refreshSmallBusinessRow()
+            if part != .brand, let heading = headings[part] { form?.scroll(to: heading) }
         }
     }
 
-    /// The example business is never edited in place: the form starts blank, on
-    /// the device region's defaults, so saving can't leave any of its details
-    /// (VAT ID, IBAN, contact) on the user's invoices.
-    private static func editable(_ loaded: BusinessProfile) -> BusinessProfile {
-        guard loaded.isDemo else { return loaded }
-        let region = DashboardViewModel.countryCode(for: nil)
-        return RegionalDefaults.forCountry(region) == nil ? BusinessProfile() : .starting(in: region)
-    }
-
-    private func populate() {
-        nameField.text = profile.seller.legalName
-        vatField.text = profile.seller.vatID
-        regField.text = profile.seller.legalRegistrationID
-        taxNumberField.text = profile.seller.taxNumber
-        contactField.text = profile.seller.contactName
-        emailField.text = profile.seller.email
-        phoneField.text = profile.seller.phone
-        smallBusinessSwitch.isOn = profile.seller.usesSmallBusinessScheme
-        refreshSmallBusinessRow()
-        line1Field.text = profile.seller.address.line1
-        cityField.text = profile.seller.address.city
-        postalField.text = profile.seller.address.postalCode
-        countryField.text = profile.seller.address.countryCode
-        ibanField.text = profile.paymentMeans.iban
-        bicField.text = profile.paymentMeans.bic
-        vatRateField.text = DecimalInput.text(Decimal(profile.defaultVATRatePercent))
-        termsField.text = profile.defaultPaymentTerms
-        if mode == .essentials { selectCountry(profile.seller.address.countryCode) }
-    }
-
-    private func build() {
-        configureSmallBusinessRow()
-        emailField.autocapitalizationType = .none
-        emailField.autocorrectionType = .no
-        emailField.textContentType = .emailAddress
-        phoneField.textContentType = .telephoneNumber
-        contactField.textContentType = .name
-        countryField.addAction(UIAction { [weak self] _ in self?.refreshSmallBusinessRow() }, for: .editingChanged)
-
-        let scroll = UIScrollView()
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        let stack = UIStackView(arrangedSubviews: [
-            section(String(localized: "Identity")), nameField, vatField, taxNumberField, regField,
-            section(String(localized: "Contact", comment: "Business settings section: the person, email and phone on every invoice")),
-            contactField, emailField, phoneField,
-            section(String(localized: "Address")), line1Field, cityField, postalField, countryField,
-            section(String(localized: "Getting paid")), ibanField, bicField,
-            section(String(localized: "Defaults")), vatRateField, termsField, smallBusinessRow,
-        ])
-        stack.axis = .vertical
-        stack.spacing = DesignSystem.Spacing.s
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(scroll)
-        scroll.pinEdges(toSafeAreaOf: view)
-        scroll.embedColumn(stack, maxWidth: ColumnWidth.form, insets: UIEdgeInsets(
-            top: DesignSystem.Spacing.m, left: DesignSystem.Spacing.m,
-            bottom: DesignSystem.Spacing.l, right: DesignSystem.Spacing.m))
-    }
-
-    /// The form's one press, at the foot of the bar: saving is what makes this
-    /// screen worth opening, and it sits under the thumb where the phone's own
-    /// Save would.
+    /// The form's one press, at the foot of the bar: saving is what makes this screen worth opening, and it sits under
+    /// the thumb where the phone's own Save would.
     private func refreshBarFoot() {
         let save = UIBarButtonItem.foot(String(localized: "Save"), "checkmark.circle") { [weak self] in
             self?.commit()
@@ -162,229 +103,60 @@ final class BusinessSettingsViewController: UIViewController {
     }
 
     private func commit() {
-        guard mode == .settings else { return commitEssentials() }
-        profile.seller.legalName = nameField.text ?? ""
-        profile.seller.vatID = (vatField.text ?? "").normalizedVATID
-        profile.seller.legalRegistrationID = regField.text ?? ""
-        profile.seller.taxNumber = (taxNumberField.text ?? "").trimmed
-        profile.seller.contactName = (contactField.text ?? "").trimmed
-        profile.seller.email = (emailField.text ?? "").normalizedEmail
-        profile.seller.phone = (phoneField.text ?? "").trimmed
-        profile.seller.usesSmallBusinessScheme = smallBusinessSwitch.isOn && Self.isGerman(countryField.text)
-        profile.seller.address = PostalAddress(
-            line1: line1Field.text ?? "", city: cityField.text ?? "",
-            postalCode: postalField.text ?? "", countryCode: countryField.text ?? "")
-        profile.paymentMeans = PaymentMeans(
-            method: .creditTransfer,
-            iban: PaymentMeans(iban: ibanField.text ?? "").normalizedIBAN,
-            bic: bicField.text ?? "", accountName: profile.seller.legalName)
-        profile.defaultVATRatePercent = DecimalInput.parse(vatRateField.text).map { NSDecimalNumber(decimal: $0).doubleValue } ?? profile.defaultVATRatePercent
-        profile.defaultPaymentTerms = termsField.text ?? ""
-        AppSettings.defaultVATRatePercent = profile.defaultVATRatePercent
-        persist(profile) { [weak self] in self?.navigationController?.popViewController(animated: true) }
-    }
-
-    /// Saves the essentials over whatever was there — for the example business,
-    /// the blank regional profile `editable` started from — so nothing of the
-    /// example survives into the user's invoices.
-    private func commitEssentials() {
-        let name = (nameField.text ?? "").trimmed
-        guard !name.isEmpty, !selectedCountryCode.isEmpty else { return }
-        profile.seller.legalName = name
-        profile.applyRegionalDefaults(for: selectedCountryCode)
-        let iban = PaymentMeans(iban: ibanField.text ?? "").normalizedIBAN
-        profile.paymentMeans = PaymentMeans(method: .creditTransfer, iban: iban,
-                                            bic: iban.isEmpty ? "" : profile.paymentMeans.bic, accountName: name)
-        AppSettings.defaultVATRatePercent = profile.defaultVATRatePercent
-        AppSettings.defaultCurrencyCode = profile.defaultCurrencyCode
-        AppSettings.defaultEInvoiceProfile = profile.defaultEInvoiceProfile.rawValue
-        persist(profile) { [weak self] in
-            MidgarLog.info("business essentials saved (\(self?.selectedCountryCode ?? ""))", category: .ui)
-            self?.onFinish?(true)
+        fields.read(into: &profile)
+        profile.seller.usesSmallBusinessScheme = smallBusinessSwitch.isOn && isGerman
+        navigationItem.rightBarButtonItem?.isEnabled = false
+        Task {
+            let isSaved = await profile.keep(from: self)
+            navigationItem.rightBarButtonItem?.isEnabled = true
+            if isSaved { navigationController?.popViewController(animated: true) }
         }
-    }
-
-    private func persist(_ saved: BusinessProfile, then done: @escaping @MainActor () -> Void) {
-        setSaving(true)
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            do {
-                try await BusinessRepository.shared.save(saved)
-                done()
-            } catch {
-                MidgarLog.error("business profile save failed: \(error)", category: .db)
-                self.setSaving(false)
-                let alert = UIAlertController(title: String(localized: "Couldn't Save"), message: error.localizedDescription, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-                self.present(alert, animated: true)
-            }
-        }
-    }
-
-    private func setSaving(_ saving: Bool) {
-        navigationItem.rightBarButtonItem?.isEnabled = !saving
-        continueButton.isEnabled = !saving && canContinue
-    }
-
-    private var canContinue: Bool {
-        !(nameField.text ?? "").trimmed.isEmpty && !selectedCountryCode.isEmpty
     }
 
     /// The German small-business switch (Kleinunternehmerregelung, § 19 UStG), shown only for a German business: on,
     /// new lines charge no VAT and every invoice states the exemption.
-    private func configureSmallBusinessRow() {
-        let label = DesignSystem.label(
-            String(localized: "Kleinunternehmer (§ 19 UStG)", comment: "Switch for the German small-business VAT exemption; keep the legal term"),
-            font: DesignSystem.Typography.body())
-        label.numberOfLines = 0
+    private func makeSmallBusinessRow() -> UIView {
+        let title = String(localized: "Kleinunternehmer (§ 19 UStG)", comment: "Switch for the German small-business VAT exemption; keep the legal term")
         let detail = DesignSystem.label(
             String(localized: "New lines charge no VAT, and every invoice says why.", comment: "Detail under the Kleinunternehmer switch"),
             font: DesignSystem.Typography.caption(), color: DesignSystem.Color.secondary)
-        detail.numberOfLines = 0
-        let text = UIStackView(arrangedSubviews: [label, detail])
+        let text = UIStackView(arrangedSubviews: [DesignSystem.label(title, font: DesignSystem.Typography.body()), detail])
         text.axis = .vertical
         text.spacing = 2
-        smallBusinessSwitch.accessibilityLabel = String(localized: "Kleinunternehmer (§ 19 UStG)", comment: "Switch for the German small-business VAT exemption; keep the legal term")
-        smallBusinessRow.addArrangedSubview(text)
-        smallBusinessRow.addArrangedSubview(smallBusinessSwitch)
-        smallBusinessRow.axis = .horizontal
-        smallBusinessRow.alignment = .center
-        smallBusinessRow.spacing = DesignSystem.Spacing.m
+        smallBusinessSwitch.accessibilityLabel = title
+        let row = UIStackView(arrangedSubviews: [text, smallBusinessSwitch])
+        row.alignment = .center
+        row.spacing = DesignSystem.Spacing.m
+        return row
     }
 
-    private func refreshSmallBusinessRow() {
-        smallBusinessRow.isHidden = !Self.isGerman(countryField.text)
+    private var isGerman: Bool { fields.country.code == "DE" }
+
+    private func refreshSmallBusinessRow() { smallBusinessRow.isHidden = !isGerman }
+}
+
+extension BusinessProfile {
+    /// The profile a form starts from. The example business is never edited in place: the form starts blank, on the
+    /// device region's defaults, so saving can't leave any of its details on the person's documents.
+    @MainActor var editable: BusinessProfile {
+        isDemo ? .starting(in: SellerCountry.ofDevice.code) : self
     }
 
-    private static func isGerman(_ countryCode: String?) -> Bool {
-        (countryCode ?? "").trimmed.uppercased() == "DE"
-    }
-
-    private func section(_ title: String) -> UILabel {
-        let label = DesignSystem.label(title.uppercased(), font: .systemFont(ofSize: 12, weight: .bold), color: DesignSystem.Color.secondary)
-        return label
-    }
-
-    private static func field(_ placeholder: String, keyboard: UIKeyboardType = .default) -> UITextField {
-        let field = UITextField()
-        field.placeholder = placeholder
-        field.borderStyle = .roundedRect
-        field.keyboardType = keyboard
-        field.font = DesignSystem.Typography.body()
-        return field
-    }
-
-    private func buildEssentials() {
-        let heading = DesignSystem.label(String(localized: "Your business"), font: DesignSystem.Typography.largeTitle())
-        let intro = DesignSystem.label(
-            String(localized: "Your name and bank account go on every invoice you send. Add your VAT ID, address and contact details any time in Settings.",
-                   comment: "Business setup intro during onboarding"),
-            font: DesignSystem.Typography.body(), color: DesignSystem.Color.secondary)
-
-        nameField.textContentType = .organizationName
-        nameField.returnKeyType = .next
-        nameField.addAction(UIAction { [weak self] _ in self?.refreshContinue() }, for: .editingChanged)
-        nameField.addAction(UIAction { [weak self] _ in self?.ibanField.becomeFirstResponder() }, for: .editingDidEndOnExit)
-        ibanField.autocapitalizationType = .allCharacters
-        ibanField.autocorrectionType = .no
-        ibanField.returnKeyType = .done
-        ibanField.addAction(UIAction { [weak self] _ in self?.commit() }, for: .editingDidEndOnExit)
-
-        configureCountryButton()
-        regionalDefaultsLabel.font = DesignSystem.Typography.caption()
-        regionalDefaultsLabel.adjustsFontForContentSizeCategory = true
-        regionalDefaultsLabel.textColor = DesignSystem.Color.secondary
-        regionalDefaultsLabel.numberOfLines = 0
-
-        continueButton.addAction(UIAction { [weak self] _ in self?.commit() }, for: .touchUpInside)
-        let later = UIButton(type: .system)
-        later.setTitle(String(localized: "Set up later", comment: "Skips business setup; the dashboard keeps reminding"), for: .normal)
-        later.titleLabel?.font = DesignSystem.Typography.scaledSystem(16, .medium, relativeTo: .callout)
-        later.titleLabel?.adjustsFontForContentSizeCategory = true
-        later.addAction(UIAction { [weak self] _ in
-            MidgarLog.info("business setup deferred", category: .ui)
-            self?.view.endEditing(true)
-            self?.onFinish?(false)
-        }, for: .touchUpInside)
-
-        let fields = UIStackView(arrangedSubviews: [nameField, countryButton, regionalDefaultsLabel, ibanField])
-        fields.axis = .vertical
-        fields.spacing = DesignSystem.Spacing.s
-        fields.setCustomSpacing(DesignSystem.Spacing.m, after: regionalDefaultsLabel)
-
-        let stack = UIStackView(arrangedSubviews: [heading, intro, fields, continueButton, later])
-        stack.axis = .vertical
-        stack.spacing = DesignSystem.Spacing.l
-        stack.setCustomSpacing(DesignSystem.Spacing.s, after: heading)
-        stack.setCustomSpacing(DesignSystem.Spacing.s, after: continueButton)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-
-        let scroll = UIScrollView()
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        scroll.keyboardDismissMode = .interactive
-        view.addSubview(scroll)
-        scroll.pinEdges(toSafeAreaOf: view)
-        scroll.embedColumn(stack, maxWidth: ColumnWidth.form, insets: UIEdgeInsets(
-            top: DesignSystem.Spacing.m, left: DesignSystem.Spacing.l,
-            bottom: DesignSystem.Spacing.l, right: DesignSystem.Spacing.l))
-        refreshContinue()
-    }
-
-    /// A menu of every country Pay Day has invoicing defaults for, by localized
-    /// name; picking one re-derives the currency and VAT line beneath it.
-    private func configureCountryButton() {
-        var config = UIButton.Configuration.plain()
-        config.background.backgroundColor = .systemBackground
-        config.background.cornerRadius = 6
-        config.background.strokeColor = .systemGray4
-        config.background.strokeWidth = 1 / max(traitCollection.displayScale, 1)
-        config.image = UIImage(systemName: "chevron.up.chevron.down")
-        config.imagePlacement = .trailing
-        config.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
-        config.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 7, bottom: 7, trailing: 10)
-        config.titleAlignment = .leading
-        countryButton.configuration = config
-        countryButton.contentHorizontalAlignment = .fill
-        countryButton.showsMenuAsPrimaryAction = true
-        countryButton.changesSelectionAsPrimaryAction = false
-        selectCountry("")
-    }
-
-    private func countryMenu() -> UIMenu {
-        let names = RegionalDefaults.supportedCountryCodes
-            .map { (code: $0, name: MandateCopy.countryName($0, locale: .current)) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        return UIMenu(children: names.map { entry in
-            UIAction(title: entry.name, state: entry.code == selectedCountryCode ? .on : .off) { [weak self] _ in
-                self?.selectCountry(entry.code)
-            }
-        })
-    }
-
-    private func selectCountry(_ code: String) {
-        let upper = code.trimmed.uppercased()
-        selectedCountryCode = RegionalDefaults.forCountry(upper) == nil ? "" : upper
-        let title = selectedCountryCode.isEmpty
-            ? String(localized: "Choose your country", comment: "Country picker placeholder in business setup")
-            : MandateCopy.countryName(selectedCountryCode, locale: .current)
-        countryButton.configuration?.attributedTitle = AttributedString(
-            title, attributes: AttributeContainer([.font: DesignSystem.Typography.body()]))
-        countryButton.configuration?.baseForegroundColor = selectedCountryCode.isEmpty ? DesignSystem.Color.tertiary : DesignSystem.Color.label
-        countryButton.menu = countryMenu()
-        countryButton.accessibilityLabel = String(localized: "Country")
-        countryButton.accessibilityValue = selectedCountryCode.isEmpty ? nil : title
-        regionalDefaultsLabel.text = RegionalDefaults.forCountry(selectedCountryCode).map(Self.regionalDefaultsLine)
-        regionalDefaultsLabel.isHidden = regionalDefaultsLabel.text == nil
-        refreshContinue()
-    }
-
-    private static func regionalDefaultsLine(_ defaults: RegionalDefaults) -> String {
-        let rate = (defaults.standardVATRatePercent / 100).formatted(.percent.precision(.fractionLength(0...1)))
-        return String(localized: "Invoices in \(defaults.currencyCode) with \(rate) standard VAT. You can change both in Settings.",
-                      comment: "Business setup: the defaults derived from the chosen country; a currency code and a percentage")
-    }
-
-    private func refreshContinue() {
-        continueButton.isEnabled = canContinue
+    /// Stores the business and what new documents start from, or says on `host` why it could not.
+    @MainActor func keep(from host: UIViewController) async -> Bool {
+        do {
+            try await BusinessRepository.shared.save(self)
+        } catch {
+            MidgarLog.error("business profile save failed: \(error)", category: .db)
+            let alert = UIAlertController(title: String(localized: "Couldn't Save"), message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
+            host.present(alert, animated: true)
+            return false
+        }
+        AppSettings.defaultVATRatePercent = defaultVATRatePercent
+        AppSettings.defaultCurrencyCode = defaultCurrencyCode
+        AppSettings.defaultEInvoiceProfile = defaultEInvoiceProfile.rawValue
+        MidgarLog.info("business saved (\(seller.address.countryCode))", category: .ui)
+        return true
     }
 }

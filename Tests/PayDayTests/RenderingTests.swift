@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import PDFKit
+import UIKit
 @testable import PayDay
 import PayDayCore
 
@@ -49,11 +50,16 @@ struct RenderingTests {
         #expect(PDFDocument(data: data) != nil)
     }
 
-    @Test("Export the hybrid PDF for external validation")
+    @Test("Export the hybrid PDF, with everything a page can carry, for external validation")
     func exportForValidation() throws {
         let invoice = DemoData.sampleInvoice()
-        let visual = InvoicePDFRenderer().render(invoice)
+        let stamp = UIGraphicsImageRenderer(size: CGSize(width: 480, height: 160)).image { context in
+            UIColor.systemBlue.setFill()
+            context.fill(CGRect(x: 40, y: 30, width: 400, height: 100))
+        }
+        let visual = InvoicePDFRenderer(style: .init(logo: stamp, signature: stamp)).render(invoice)
         let output = FacturXEmbedder(profile: .en16931).embed(invoice: invoice, visualPDF: visual)
+        #expect(!String(decoding: output.pdf, as: UTF8.self).contains("/Interpolate true"), "PDF/A forbids it")
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("payday-facturx.pdf")
         try output.pdf.write(to: url)
         print("FACTURX_PDF_PATH=\(url.path)")

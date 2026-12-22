@@ -1,7 +1,8 @@
 import UIKit
 import PayDayCore
 
-/// The pinned editor footer: live total, a compliance hint, and Save.
+/// The pinned editor footer: live total, a compliance hint where the European e-invoice rules apply, and Save. Its screen
+/// pins it inside the safe area; its own guide keeps the old insets when an unfolded iPhone Duo is turned upright.
 final class TotalsBarView: UIView {
     var onSave: (() -> Void)?
 
@@ -9,6 +10,7 @@ final class TotalsBarView: UIView {
     private let captionLabel = UILabel()
     private let complianceLabel = UILabel()
     private let complianceIcon = UIImageView()
+    private let complianceRow = UIStackView()
     private let saveButton = DesignSystem.primaryButton(String(localized: "Save"))
     private var lastCompliant: Bool?
 
@@ -24,7 +26,6 @@ final class TotalsBarView: UIView {
     required init?(coder: NSCoder) { fatalError() }
 
     private func build() {
-        captionLabel.text = String(localized: "Total due")
         captionLabel.font = DesignSystem.Typography.scaledSystem(12, .semibold, relativeTo: .caption1)
         captionLabel.textColor = DesignSystem.Color.secondary
         captionLabel.adjustsFontForContentSizeCategory = true
@@ -37,7 +38,8 @@ final class TotalsBarView: UIView {
         complianceIcon.contentMode = .scaleAspectFit
         complianceIcon.setContentHuggingPriority(.required, for: .horizontal)
 
-        let complianceRow = UIStackView(arrangedSubviews: [complianceIcon, complianceLabel])
+        complianceRow.addArrangedSubview(complianceIcon)
+        complianceRow.addArrangedSubview(complianceLabel)
         complianceRow.axis = .horizontal
         complianceRow.spacing = 3
         complianceRow.alignment = .center
@@ -61,17 +63,20 @@ final class TotalsBarView: UIView {
         glass.contentView.addSubview(row)
         NSLayoutConstraint.activate([
             glass.topAnchor.constraint(equalTo: topAnchor, constant: 8),
-            glass.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor, constant: 12),
-            glass.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor, constant: -12),
-            glass.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            glass.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            glass.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            glass.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
         ])
         row.pinEdges(to: glass.contentView, insets: UIEdgeInsets(top: 12, left: 18, bottom: 12, right: 14))
     }
 
-    func update(totals: ComputedTotals) {
+    func update(totals: ComputedTotals, of invoice: Invoice) {
         let money = Format.money(totals.summary.payableAmount)
+        captionLabel.text = Localized.totalTitle(invoice.type)
+        captionLabel.isAccessibilityElement = false
         totalLabel.text = money
-        totalLabel.accessibilityLabel = String(localized: "Total due \(money)")
+        totalLabel.accessibilityLabel = "\(Localized.totalTitle(invoice.type)) \(money)"
+        complianceRow.isHidden = !invoice.followsEInvoiceRules
     }
 
     func update(issues: [ValidationIssue]) {

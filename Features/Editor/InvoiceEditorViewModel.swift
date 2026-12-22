@@ -65,6 +65,11 @@ final class InvoiceEditorViewModel {
                     invoice.paymentMeans = profile.paymentMeans
                     invoice.paymentTerms = profile.defaultPaymentTerms
                 }
+                if invoice.type == .receipt {
+                    invoice.status = .paid
+                    invoice.paymentTerms = ""
+                    invoice.paymentMeans.method = .other
+                }
                 // Peek (do NOT advance) on open — the number is only reserved on
                 // the first save, so abandoned drafts don't burn invoice numbers.
                 let seq = (try? await business.sequence(for: invoice.type))
@@ -79,7 +84,13 @@ final class InvoiceEditorViewModel {
     private func publish() {
         invoicePublisher.send(invoice)
         totalsPublisher.send(invoice.totals())
-        validationPublisher.send(invoice.type.isEInvoiceable ? InvoiceValidator.validate(invoice) : [])
+        validationPublisher.send(invoice.followsEInvoiceRules ? InvoiceValidator.validate(invoice) : [])
+    }
+
+    /// Where the seller is, whose words the form uses; the device's region until a business is set up.
+    var country: SellerCountry {
+        let code = invoice.seller.address.countryCode
+        return code.trimmed.isEmpty ? .ofDevice : SellerCountry(code)
     }
 
     /// Puts the client on the invoice, with the reference that client asks for unless this invoice already has one.
@@ -106,6 +117,20 @@ final class InvoiceEditorViewModel {
         publish()
     }
     func setNote(_ value: String) { invoice.note = value; publish() }
+    func setSubject(_ value: String) { invoice.subject = value.trimmed; publish() }
+    func setCurrency(_ code: String) {
+        let prepaid = invoice.prepaidMoney.amount
+        invoice.currency = Currency(code)
+        setPrepaid(prepaid)
+    }
+    /// What the client paid before, taken off the amount due and never more than it.
+    func setPrepaid(_ amount: Decimal) {
+        let total = invoice.totals().summary.taxInclusiveTotal
+        let paid = Money(rounding: max(0, amount), in: invoice.currency)
+        invoice.prepaidMinorUnits = min(paid.minorUnits, max(0, total.minorUnits))
+        publish()
+    }
+    func setPaymentMethod(_ method: PaymentMeans.Method) { invoice.paymentMeans.method = method; publish() }
     func setPaymentTerms(_ value: String) { invoice.paymentTerms = value; publish() }
 
     func upsert(_ line: LineItem) {
@@ -159,7 +184,8 @@ final class InvoiceEditorViewModel {
 
     func newLineTemplate() -> LineItem {
         let vat = defaultVAT()
-        return LineItem(id: UUID().uuidString, name: "", quantity: 1, unit: .hour, unitPrice: 0,
+        let unit = invoice.lines.last?.unit ?? (country.isEuropean ? .hour : .piece)
+        return LineItem(id: UUID().uuidString, name: "", quantity: 1, unit: unit, unitPrice: 0,
                         vatCategory: vat.category, vatRatePercent: vat.rate)
     }
 

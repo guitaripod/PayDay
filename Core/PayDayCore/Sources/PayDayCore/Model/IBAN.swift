@@ -54,6 +54,11 @@ public enum IBAN {
         return !iban.isEmpty && normalized(text).contains(iban)
     }
 
+    /// Whether banks in `countryCode` number their accounts this way.
+    public static func isUsed(in countryCode: String) -> Bool {
+        lengths[countryCode.uppercased()] != nil
+    }
+
     /// How long an IBAN is in each country of SWIFT's registry.
     private static let lengths: [String: Int] = [
         "AD": 24, "AE": 23, "AL": 28, "AT": 20, "AZ": 28, "BA": 20, "BE": 16, "BG": 22, "BH": 22, "BI": 27, "BR": 29,

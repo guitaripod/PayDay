@@ -1,313 +1,496 @@
+import Contacts
 import UIKit
 import PayDayCore
 
-/// Renders an invoice/estimate to a clean, professional A4 PDF. The same
-/// `Invoice` value drives this visual document and the EN 16931 XML, so a human
-/// and a machine can never be shown different numbers.
+/// Renders a quote, an invoice or a receipt as the page a client reads. The same `Invoice` value drives this page and
+/// the EN 16931 XML, so a person and a machine can never be shown different numbers.
 final class InvoicePDFRenderer {
-    struct Style {
+    struct Style: Sendable {
         var accent: UIColor = DesignSystem.Color.accent
         var logo: UIImage?
+        /// The seller's signature, or the seal a business has instead of one in East Asia.
+        var signature: UIImage?
+        /// Whether the small line at the foot names Pay Day.
+        var showsCredit = true
         var locale: Locale = .current
     }
 
-    private let pageSize = CGSize(width: 595.2, height: 841.8) // A4 @ 72dpi
-    private let margin: CGFloat = 48
     private let style: Style
 
-    /// A fixed, fully-opaque print palette. PDF/A-3 forbids transparency
-    /// (alpha < 1 trips veraPDF's ExtGState `ca`/`CA` rule), and a PDF should not
-    /// inherit the device's dark-mode semantic colours — so we never use the
-    /// system label colours (which carry alpha) in the rendered document.
-    private enum Ink {
-        static let primary = UIColor(white: 0, alpha: 1)
-        static let secondary = UIColor(white: 0.36, alpha: 1)
-        static let tertiary = UIColor(white: 0.55, alpha: 1)
-        static let hairline = UIColor(white: 0.80, alpha: 1)
-    }
-
     init(style: Style = Style()) {
-        self.style = style
+        var printed = style
+        printed.accent = style.accent.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+        self.style = printed
     }
 
+    /// How one attempt at a document is laid out.
+    private struct Layout {
+        /// Whether the blocks stand closer together, to spare a page.
+        var isClose = false
+        var pageCount: Int?
+    }
+
+    /// The document as a PDF. One that takes a second page is tried again with its blocks closer together, and what still
+    /// needs more than one is written once more with the page numbers, which are only known then.
     func render(_ invoice: Invoice) -> Data {
-        let totals = invoice.totals()
+        let loose = write(invoice, Layout())
+        guard loose.pages > 1 else { return loose.data }
+        let close = write(invoice, Layout(isClose: true))
+        guard close.pages > 1 else { return close.data }
+        let isClose = close.pages < loose.pages
+        return write(invoice, Layout(isClose: isClose, pageCount: isClose ? close.pages : loose.pages)).data
+    }
+
+    private func write(_ invoice: Invoice, _ layout: Layout) -> (data: Data, pages: Int) {
+        let country = SellerCountry(invoice.seller.address.countryCode)
         let format = UIGraphicsPDFRendererFormat()
         format.documentInfo = [
-            kCGPDFContextTitle as String: "\(invoice.type.displayName) \(invoice.number)",
+            kCGPDFContextTitle as String: "\(Localized.name(invoice.type)) \(invoice.number)",
             kCGPDFContextAuthor as String: invoice.seller.legalName,
             kCGPDFContextCreator as String: "Pay Day",
         ]
-        let renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: pageSize), format: format)
-        return renderer.pdfData { ctx in
-            ctx.beginPage()
-            var y = margin
-            y = drawHeader(invoice, top: y)
-            y = drawParties(invoice, top: y + 24)
-            y = drawMeta(invoice, top: y + 16)
-            y = drawLineTable(invoice, totals: totals, top: y + 20, context: ctx)
-            y = drawTotals(totals, top: y + 12)
-            y = drawVATBreakdown(totals, top: y + 16)
-            y = drawPayment(invoice, top: y + 18)
-            drawFooter(invoice)
-        }
-    }
-
-    // MARK: Sections
-
-    private func drawHeader(_ invoice: Invoice, top: CGFloat) -> CGFloat {
-        let contentWidth = pageSize.width - margin * 2
-        var y = top
-        if let logo = style.logo {
-            let maxLogo = CGSize(width: 140, height: 64)
-            let size = aspectFit(logo.size, into: maxLogo)
-            logo.draw(in: CGRect(x: margin, y: y, width: size.width, height: size.height))
-        } else {
-            draw(invoice.seller.displayName, at: CGPoint(x: margin, y: y),
-                 font: .systemFont(ofSize: 20, weight: .bold), color: style.accent)
-        }
-        let title = Localized.name(invoice.type).uppercased()
-        let titleAttr = attributed(title, font: .systemFont(ofSize: 26, weight: .heavy), color: Ink.primary)
-        let titleSize = titleAttr.size()
-        titleAttr.draw(at: CGPoint(x: margin + contentWidth - titleSize.width, y: y))
-        y += max(64, titleSize.height)
-
-        let line = UIBezierPath()
-        line.move(to: CGPoint(x: margin, y: y + 6))
-        line.addLine(to: CGPoint(x: margin + contentWidth, y: y + 6))
-        style.accent.setStroke()
-        line.lineWidth = 2
-        line.stroke()
-        return y + 8
-    }
-
-    private func drawParties(_ invoice: Invoice, top: CGFloat) -> CGFloat {
-        let columnWidth = (pageSize.width - margin * 2) / 2 - 12
-        let sellerHeight = drawPartyBlock(String(localized: "From", comment: "Invoice PDF caption above the seller party block"),
-                                          party: invoice.seller, x: margin, y: top, width: columnWidth)
-        let buyerHeight = drawPartyBlock(String(localized: "Bill to", comment: "Invoice PDF caption above the buyer party block"),
-                                         party: invoice.buyer, x: margin + columnWidth + 24, y: top, width: columnWidth)
-        return top + max(sellerHeight, buyerHeight)
-    }
-
-    private func drawPartyBlock(_ caption: String, party: Party, x: CGFloat, y: CGFloat, width: CGFloat) -> CGFloat {
-        var cursor = y
-        draw(caption.uppercased(), at: CGPoint(x: x, y: cursor),
-             font: .systemFont(ofSize: 10, weight: .bold), color: Ink.secondary)
-        cursor += 16
-        cursor += drawWrapped(party.legalName, x: x, y: cursor, width: width,
-                              font: .systemFont(ofSize: 14, weight: .semibold), color: Ink.primary)
-        let lines = [party.address.singleLine, party.email,
-                     party.hasVATID ? String(localized: "VAT \(party.vatID)", comment: "Invoice PDF line showing a party VAT identifier") : "",
-                     party.hasTaxNumber ? String(localized: "Tax no. \(party.taxNumber)", comment: "Invoice PDF line showing the seller's tax number (German Steuernummer)") : ""]
-            .filter { !$0.isEmpty }
-        for line in lines {
-            cursor += drawWrapped(line, x: x, y: cursor, width: width,
-                                  font: .systemFont(ofSize: 11), color: Ink.secondary)
-        }
-        return cursor - y
-    }
-
-    private func drawMeta(_ invoice: Invoice, top: CGFloat) -> CGFloat {
-        var items: [(String, String)] = [
-            (String(localized: "\(Localized.name(invoice.type)) no.", comment: "Invoice PDF meta caption, e.g. Invoice no."), invoice.number),
-            (String(localized: "Issued", comment: "Invoice PDF meta caption for the issue date"), Format.date(invoice.issueDate, locale: style.locale)),
-        ]
-        if invoice.type.isEInvoiceable {
-            items.append((String(localized: "Date of supply", comment: "Invoice PDF meta caption for the date of supply (Leistungsdatum)"),
-                          Format.date(invoice.supplyDate, locale: style.locale)))
-        }
-        items.append((String(localized: "Due", comment: "Invoice PDF meta caption for the payment due date"), Format.date(invoice.dueDate, locale: style.locale)))
-        var x = margin
-        let columnWidth = (pageSize.width - margin * 2) / CGFloat(items.count)
-        for (caption, value) in items {
-            draw(caption.uppercased(), at: CGPoint(x: x, y: top),
-                 font: .systemFont(ofSize: 9, weight: .bold), color: Ink.secondary)
-            draw(value, at: CGPoint(x: x, y: top + 13),
-                 font: .systemFont(ofSize: 13, weight: .semibold), color: Ink.primary)
-            x += columnWidth
-        }
-        return top + 32
-    }
-
-    private func drawLineTable(_ invoice: Invoice, totals: ComputedTotals, top: CGFloat, context: UIGraphicsPDFRendererContext) -> CGFloat {
-        let contentWidth = pageSize.width - margin * 2
-        let cols: [CGFloat] = [margin, margin + contentWidth * 0.48, margin + contentWidth * 0.62, margin + contentWidth * 0.78]
-        var y = top
-
-        drawTableHeader(at: y, cols: cols, contentWidth: contentWidth)
-        y += 22
-
-        for (index, line) in invoice.lines.enumerated() {
-            if y > pageSize.height - 200 {
-                context.beginPage()
-                y = margin
-                drawTableHeader(at: y, cols: cols, contentWidth: contentWidth)
-                y += 22
+        let bounds = CGRect(origin: .zero, size: country.paperSize)
+        var pages = 0
+        let data = UIGraphicsPDFRenderer(bounds: bounds, format: format).pdfData { context in
+            let credit = credit(for: invoice)
+            let sheet = PDFSheet(size: bounds.size, margin: layout.isClose ? 40 : 48, context: context) { sheet in
+                Self.writeFoot(credit, pageCount: layout.pageCount, on: sheet)
             }
-            let net = totals.lineNets[index]
-            let nameHeight = drawWrapped(line.name, x: cols[0], y: y, width: cols[1] - cols[0] - 8,
-                                         font: .systemFont(ofSize: 12, weight: .medium), color: Ink.primary)
-            var rowBottom = y + nameHeight
-            if !line.details.isEmpty {
-                rowBottom += drawWrapped(line.details, x: cols[0], y: rowBottom, width: cols[1] - cols[0] - 8,
-                                         font: .systemFont(ofSize: 10), color: Ink.secondary)
-            }
-            let qty = String(localized: "\(decimalDisplay(line.quantity)) \(Localized.name(line.unit))",
-                             comment: "Invoice PDF quantity cell: amount then unit of measure, e.g. 8 hour")
-            drawRight(qty, rightEdge: cols[2] - 8, y: y, font: .systemFont(ofSize: 11), color: Ink.secondary)
-            drawRight(decimalDisplay(line.effectiveRate) + "%", rightEdge: cols[3] - 8, y: y,
-                      font: .systemFont(ofSize: 11), color: Ink.secondary)
-            drawRight(Format.money(net, locale: style.locale), rightEdge: margin + contentWidth, y: y,
-                      font: .systemFont(ofSize: 12, weight: .semibold), color: Ink.primary)
-            y = rowBottom + 10
-            drawSeparator(at: y - 4, width: contentWidth)
+            DocumentPage(
+                invoice: invoice, totals: invoice.totals(), country: country, style: style, sheet: sheet, isClose: layout.isClose).write()
+            pages = sheet.pageNumber
         }
-        return y
+        return (data, pages)
     }
 
-    private func drawTableHeader(at y: CGFloat, cols: [CGFloat], contentWidth: CGFloat) {
-        let font = UIFont.systemFont(ofSize: 9, weight: .bold)
-        draw(String(localized: "DESCRIPTION", comment: "Invoice PDF table column header, rendered in capitals"),
-             at: CGPoint(x: cols[0], y: y), font: font, color: Ink.secondary)
-        drawRight(String(localized: "QTY", comment: "Invoice PDF table column header for quantity, rendered in capitals"),
-                  rightEdge: cols[2] - 8, y: y, font: font, color: Ink.secondary)
-        drawRight(String(localized: "VAT", comment: "Value-added tax; invoice PDF table column header"),
-                  rightEdge: cols[3] - 8, y: y, font: font, color: Ink.secondary)
-        drawRight(String(localized: "AMOUNT", comment: "Invoice PDF table column header for the line net, rendered in capitals"),
-                  rightEdge: margin + contentWidth, y: y, font: font, color: Ink.secondary)
-        drawSeparator(at: y + 16, width: contentWidth)
-    }
-
-    private func drawTotals(_ totals: ComputedTotals, top: CGFloat) -> CGFloat {
-        let contentWidth = pageSize.width - margin * 2
-        let labelX = margin + contentWidth * 0.55
-        var y = top
-        let s = totals.summary
-        func row(_ label: String, _ money: Money, bold: Bool = false) {
-            draw(label, at: CGPoint(x: labelX, y: y),
-                 font: .systemFont(ofSize: bold ? 14 : 12, weight: bold ? .bold : .regular),
-                 color: bold ? .label : Ink.secondary)
-            drawRight(Format.money(money, locale: style.locale), rightEdge: margin + contentWidth, y: y,
-                      font: .monospacedDigitSystemFont(ofSize: bold ? 15 : 12, weight: bold ? .bold : .medium),
-                      color: bold ? .label : Ink.primary)
-            y += bold ? 24 : 19
-        }
-        row(String(localized: "Subtotal", comment: "Invoice PDF total: tax-exclusive amount, EN 16931 BT-109"), s.taxExclusiveTotal)
-        if !s.allowanceTotal.isZero { row(String(localized: "Discounts", comment: "Invoice PDF total: document-level allowances, EN 16931 BT-107"), -s.allowanceTotal) }
-        if !s.chargeTotal.isZero { row(String(localized: "Charges", comment: "Invoice PDF total: document-level charges, EN 16931 BT-108"), s.chargeTotal) }
-        row(String(localized: "VAT", comment: "Value-added tax; invoice PDF table column header"), s.taxTotal)
-        drawSeparator(at: y - 2, width: contentWidth * 0.45, x: labelX)
-        y += 6
-        row(String(localized: "Total due", comment: "Invoice PDF total: amount due for payment, EN 16931 BT-115"), s.payableAmount, bold: true)
-        return y
-    }
-
-    private func drawVATBreakdown(_ totals: ComputedTotals, top: CGFloat) -> CGFloat {
-        guard totals.breakdowns.count > 1 || totals.breakdowns.contains(where: { $0.category != .standard }) else { return top }
-        var y = top
-        draw(String(localized: "VAT BREAKDOWN", comment: "Invoice PDF section header for the EN 16931 VAT breakdown, rendered in capitals"),
-             at: CGPoint(x: margin, y: y), font: .systemFont(ofSize: 9, weight: .bold), color: Ink.secondary)
-        y += 15
-        for b in totals.breakdowns {
-            let rate = "\(decimalDisplay(b.ratePercent))%"
-            let label = String(localized: "\(Localized.name(b.category)) \(rate) on \(Format.money(b.taxableBase, locale: style.locale))",
-                               comment: "Invoice PDF VAT breakdown line: category, rate, taxable base amount")
-            draw(label, at: CGPoint(x: margin, y: y), font: .systemFont(ofSize: 10), color: Ink.secondary)
-            drawRight(Format.money(b.taxAmount, locale: style.locale), rightEdge: margin + 240, y: y,
-                      font: .systemFont(ofSize: 10, weight: .medium), color: Ink.primary)
-            y += 14
-            if b.category.requiresExemptionReason && !b.exemptionReason.isEmpty {
-                y += drawWrapped(b.exemptionReason, x: margin, y: y, width: 360,
-                                 font: .italicSystemFont(ofSize: 9), color: Ink.tertiary)
-            }
-        }
-        return y
-    }
-
-    private func drawPayment(_ invoice: Invoice, top: CGFloat) -> CGFloat {
-        var y = top
-        let means = invoice.paymentMeans
-        if !means.iban.isEmpty {
-            draw(String(localized: "PAYMENT", comment: "Invoice PDF section header for bank payment details, rendered in capitals"),
-                 at: CGPoint(x: margin, y: y), font: .systemFont(ofSize: 9, weight: .bold), color: Ink.secondary)
-            y += 15
-            let lines = [
-                String(localized: "IBAN  \(means.iban)", comment: "Invoice PDF payment line; IBAN is an international acronym"),
-                means.bic.isEmpty ? "" : String(localized: "BIC  \(means.bic)", comment: "Invoice PDF payment line; BIC/SWIFT is an international acronym"),
-                means.remittanceReference.isEmpty ? "" : String(localized: "Reference  \(means.remittanceReference)", comment: "Invoice PDF payment line: remittance reference, EN 16931 BT-83"),
-            ].filter { !$0.isEmpty }
-            for line in lines {
-                draw(line, at: CGPoint(x: margin, y: y), font: .monospacedSystemFont(ofSize: 11, weight: .regular), color: Ink.primary)
-                y += 16
-            }
-        }
-        if !invoice.paymentTerms.isEmpty {
-            y += drawWrapped(invoice.paymentTerms, x: margin, y: y + 4, width: pageSize.width - margin * 2,
-                             font: .systemFont(ofSize: 10), color: Ink.secondary)
-        }
-        if !invoice.note.isEmpty {
-            y += drawWrapped(invoice.note, x: margin, y: y + 4, width: pageSize.width - margin * 2,
-                             font: .italicSystemFont(ofSize: 10), color: Ink.secondary)
-        }
-        return y
-    }
-
-    private func drawFooter(_ invoice: Invoice) {
-        let isCompliant = invoice.type.isEInvoiceable && InvoiceValidator.isCompliant(invoice)
-        let text = isCompliant
+    private func credit(for invoice: Invoice) -> String {
+        guard style.showsCredit else { return "" }
+        return invoice.followsEInvoiceRules && InvoiceValidator.isCompliant(invoice)
             ? String(localized: "Generated by Pay Day · EN 16931-valid e-invoice available")
             : String(localized: "Generated by Pay Day")
-        let attr = attributed(text, font: .systemFont(ofSize: 8), color: Ink.tertiary)
-        attr.draw(at: CGPoint(x: margin, y: pageSize.height - margin + 8))
     }
 
-    // MARK: Drawing helpers
+    private static func writeFoot(_ credit: String, pageCount: Int?, on sheet: PDFSheet) {
+        let pen = PDFSheet.Pen(8, .regular, PDFSheet.Ink.tertiary)
+        let down = sheet.size.height - sheet.margin + 10 - sheet.y
+        sheet.write(credit, pen, x: sheet.left, width: sheet.width * 0.8, down: down)
+        guard let pageCount else { return }
+        sheet.writeRight("\(sheet.pageNumber) / \(pageCount)", pen, edge: sheet.right, width: 60, down: down)
+    }
+}
 
-    private func attributed(_ text: String, font: UIFont, color: UIColor) -> NSAttributedString {
-        NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+/// One document being written on its sheet, block by block from the top.
+private struct DocumentPage {
+    typealias Pen = PDFSheet.Pen
+    typealias Ink = PDFSheet.Ink
+
+    let invoice: Invoice
+    let totals: ComputedTotals
+    let country: SellerCountry
+    let style: InvoicePDFRenderer.Style
+    let sheet: PDFSheet
+    /// Whether the blocks stand closer together, to spare a page.
+    let isClose: Bool
+
+    private let caption = Pen(9, .bold, Ink.secondary)
+
+    init(
+        invoice: Invoice, totals: ComputedTotals, country: SellerCountry, style: InvoicePDFRenderer.Style, sheet: PDFSheet, isClose: Bool
+    ) {
+        self.invoice = invoice
+        self.totals = totals
+        self.country = country
+        self.style = style
+        self.sheet = sheet
+        self.isClose = isClose
     }
 
-    private func draw(_ text: String, at point: CGPoint, font: UIFont, color: UIColor) {
-        attributed(text, font: font, color: color).draw(at: point)
+    func write() {
+        writeHeader()
+        writeParties()
+        writeFacts()
+        writeSubject()
+        writeLines()
+        writeTotals()
+        writeTaxBreakdown()
+        writePayment()
+        if !remarksStandAside { writeRemarks(width: sheet.width) }
+        writeSignatures()
     }
 
-    private func drawRight(_ text: String, rightEdge: CGFloat, y: CGFloat, font: UIFont, color: UIColor) {
-        let attr = attributed(text, font: font, color: color)
-        attr.draw(at: CGPoint(x: rightEdge - attr.size().width, y: y))
+    /// Leaves room between two blocks.
+    private func gap(_ height: CGFloat) { sheet.skip(isClose ? height * 0.55 : height) }
+
+    private func writeHeader() {
+        let nameWidth = sheet.width * 0.54
+        let nameHeight = style.logo.map {
+            sheet.picture($0, in: CGRect(x: sheet.left, y: sheet.y, width: min(180, nameWidth), height: isClose ? 46 : 64)).height
+        } ?? sheet.write(sellerName, Pen(20, .bold, hasSeller ? Ink.primary : Ink.tertiary), x: sheet.left, width: nameWidth)
+        let titleHeight = sheet.writeRight(
+            Localized.name(invoice.type).localizedUppercase, Pen(26, .heavy), edge: sheet.right, width: sheet.width * 0.42)
+        sheet.skip(max(nameHeight, titleHeight, 36))
+        gap(12)
+        sheet.rule(style.accent, thickness: 2)
+        gap(20)
     }
 
-    @discardableResult
-    private func drawWrapped(_ text: String, x: CGFloat, y: CGFloat, width: CGFloat, font: UIFont, color: UIColor) -> CGFloat {
-        let attr = attributed(text, font: font, color: color)
-        let rect = attr.boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
-                                     options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-        attr.draw(with: CGRect(x: x, y: y, width: width, height: ceil(rect.height)),
-                  options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
-        return ceil(rect.height) + 2
+    private var hasSeller: Bool { !invoice.seller.displayName.trimmed.isEmpty }
+
+    /// The business's name, or where it will stand while none is set up.
+    private var sellerName: String {
+        hasSeller ? invoice.seller.displayName : String(localized: "Your business", comment: "In grey on a document's page where the business's own name will stand once it is set up")
     }
 
-    private func drawSeparator(at y: CGFloat, width: CGFloat, x: CGFloat? = nil) {
-        let path = UIBezierPath()
-        let startX = x ?? margin
-        path.move(to: CGPoint(x: startX, y: y))
-        path.addLine(to: CGPoint(x: startX + width, y: y))
-        Ink.hairline.setStroke()
-        path.lineWidth = 0.5
-        path.stroke()
-    }
-
-    private func aspectFit(_ size: CGSize, into bounds: CGSize) -> CGSize {
-        guard size.width > 0, size.height > 0 else { return bounds }
-        let scale = min(bounds.width / size.width, bounds.height / size.height)
-        return CGSize(width: size.width * scale, height: size.height * scale)
-    }
-
-    private func decimalDisplay(_ value: Decimal) -> String {
-        let number = value as NSDecimalNumber
-        if number == number.rounding(accordingToBehavior: nil) {
-            return String(number.intValue)
+    private func writeParties() {
+        let column = sheet.width / 2 - 12
+        let seal = country.usesSeals ? style.signature : nil
+        let sellerWidth = seal == nil ? column : column - 66
+        let from = write(invoice.seller, under: Localized.sellerTitle, x: sheet.left, width: sellerWidth)
+        if let seal {
+            sheet.picture(seal, in: CGRect(x: sheet.left + sellerWidth + 8, y: sheet.y + 14, width: 58, height: 58))
         }
-        return number.stringValue
+        let to = write(invoice.buyer, under: Localized.buyerTitle(invoice.type), x: sheet.right - column, width: column)
+        sheet.skip(max(from, to))
+        gap(18)
     }
+
+    private func write(_ party: Party, under title: String, x: CGFloat, width: CGFloat) -> CGFloat {
+        var down = sheet.write(title.localizedUppercase, caption, x: x, width: width) + 4
+        let isMissingSeller = party.id == invoice.seller.id && !hasSeller
+        down += sheet.write(
+            isMissingSeller ? sellerName : party.legalName, Pen(14, .semibold, isMissingSeller ? Ink.tertiary : Ink.primary), x: x, width: width, down: down) + 2
+        for line in details(of: party) {
+            down += sheet.write(line, Pen(10.5, .regular, Ink.secondary), x: x, width: width, down: down) + 1.5
+        }
+        return down
+    }
+
+    /// Everything a page says about a party below its name. The country is named only when the two are in different ones.
+    private func details(of party: Party) -> [String] {
+        let isAbroad = party.address.countryCode != invoice.seller.address.countryCode
+            || invoice.buyer.address.countryCode != invoice.seller.address.countryCode
+        return [
+            Format.address(party.address, naming: isAbroad && !invoice.buyer.address.countryCode.isEmpty),
+            party.hasVATID ? String(localized: "VAT \(party.vatID)", comment: "Invoice PDF line showing a party VAT identifier") : "",
+            party.hasTaxNumber ? taxNumberLine(of: party) : "",
+            party.legalRegistrationID.trimmed.isEmpty ? "" : String(
+                localized: "Reg. no. \(party.legalRegistrationID)", comment: "Invoice PDF line showing a company's registration number"),
+            [party.contactName, party.phone].filter { !$0.trimmed.isEmpty }.joined(separator: " · "),
+            party.email,
+        ].filter { !$0.trimmed.isEmpty }
+    }
+
+    private func taxNumberLine(of party: Party) -> String {
+        let home = SellerCountry(party.address.countryCode)
+        return home.isEuropean
+            ? String(localized: "Tax no. \(party.taxNumber)", comment: "Invoice PDF line showing the seller's tax number (German Steuernummer)")
+            : "\(home.numberName(for: party.taxNumber)) \(party.taxNumber)"
+    }
+
+    /// The number, the dates and, on a quote, the sum, in one row.
+    private func writeFacts() {
+        let facts = facts()
+        let column = sheet.width / CGFloat(facts.count)
+        var height: CGFloat = 0
+        for (index, fact) in facts.enumerated() {
+            let x = sheet.left + CGFloat(index) * column
+            let title = sheet.writeLine(fact.title.localizedUppercase, caption, x: x, width: column - 8)
+            height = max(height, title + 2 + sheet.writeLine(fact.value, Pen(12.5, .semibold), x: x, width: column - 8, down: title + 2))
+        }
+        sheet.skip(height)
+        gap(16)
+        writeStatement()
+    }
+
+    private func facts() -> [(title: String, value: String)] {
+        var facts = [
+            (title: String(localized: "\(Localized.name(invoice.type)) no.", comment: "Invoice PDF meta caption, e.g. Invoice no."), value: invoice.number),
+            (title: String(localized: "Issued", comment: "Invoice PDF meta caption for the issue date"), value: date(invoice.issueDate)),
+        ]
+        switch invoice.type {
+        case .invoice, .creditNote:
+            if invoice.followsEInvoiceRules || invoice.deliveryDate != nil {
+                facts.append((String(localized: "Date of supply", comment: "Invoice PDF meta caption for the date of supply (Leistungsdatum)"), date(invoice.supplyDate)))
+            }
+            facts.append((Localized.dueTitle(invoice.type), date(invoice.dueDate)))
+        case .estimate:
+            facts.append((Localized.dueTitle(invoice.type), date(invoice.dueDate)))
+            facts.append((Localized.totalTitle(invoice.type), money(totals.summary.payableAmount)))
+        case .receipt:
+            if !invoice.precedingInvoiceNumber.trimmed.isEmpty {
+                facts.append((String(localized: "For", comment: "Caption on a receipt above the number of the invoice or quote that was paid"), invoice.precedingInvoiceNumber))
+            }
+            if invoice.paymentMeans.method != .other {
+                facts.append((String(localized: "Paid by", comment: "Caption on a receipt above how it was paid, e.g. Cash or Card"), Localized.name(invoice.paymentMeans.method)))
+            }
+        }
+        return facts
+    }
+
+    /// The sentence that makes a receipt one: who paid how much, spelled out where that is the custom.
+    private func writeStatement() {
+        guard invoice.type == .receipt else { return }
+        let amount = [money(totals.summary.payableAmount), words.map { "(\($0))" }].compactMap(\.self).joined(separator: " ")
+        let sentence = String(
+            localized: "Received from \(invoice.buyer.legalName) the amount of \(amount).",
+            comment: "The sentence on a receipt; the arguments are the client's name and the sum of money")
+        sheet.flow(sentence, Pen(12), x: sheet.left, width: sheet.width)
+        gap(14)
+    }
+
+    private var words: String? { AmountInWords.text(totals.summary.payableAmount, on: invoice.type) }
+
+    private func writeSubject() {
+        guard !invoice.subject.trimmed.isEmpty else { return }
+        sheet.flow(invoice.subject, Pen(14, .bold), x: sheet.left, width: sheet.width)
+        gap(12)
+    }
+
+    /// Whether the page has anything to say about tax: always in Europe, elsewhere only once a tax is charged.
+    private var showsTax: Bool {
+        country.isEuropean || !totals.summary.taxTotal.isZero || invoice.lines.contains { $0.vatCategory != .standard }
+    }
+
+    /// The columns of numbers from the right edge inwards, as shares of the page.
+    private var columns: (amount: CGFloat, tax: CGFloat, price: CGFloat, quantity: CGFloat) {
+        showsTax ? (0.17, 0.11, 0.17, 0.15) : (0.19, 0, 0.18, 0.17)
+    }
+
+    private func writeLines() {
+        sheet.heading = { writeTableHeading() }
+        writeTableHeading()
+        for (line, net) in zip(invoice.lines, totals.lineNets) { write(line, net: net) }
+        sheet.heading = nil
+        gap(6)
+    }
+
+    private func writeTableHeading() {
+        let columns = columns
+        sheet.write(
+            String(localized: "DESCRIPTION", comment: "Invoice PDF table column header, rendered in capitals"), caption, x: sheet.left, width: nameWidth)
+        let titles = [
+            String(localized: "QTY", comment: "Invoice PDF table column header for quantity, rendered in capitals"),
+            String(localized: "UNIT PRICE", comment: "PDF table column header for the price of one unit, rendered in capitals"),
+            country.taxHeading.localizedUppercase,
+            String(localized: "AMOUNT", comment: "Invoice PDF table column header for the line net, rendered in capitals"),
+        ]
+        writeNumbers(titles, pens: Array(repeating: caption, count: 4))
+        sheet.skip(16)
+        sheet.rule()
+        sheet.skip(7)
+    }
+
+    private var nameWidth: CGFloat {
+        let columns = columns
+        return sheet.width * (1 - columns.amount - columns.tax - columns.price - columns.quantity) - 6
+    }
+
+    /// The four number cells of a row, each against the right edge of its column.
+    private func writeNumbers(_ cells: [String], pens: [Pen]) {
+        let columns = columns
+        var edge = sheet.right
+        for (index, share) in [columns.amount, columns.tax, columns.price, columns.quantity].enumerated() where share > 0 {
+            let cell = cells.count - 1 - index
+            sheet.writeRight(cells[cell], pens[cell], edge: edge, width: sheet.width * share - 8)
+            edge -= sheet.width * share
+        }
+    }
+
+    private func write(_ line: LineItem, net: Money) {
+        let name = Pen(11.5, .medium), small = Pen(10, .regular, Ink.secondary)
+        let discount = line.discountPercent.isZero ? "" : String(
+            localized: "Discount \(percent(line.discountPercent))", comment: "Under a line on a PDF: the discount already taken off its amount, e.g. Discount 10%")
+        let more = [line.details.trimmed, discount].filter { !$0.isEmpty }.joined(separator: "\n")
+        let needed = sheet.height(of: line.name, name, width: nameWidth) + sheet.height(of: more, small, width: nameWidth)
+        sheet.makeRoom(for: needed + 10)
+        let plain = Pen(10.5, .regular, Ink.secondary)
+        writeNumbers(
+            [Localized.quantity(line.quantity, line.unit), Format.unitPrice(line.unitPrice, currency: invoice.currency, locale: style.locale), percent(line.effectiveRate), money(net)],
+            pens: [plain, plain, plain, Pen(11.5, .semibold)])
+        sheet.flow(line.name.isEmpty ? " " : line.name, name, x: sheet.left, width: nameWidth)
+        if !more.isEmpty {
+            sheet.skip(1)
+            sheet.flow(more, small, x: sheet.left, width: nameWidth)
+        }
+        gap(5)
+        sheet.rule()
+        gap(6)
+    }
+
+    /// What leads from the lines to the amount to pay: only the steps this document has.
+    private func sums() -> [(title: String, amount: Money)] {
+        let summary = totals.summary
+        var rows: [(String, Money)] = []
+        if showsTax || !summary.allowanceTotal.isZero || !summary.chargeTotal.isZero {
+            rows.append((String(localized: "Subtotal", comment: "Invoice PDF total: tax-exclusive amount, EN 16931 BT-109"), summary.lineTotal))
+        }
+        if !summary.allowanceTotal.isZero {
+            rows.append((String(localized: "Discounts", comment: "Invoice PDF total: document-level allowances, EN 16931 BT-107"), -summary.allowanceTotal))
+        }
+        if !summary.chargeTotal.isZero {
+            rows.append((String(localized: "Charges", comment: "Invoice PDF total: document-level charges, EN 16931 BT-108"), summary.chargeTotal))
+        }
+        if showsTax { rows.append((taxTitle, summary.taxTotal)) }
+        if !summary.prepaidAmount.isZero {
+            rows.append((Localized.totalTitle(.estimate), summary.taxInclusiveTotal))
+            rows.append((String(localized: "Already paid", comment: "PDF total: what the client paid before, taken off the amount due"), -summary.prepaidAmount))
+        }
+        return rows
+    }
+
+    /// The height the sums and the total below them take.
+    private var sumsHeight: CGFloat { CGFloat(sums().count) * 18 + (words == nil ? 50 : 66) }
+
+    /// The sums on the right and, where they are short enough for it, the terms and the note beside them.
+    private func writeTotals() {
+        let rows = sums(), aside = remarksStandAside ? remarksHeight(width: asideWidth) : 0
+        let x = sheet.left + sheet.width * 0.5, width = sheet.width * 0.5
+        sheet.makeRoom(for: max(sumsHeight, aside))
+        let top = sheet.y
+        if aside > 0 { writeRemarks(width: asideWidth) }
+        let asideEnd = sheet.y
+        sheet.move(to: top)
+        for (title, amount) in rows {
+            sheet.write(title, Pen(11.5, .regular, Ink.secondary), x: x, width: width * 0.6)
+            sheet.writeRight(money(amount), Pen(11.5, .medium), edge: sheet.right, width: width * 0.42)
+            sheet.skip(18)
+        }
+        if !rows.isEmpty {
+            sheet.rule(x: x, width: width)
+            sheet.skip(7)
+        }
+        sheet.write(Localized.totalTitle(invoice.type), Pen(14, .bold), x: x, width: width * 0.48)
+        sheet.writeRight(money(totals.summary.payableAmount), Pen(16, .bold), edge: sheet.right, width: width * 0.52)
+        sheet.skip(24)
+        if let words, invoice.type != .receipt {
+            sheet.writeRight(words, Pen(10, .regular, Ink.secondary), edge: sheet.right, width: width)
+            sheet.skip(16)
+        }
+        sheet.move(to: max(sheet.y, asideEnd))
+        gap(8)
+    }
+
+    /// The tax with its rate when the whole document has one.
+    private var taxTitle: String {
+        guard totals.breakdowns.count == 1, let rate = totals.breakdowns.first?.ratePercent, !rate.isZero else { return country.taxName }
+        return "\(country.taxName) \(percent(rate))"
+    }
+
+    private func writeTaxBreakdown() {
+        guard totals.breakdowns.count > 1 || totals.breakdowns.contains(where: { $0.category != .standard }) else { return }
+        let small = Pen(10, .regular, Ink.secondary)
+        sheet.makeRoom(for: CGFloat(totals.breakdowns.count) * 28 + 16)
+        sheet.write(
+            String(localized: "VAT BREAKDOWN", comment: "Invoice PDF section header for the EN 16931 VAT breakdown, rendered in capitals"),
+            caption, x: sheet.left, width: sheet.width)
+        sheet.skip(15)
+        for part in totals.breakdowns {
+            let label = String(
+                localized: "\(Localized.name(part.category)) \(percent(part.ratePercent)) on \(money(part.taxableBase))",
+                comment: "Invoice PDF VAT breakdown line: category, rate, taxable base amount")
+            let height = sheet.write(label, small, x: sheet.left, width: sheet.width * 0.6)
+            sheet.writeRight(money(part.taxAmount), Pen(10, .medium), edge: sheet.left + sheet.width * 0.8, width: sheet.width * 0.2)
+            sheet.skip(height + 2)
+            guard part.category.requiresExemptionReason, !part.exemptionReason.isEmpty else { continue }
+            sheet.flow(part.exemptionReason, Pen(font: .italicSystemFont(ofSize: 9), color: Ink.tertiary), x: sheet.left, width: sheet.width * 0.7)
+            sheet.skip(2)
+        }
+        gap(12)
+    }
+
+    /// How to pay, with the code a banking app reads where there is one for the currency and the account.
+    private func writePayment() {
+        guard invoice.type == .invoice || invoice.type == .estimate else { return }
+        let means = invoice.paymentMeans
+        let accounts = [
+            means.pixKey.trimmed.isEmpty ? "" : "Pix  \(means.pixKey.trimmed)",
+            means.iban.trimmed.isEmpty ? "" : String(localized: "IBAN  \(means.iban)", comment: "Invoice PDF payment line; IBAN is an international acronym"),
+            means.iban.trimmed.isEmpty || means.bic.trimmed.isEmpty ? "" : String(localized: "BIC  \(means.bic)", comment: "Invoice PDF payment line; BIC/SWIFT is an international acronym"),
+            means.remittanceReference.trimmed.isEmpty ? "" : String(localized: "Reference  \(means.remittanceReference)", comment: "Invoice PDF payment line: remittance reference, EN 16931 BT-83"),
+        ].filter { !$0.isEmpty }.joined(separator: "\n")
+        let details = means.details.trimmed
+        guard !accounts.isEmpty || !details.isEmpty else { return }
+
+        let code = invoice.status.isSettled ? nil : (PixCode.payload(for: invoice) ?? GiroCode.payload(for: invoice)).flatMap(QRCode.init)
+        let codeSide: CGFloat = 92
+        let width = code == nil ? sheet.width : sheet.width - codeSide - 24
+        let account = Pen(font: .monospacedDigitSystemFont(ofSize: 11, weight: .medium), color: Ink.primary), plain = Pen(11)
+        let needed = 15 + sheet.height(of: accounts, account, width: width) + sheet.height(of: details, plain, width: width)
+        sheet.makeRoom(for: max(needed, code == nil ? 0 : codeSide) + 12)
+        let top = sheet.y
+        if let code {
+            UIColor.black.setFill()
+            code.path(in: CGRect(x: sheet.right - codeSide, y: top, width: codeSide, height: codeSide)).fill()
+        }
+        sheet.write(
+            String(localized: "PAYMENT", comment: "Invoice PDF section header for bank payment details, rendered in capitals"), caption, x: sheet.left, width: width)
+        sheet.skip(15)
+        if !accounts.isEmpty { sheet.flow(accounts, account, x: sheet.left, width: width) }
+        if !details.isEmpty { sheet.flow(details, plain, x: sheet.left, width: width) }
+        if code != nil { sheet.skip(max(0, top + codeSide - sheet.y)) }
+        gap(14)
+    }
+
+    /// The words that go with a document: how it is to be paid, and whatever else there is to say.
+    private var remarks: [(title: String, text: String)] {
+        [
+            (String(localized: "Payment terms"), invoice.type == .receipt ? "" : invoice.paymentTerms.trimmed),
+            (String(localized: "Note"), invoice.note.trimmed),
+        ].filter { !$0.1.isEmpty }
+    }
+
+    private static let remark = Pen(10.5, .regular, Ink.secondary)
+    private var asideWidth: CGFloat { sheet.width * 0.5 - 28 }
+
+    /// Whether the terms and the note fit beside the sums, or are too long for half a page's width.
+    private var remarksStandAside: Bool { remarksHeight(width: asideWidth) <= sumsHeight + 40 }
+
+    private func remarksHeight(width: CGFloat) -> CGFloat {
+        remarks.reduce(0) { $0 + 26 + sheet.height(of: $1.text, Self.remark, width: width) }
+    }
+
+    private func writeRemarks(width: CGFloat) {
+        for (title, text) in remarks {
+            sheet.makeRoom(for: 40)
+            sheet.write(title.localizedUppercase, caption, x: sheet.left, width: width)
+            sheet.skip(14)
+            sheet.flow(text, Self.remark, x: sheet.left, width: width)
+            gap(12)
+        }
+    }
+
+    /// The seller's hand on the left, and on a quote the place where the client accepts it.
+    private func writeSignatures() {
+        let drawn = country.usesSeals ? nil : style.signature
+        let signsBySeller = drawn != nil || (invoice.type == .receipt && !(country.usesSeals && style.signature != nil))
+        let signsByClient = invoice.type == .estimate && !["KR", "JP"].contains(country.code)
+        guard signsBySeller || signsByClient else { return }
+        sheet.makeRoom(for: isClose ? 72 : 82)
+        gap(14)
+        let column = sheet.width / 2 - 16
+        let foot = Pen(9.5, .regular, Ink.secondary)
+        if signsBySeller {
+            if let drawn {
+                let box = CGRect(x: sheet.left, y: sheet.y, width: column * 0.8, height: 44)
+                sheet.picture(drawn, in: box)
+            }
+            sheet.rule(Ink.secondary, x: sheet.left, width: column, down: 48)
+            sheet.write(
+                invoice.seller.contactName.trimmed.isEmpty ? invoice.seller.legalName : invoice.seller.contactName,
+                foot, x: sheet.left, width: column, down: 52)
+        }
+        if signsByClient {
+            sheet.rule(Ink.secondary, x: sheet.right - column, width: column, down: 48)
+            sheet.write(
+                String(localized: "Accepted by the client: date and signature", comment: "Under the line at the foot of a quote where the client signs"),
+                foot, x: sheet.right - column, width: column, down: 52)
+        }
+        sheet.skip(64)
+    }
+
+    private func money(_ money: Money) -> String { Format.money(money, locale: style.locale) }
+
+    private func date(_ date: CalendarDate) -> String { Format.date(date, locale: style.locale) }
+
+    private func percent(_ value: Decimal) -> String { "\(DecimalInput.text(value))%" }
 }

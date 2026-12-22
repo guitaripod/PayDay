@@ -1,4 +1,5 @@
 import Foundation
+import PayDayCore
 
 /// Raw values align with `UIUserInterfaceStyle` so a stored mode maps straight
 /// onto a window override.
@@ -43,10 +44,15 @@ enum AppSettings {
         set { defaults.set(newValue, forKey: Key.defaultCurrency) }
     }
 
-    /// The seller's home standard VAT rate, used to pre-fill new lines.
+    /// The seller's home standard VAT rate, used to pre-fill new lines; the device region's until a business is set up.
     static var defaultVATRatePercent: Double {
-        get { (defaults.object(forKey: Key.defaultVATRate) as? Double) ?? 24 }
+        get { (defaults.object(forKey: Key.defaultVATRate) as? Double) ?? regionalVATRatePercent }
         set { defaults.set(newValue, forKey: Key.defaultVATRate) }
+    }
+
+    private static var regionalVATRatePercent: Double {
+        let rate = Locale.current.region.flatMap { RegionalDefaults.forCountry($0.identifier) }?.standardVATRatePercent
+        return NSDecimalNumber(decimal: rate ?? 24).doubleValue
     }
 
     static var defaultPaymentTermDays: Int {

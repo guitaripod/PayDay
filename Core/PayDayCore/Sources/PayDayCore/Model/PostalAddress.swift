@@ -30,10 +30,4 @@ public struct PostalAddress: Sendable, Equatable, Hashable, Codable {
     public var isEmpty: Bool {
         line1.isEmpty && city.isEmpty && postalCode.isEmpty && countryCode.isEmpty
     }
-
-    public var singleLine: String {
-        [line1, line2, [postalCode, city].filter { !$0.isEmpty }.joined(separator: " "), region, countryCode]
-            .filter { !$0.isEmpty }
-            .joined(separator: ", ")
-    }
 }

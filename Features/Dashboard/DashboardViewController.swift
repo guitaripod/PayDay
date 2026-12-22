@@ -6,6 +6,8 @@ import MidgarUI
 
 /// The home screen: outstanding receivables headline, quick actions, and a few
 /// recent documents. Binds to its view model via the `PassthroughSubject` seam.
+/// What a person's country has them come for leads: the files they were sent in
+/// Europe, a quote to write elsewhere.
 final class DashboardViewController: UIViewController {
     private let viewModel: DashboardViewModel
     private var cancellables = Set<AnyCancellable>()
@@ -19,7 +21,10 @@ final class DashboardViewController: UIViewController {
     private lazy var setupBanner = makeSetupBanner()
     private let mandateCard = MandateCardView()
     private let receivedCard = ReceivedInvoicesCardView()
+    private lazy var writeButtons = makeWriteButtons()
+    private lazy var outstandingCard = makeOutstandingCard()
     private let barFoot = BarFoot()
+    private let country = SellerCountry.ofDevice
     private var lastSnapshot: DashboardViewModel.Snapshot?
     private var lastCounts: Counts?
     private var lastRecent: [Invoice]?
@@ -85,6 +90,13 @@ final class DashboardViewController: UIViewController {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.loadReceived() }
             .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: .documentsDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, viewIfLoaded?.window != nil else { return }
+                viewModel.load()
+            }
+            .store(in: &cancellables)
         loadReceived()
     }
 
@@ -106,23 +118,13 @@ final class DashboardViewController: UIViewController {
             scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
         ])
 
-        let summaryColumn = columns.leading
         let recentColumn = columns.trailing
-
         setupBanner.isHidden = true
-        summaryColumn.addArrangedSubview(setupBanner)
-        summaryColumn.addArrangedSubview(makeOutstandingCard())
+        mandateCard.isHidden = true
         statsRow.axis = .horizontal
         statsRow.distribution = .fillEqually
         statsRow.spacing = DesignSystem.Spacing.m
-        summaryColumn.addArrangedSubview(statsRow)
-        summaryColumn.addArrangedSubview(receivedCard)
-        mandateCard.isHidden = true
-        summaryColumn.addArrangedSubview(mandateCard)
-
-        let cta = DesignSystem.primaryButton(String(localized: "New Invoice"), symbol: "plus")
-        cta.addAction(UIAction { [weak self] _ in self?.newInvoice() }, for: .touchUpInside)
-        summaryColumn.addArrangedSubview(cta)
+        arrangeSummary(isSetUp: true)
 
         let recentTitle = DesignSystem.label(String(localized: "Recent"), font: DesignSystem.Typography.title())
         recentColumn.addArrangedSubview(recentTitle)
@@ -134,6 +136,34 @@ final class DashboardViewController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         columns.arrange(in: scrollView, of: view)
+    }
+
+    /// The first column in the order that serves the person. In Europe someone who has not set up a business came to read
+    /// files, so the card for them leads until they do; elsewhere people come to write.
+    private func arrangeSummary(isSetUp: Bool) {
+        let cards: [UIView]
+        if country.leadsWithQuotes {
+            cards = [setupBanner, writeButtons, outstandingCard, statsRow, receivedCard, mandateCard]
+        } else if isSetUp {
+            cards = [setupBanner, outstandingCard, statsRow, receivedCard, mandateCard, writeButtons]
+        } else {
+            cards = [receivedCard, setupBanner, outstandingCard, statsRow, mandateCard, writeButtons]
+        }
+        guard columns.leading.arrangedSubviews != cards else { return }
+        for (index, card) in cards.enumerated() { columns.leading.insertArrangedSubview(card, at: index) }
+    }
+
+    private func makeWriteButtons() -> UIView {
+        let first = DesignSystem.primaryButton(Localized.newTitle(country.kinds[0]), symbol: "plus")
+        let second = DesignSystem.secondaryButton(Localized.newTitle(country.kinds[1]), symbol: "plus")
+        for (button, kind) in zip([first, second], country.kinds) {
+            button.accessibilityIdentifier = "dashboard.new.\(kind.rawValue)"
+            button.addAction(UIAction { [weak self] _ in self?.newDocument(kind) }, for: .touchUpInside)
+        }
+        let stack = UIStackView(arrangedSubviews: [first, second])
+        stack.axis = .vertical
+        stack.spacing = DesignSystem.Spacing.s
+        return stack
     }
 
     private func makeOutstandingCard() -> UIView {
@@ -166,7 +196,7 @@ final class DashboardViewController: UIViewController {
 
         let title = DesignSystem.label(String(localized: "Finish setting up your business"),
             font: DesignSystem.Typography.scaledSystem(15, .semibold, relativeTo: .subheadline))
-        let subtitle = DesignSystem.label(String(localized: "Add your name, VAT ID, and IBAN so every invoice is complete."),
+        let subtitle = DesignSystem.label(setupReason,
             font: DesignSystem.Typography.caption(), color: DesignSystem.Color.secondary)
         subtitle.numberOfLines = 0
         let textStack = UIStackView(arrangedSubviews: [title, subtitle])
@@ -189,7 +219,7 @@ final class DashboardViewController: UIViewController {
         card.isAccessibilityElement = true
         card.accessibilityTraits = .button
         card.accessibilityLabel = String(localized: "Finish setting up your business")
-        card.accessibilityHint = String(localized: "Add your name, VAT ID, and IBAN")
+        card.accessibilityHint = setupReason
         card.addGestureRecognizer(UITapGestureRecognizer(actionHandler: { [weak self] in
             Haptics.tap()
             self?.navigationController?.pushViewController(BusinessSettingsViewController(), animated: true)
@@ -198,25 +228,23 @@ final class DashboardViewController: UIViewController {
         return card
     }
 
+    private var setupReason: String {
+        country.isEuropean
+            ? String(localized: "Add your name, VAT ID, and IBAN so every invoice is complete.")
+            : String(localized: "Add your name, your logo and how you want to be paid, so every page is complete.",
+                     comment: "Dashboard banner outside Europe, under Finish setting up your business")
+    }
+
     private func apply(_ snapshot: DashboardViewModel.Snapshot) {
         lastSnapshot = snapshot
         setupBanner.isHidden = snapshot.sellerConfigured
-        placeReceivedCard(first: !snapshot.sellerConfigured)
+        arrangeSummary(isSetUp: snapshot.sellerConfigured)
         applyMandate(snapshot)
         outstandingLabel.text = Format.money(snapshot.outstanding)
         outstandingLabel.accessibilityLabel = String(localized: "Outstanding balance")
         outstandingLabel.accessibilityValue = Format.money(snapshot.outstanding)
         applyStats(snapshot)
         applyRecent(snapshot.recent)
-    }
-
-    /// Someone who has not set up a business came to read files, so the card for them leads until they do.
-    private func placeReceivedCard(first isFirst: Bool) {
-        let column = columns.leading
-        guard isFirst != (column.arrangedSubviews.first == receivedCard) else { return }
-        column.removeArrangedSubview(receivedCard)
-        let place = isFirst ? 0 : (column.arrangedSubviews.firstIndex(of: statsRow) ?? -1) + 1
-        column.insertArrangedSubview(receivedCard, at: place)
     }
 
     /// Rebuilds the three tiles only when one of the numbers it shows changed: a
@@ -228,14 +256,20 @@ final class DashboardViewController: UIViewController {
         guard counts != lastCounts else { return }
         lastCounts = counts
         statsRow.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        statsRow.addArrangedSubview(statTile("\(snapshot.invoiceCount)", String(localized: "Invoices")))
-        statsRow.addArrangedSubview(statTile("\(snapshot.estimateCount)", String(localized: "Estimates")))
-        let overdueTap: (() -> Void)? = snapshot.overdueCount > 0 ? { [weak self] in
-            Haptics.tap(); self?.tabBarController?.selectedIndex = 1
-        } : nil
-        statsRow.addArrangedSubview(statTile("\(snapshot.overdueCount)", String(localized: "Overdue"),
+        for kind in country.kinds.prefix(2) {
+            let count = kind == .estimate ? snapshot.estimateCount : snapshot.invoiceCount
+            statsRow.addArrangedSubview(statTile("\(count)", Localized.plural(kind)) { [weak self] in self?.showList(of: kind) })
+        }
+        statsRow.addArrangedSubview(statTile(
+            "\(snapshot.overdueCount)", String(localized: "Overdue"),
             tint: snapshot.overdueCount > 0 ? DesignSystem.Color.overdue : DesignSystem.Color.label,
-            onTap: overdueTap))
+            hint: String(localized: "Shows overdue invoices"),
+            onTap: snapshot.overdueCount > 0 ? { [weak self] in self?.showList(of: .invoice) } : nil))
+    }
+
+    private func showList(of kind: DocumentType) {
+        Haptics.tap()
+        (tabBarController as? RootViewController)?.show(kind)
     }
 
     /// Fills the Recent section, keeping the rows that are already there when the
@@ -252,7 +286,9 @@ final class DashboardViewController: UIViewController {
         } else {
             for invoice in recent {
                 let row = InvoiceRowView(model: InvoiceRowModel(invoice),
-                                         menu: { [weak self] in self?.recentMenu(for: invoice) },
+                                         menu: { [weak self] in
+                                             .forDocument(invoice, open: { self?.open(invoice) }, perform: { self?.perform($0, on: invoice) })
+                                         },
                                          onTap: { [weak self] in self?.open(invoice) })
                 recentStack.addArrangedSubview(row)
             }
@@ -268,6 +304,25 @@ final class DashboardViewController: UIViewController {
         mandateCard.isHidden = false
     }
 
+    /// Carries out a row's action, and opens the document that follows from it when there is one.
+    private func perform(_ action: DocumentAction, on document: Invoice) {
+        action.playHaptic()
+        Task { [weak self] in
+            do {
+                if let next = try await action.perform(on: document, today: Format.today()) { self?.open(next) }
+            } catch {
+                self?.present(error)
+            }
+        }
+    }
+
+    private func present(_ error: any Error) {
+        Haptics.warning()
+        let alert = UIAlertController(title: nil, message: error.localizedDescription, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
+        present(alert, animated: true)
+    }
+
     private func perform(_ action: MandateCardModel.Action) {
         switch action {
         case .unlockPro(let reason):
@@ -279,78 +334,8 @@ final class DashboardViewController: UIViewController {
         }
     }
 
-    private func recentMenu(for invoice: Invoice) -> UIMenu {
-        var children: [UIMenuElement] = [
-            UIAction(title: String(localized: "Open"), image: UIImage(systemName: "doc.text")) { [weak self] _ in self?.open(invoice) },
-        ]
-        if invoice.type == .invoice && invoice.status == .draft {
-            children.append(UIAction(title: String(localized: "Mark Sent"), image: UIImage(systemName: "paperplane.fill")) { [weak self] _ in
-                self?.markSent(invoice) })
-        }
-        if invoice.type == .invoice && invoice.status != .paid {
-            children.append(UIAction(title: String(localized: "Mark Paid"), image: UIImage(systemName: "checkmark.circle.fill")) { [weak self] _ in
-                self?.markPaid(invoice) })
-        }
-        if invoice.type == .estimate {
-            children.append(UIAction(title: String(localized: "Convert to Invoice"), image: UIImage(systemName: "arrow.right.circle.fill")) { [weak self] _ in
-                self?.convert(invoice) })
-        }
-        children.append(UIAction(title: String(localized: "Delete"), image: UIImage(systemName: "trash"), attributes: .destructive) { [weak self] _ in
-            self?.delete(invoice) })
-        return UIMenu(children: children)
-    }
-
-    private func markSent(_ invoice: Invoice) {
-        Haptics.success()
-        Task {
-            try? await InvoiceRepository.shared.markSent(id: invoice.id)
-            viewModel.load()
-        }
-    }
-
-    private func markPaid(_ invoice: Invoice) {
-        Haptics.success()
-        var paid = invoice
-        paid.status = .paid
-        Task {
-            try? await InvoiceRepository.shared.save(paid)
-            viewModel.load()
-        }
-    }
-
-    private func convert(_ estimate: Invoice) {
-        Task { [weak self] in
-            let today = Format.today()
-            guard let number = try? await BusinessRepository.shared.nextNumber(for: .invoice, on: today) else {
-                self?.presentNumberAllocationFailure()
-                return
-            }
-            Haptics.success()
-            _ = try? await InvoiceRepository.shared.makeInvoice(fromEstimate: estimate, number: number, today: today)
-            self?.viewModel.load()
-        }
-    }
-
-    private func presentNumberAllocationFailure() {
-        Haptics.warning()
-        let alert = UIAlertController(
-            title: String(localized: "Couldn't allocate a number"),
-            message: String(localized: "Couldn't allocate a number. Try again."),
-            preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-        present(alert, animated: true)
-    }
-
-    private func delete(_ invoice: Invoice) {
-        Haptics.warning()
-        Task {
-            try? await InvoiceRepository.shared.delete(id: invoice.id)
-            viewModel.load()
-        }
-    }
-
     private func statTile(_ value: String, _ caption: String, tint: UIColor = DesignSystem.Color.label,
-                          onTap: (() -> Void)? = nil) -> UIView {
+                          hint: String? = nil, onTap: (() -> Void)? = nil) -> UIView {
         let card = DesignSystem.card()
         let valueLabel = DesignSystem.label(value, font: DesignSystem.Typography.mono(26, weight: .bold), color: tint)
         let captionLabel = DesignSystem.label(caption, font: DesignSystem.Typography.caption(), color: DesignSystem.Color.secondary)
@@ -366,7 +351,7 @@ final class DashboardViewController: UIViewController {
         card.accessibilityValue = value
         if let onTap {
             card.accessibilityTraits = .button
-            card.accessibilityHint = String(localized: "Shows overdue invoices")
+            card.accessibilityHint = hint
             let tap = UITapGestureRecognizer(actionHandler: onTap)
             card.addGestureRecognizer(tap)
             card.midgarPressable(cornerRadius: DesignSystem.Radius.card)
@@ -378,14 +363,13 @@ final class DashboardViewController: UIViewController {
     /// the two documents a freelancer opens the app to write. The four rooms are
     /// already the tab bar's, one press away below these.
     private func refreshBarFoot() {
-        let estimate = UIBarButtonItem.foot(String(localized: "New Estimate"), "doc.plaintext") { [weak self] in
-            self?.newDocument(.estimate)
+        let items = country.kinds.prefix(2).reversed().map { kind in
+            UIBarButtonItem.foot(Localized.newTitle(kind), kind == country.kinds[0] ? "square.and.pencil" : Localized.symbol(kind)) { [weak self] in
+                self?.newDocument(kind)
+            }
         }
-        let invoice = UIBarButtonItem.foot(String(localized: "New Invoice"), "square.and.pencil") { [weak self] in
-            self?.newInvoice()
-        }
-        VerticalBar.rank(invoice, .keep)
-        barFoot.update([estimate, invoice])
+        items.last.map { VerticalBar.rank($0, .keep) }
+        barFoot.update(items)
         updateComposeItem()
     }
 
@@ -397,8 +381,13 @@ final class DashboardViewController: UIViewController {
             ? nil
             : UIBarButtonItem(
                 image: UIImage(systemName: "square.and.pencil"),
-                primaryAction: UIAction { [weak self] _ in self?.newInvoice() })
-        compose?.accessibilityLabel = String(localized: "New invoice")
+                primaryAction: UIAction { [weak self] _ in self.map { $0.newDocument($0.country.kinds[0]) } },
+                menu: UIMenu(children: country.kinds.map { kind in
+                    UIAction(title: Localized.newTitle(kind), image: UIImage(systemName: Localized.symbol(kind))) { [weak self] _ in
+                        self?.newDocument(kind)
+                    }
+                }))
+        compose?.accessibilityLabel = Localized.newTitle(country.kinds[0])
         if navigationItem.rightBarButtonItem !== compose {
             navigationItem.rightBarButtonItem = compose
         }
@@ -409,10 +398,6 @@ final class DashboardViewController: UIViewController {
             let editor = InvoiceEditorViewController(viewModel: InvoiceEditorViewModel(kind: kind))
             self?.navigationController?.pushViewController(editor, animated: true)
         }
-    }
-
-    private func newInvoice() {
-        newDocument(.invoice)
     }
 
     private func open(_ invoice: Invoice) {

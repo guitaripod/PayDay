@@ -16,10 +16,10 @@ struct InvoiceRowModel {
     init(_ invoice: Invoice) {
         let payable = Money(minorUnits: invoice.totals().summary.payableAmount.minorUnits, currency: invoice.currency)
         let amount = Format.money(payable)
-        let status = Localized.name(invoice.status)
+        let status = Localized.state(of: invoice)
         id = invoice.id
         number = invoice.number
-        client = invoice.buyer.displayName
+        client = [invoice.buyer.displayName, invoice.subject].filter { !$0.trimmed.isEmpty }.joined(separator: " · ")
         self.amount = amount
         statusRaw = invoice.status.rawValue
         statusTitle = status

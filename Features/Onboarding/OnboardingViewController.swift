@@ -1,17 +1,20 @@
 import Combine
 import UIKit
+import PayDayCore
 import MidgarCore
 
 /// First-run welcome. Sells the wedge in one screen, asks for the few business
-/// details a first invoice needs (or lets the user defer them), then drops the
+/// details a first document needs (or lets the user defer them), then drops the
 /// user into a pre-seeded app (demo invoice + clients), so there is no empty
-/// cold start.
+/// cold start. In Europe it leads with the files a business is sent, elsewhere
+/// with the quote it has to write.
 final class OnboardingViewController: UIViewController {
-    /// Where the welcome leaves off: in the app, or in the app with the file picker open for someone who came to read
-    /// a file they were sent.
-    enum Next { case home, openFile }
+    /// Where the welcome leaves off: in the app, in the app with the file picker open for someone who came to read
+    /// a file they were sent, or in a first document of the kind they came to write.
+    enum Next: Equatable { case home, openFile, write(DocumentType) }
 
     var onFinish: ((Next) -> Void)?
+    private let country = SellerCountry.ofDevice
     private var lineDraftingRow: UIView?
     private var cancellables = Set<AnyCancellable>()
 
@@ -32,7 +35,11 @@ final class OnboardingViewController: UIViewController {
             AppSettings.hasOnboarded = true
             let root = RootViewController()
             window?.rootViewController = root
-            if next == .openFile { EInvoiceOpener.shared.pick(from: root) }
+            switch next {
+            case .home: break
+            case .openFile: EInvoiceOpener.shared.pick(from: root)
+            case .write(let kind): root.start(kind)
+            }
         }
     }
 
@@ -58,14 +65,14 @@ final class OnboardingViewController: UIViewController {
 
     private func showBusinessSetup() {
         guard let navigationController else { return finish(savedBusiness: false) }
-        let setup = BusinessSettingsViewController(mode: .essentials)
+        let setup = BusinessSetupViewController()
         setup.onFinish = { [weak self] saved in self?.finish(savedBusiness: saved) }
         navigationController.pushViewController(setup, animated: true)
     }
 
     private func finish(savedBusiness: Bool) {
         MidgarLog.info("onboarding finished, business \(savedBusiness ? "saved" : "deferred")", category: .ui)
-        onFinish?(.home)
+        onFinish?(savedBusiness && country.leadsWithQuotes ? .write(.estimate) : .home)
     }
 
     private func finishToOpenFile() {
@@ -82,34 +89,23 @@ final class OnboardingViewController: UIViewController {
         let title = DesignSystem.label(String(localized: "Pay Day", comment: "App name shown on the welcome screen"), font: DesignSystem.Typography.largeTitle())
         title.textAlignment = .center
         let subtitle = DesignSystem.label(
-            String(localized: "Open the e-invoices you get, check them and write your own.", comment: "Welcome screen subtitle"),
+            country.leadsWithQuotes
+                ? String(localized: "Write estimates, invoices and receipts, and send them as a PDF or a picture.", comment: "Welcome screen subtitle outside Europe")
+                : String(localized: "Open the e-invoices you get, check them and write your own.", comment: "Welcome screen subtitle"),
             font: DesignSystem.Typography.body(), color: DesignSystem.Color.secondary)
         subtitle.textAlignment = .center
 
         let mandateLine = makeMandateLine()
-        let market = EInvoiceMarket.current
 
         let lineDrafting = feature("sparkles", String(localized: "Draft line items from a photo or a sentence"))
         lineDrafting.isHidden = !ModelFeatures.current.showsLineItemDrafting
         lineDraftingRow = lineDrafting
-        let features = UIStackView(arrangedSubviews: [
-            feature("tray.and.arrow.down.fill", String(localized: "Open \(market.formats) and any other XML or PDF, see if it adds up and copy the bank details",
-                                                       comment: "Welcome screen feature line; the argument names the file formats of the person's country, such as XRechnung, ZUGFeRD")),
-            feature("checkmark.seal.fill", Self.proof(in: market)),
-            feature("doc.text.fill", String(localized: "Unlimited invoices & estimates, your logo, any currency")),
-            lineDrafting,
-        ])
+        let features = UIStackView(arrangedSubviews: (country.leadsWithQuotes ? writingFeatures() : readingFeatures()) + [lineDrafting])
         features.axis = .vertical
         features.spacing = DesignSystem.Spacing.m
 
-        let open = DesignSystem.primaryButton(ReceivedText.openTitle, symbol: "doc.viewfinder")
-        open.accessibilityIdentifier = "onboarding.open"
-        open.addAction(UIAction { [weak self] _ in self?.finishToOpenFile() }, for: .touchUpInside)
-        let write = DesignSystem.secondaryButton(
-            String(localized: "Write an Invoice", comment: "Welcome screen button for someone who came to write invoices, not to read one"), symbol: "square.and.pencil")
-        write.accessibilityIdentifier = "onboarding.write"
-        write.addAction(UIAction { [weak self] _ in self?.showBusinessSetup() }, for: .touchUpInside)
-        let buttons = UIStackView(arrangedSubviews: [open, write])
+        let buttons = UIStackView(arrangedSubviews: country.leadsWithQuotes
+            ? [writeButton(isPrimary: true), openButton(isPrimary: false)] : [openButton(isPrimary: true), writeButton(isPrimary: false)])
         buttons.axis = .vertical
         buttons.spacing = DesignSystem.Spacing.s
         buttons.translatesAutoresizingMaskIntoConstraints = false
@@ -154,6 +150,49 @@ final class OnboardingViewController: UIViewController {
             stack.centerYAnchor.constraint(equalTo: content.centerYAnchor),
             fillHeight,
         ])
+    }
+
+    private func openButton(isPrimary: Bool) -> UIButton {
+        let button = isPrimary
+            ? DesignSystem.primaryButton(ReceivedText.openTitle, symbol: "doc.viewfinder")
+            : DesignSystem.secondaryButton(ReceivedText.openTitle, symbol: "doc.viewfinder")
+        button.accessibilityIdentifier = "onboarding.open"
+        button.addAction(UIAction { [weak self] _ in self?.finishToOpenFile() }, for: .touchUpInside)
+        return button
+    }
+
+    private func writeButton(isPrimary: Bool) -> UIButton {
+        let button = isPrimary
+            ? DesignSystem.primaryButton(
+                String(localized: "Write an Estimate", comment: "Welcome screen button outside Europe: sets up the business and starts a quote"), symbol: "square.and.pencil")
+            : DesignSystem.secondaryButton(
+                String(localized: "Write an Invoice", comment: "Welcome screen button for someone who came to write invoices, not to read one"), symbol: "square.and.pencil")
+        button.accessibilityIdentifier = "onboarding.write"
+        button.addAction(UIAction { [weak self] _ in self?.showBusinessSetup() }, for: .touchUpInside)
+        return button
+    }
+
+    /// What someone in Europe gets, who has files to read.
+    private func readingFeatures() -> [UIView] {
+        let market = EInvoiceMarket.current
+        return [
+            feature("tray.and.arrow.down.fill", String(localized: "Open \(market.formats) and any other XML or PDF, see if it adds up and copy the bank details",
+                                                       comment: "Welcome screen feature line; the argument names the file formats of the person's country, such as XRechnung, ZUGFeRD")),
+            feature("checkmark.seal.fill", Self.proof(in: market)),
+            feature("doc.text.fill", String(localized: "Unlimited invoices & estimates, your logo, any currency")),
+        ]
+    }
+
+    /// What someone gets who has a quote to write.
+    private func writingFeatures() -> [UIView] {
+        var features = [
+            feature("doc.text.fill", String(localized: "Unlimited invoices & estimates, your logo, any currency")),
+            feature("arrow.right.circle.fill", String(localized: "Turn an estimate into an invoice or a receipt in one press", comment: "Welcome screen feature line")),
+        ]
+        if country.code == "BR" {
+            features.append(feature("qrcode", String(localized: "A Pix code on your invoices, so clients can pay on the spot", comment: "Welcome screen feature line in Brazil")))
+        }
+        return features
     }
 
     /// What the app checks a file against where the person lives.

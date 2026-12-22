@@ -67,9 +67,69 @@ struct RegionalDefaultsTests {
         #expect(RegionalDefaults.supportedCountryCodes == RegionalDefaults.supportedCountryCodes.sorted())
     }
 
-    @Test("Countries outside the table have none")
-    func unknown() {
-        #expect(RegionalDefaults.forCountry("US") == nil)
-        #expect(RegionalDefaults.forCountry("") == nil)
+    @Test("A text that names no country has none", arguments: ["", "  ", "Korea", "XX", "EU", "UN", "AQ", "K1"])
+    func unknown(_ text: String) {
+        #expect(RegionalDefaults.forCountry(text) == nil)
+    }
+
+    @Test("A seller anywhere can set up, in their own currency")
+    func everyCountry() throws {
+        let codes = RegionalDefaults.supportedCountryCodes
+        #expect(codes.count > 230)
+        for code in codes {
+            let defaults = try #require(RegionalDefaults.forCountry(code), "missing \(code)")
+            #expect(defaults.currencyCode.count == 3, "\(code)")
+            #expect((0...27).contains(defaults.standardVATRatePercent), "\(code)")
+        }
+    }
+
+    @Test("Each country starts from its own tax, number and way to be paid", arguments: [
+        ("KR", "KRW", "10", RegionalDefaults.SalesTax.vat, "사업자등록번호", RegionalDefaults.PaymentStyle.details),
+        ("BR", "BRL", "0", .other, "CNPJ / CPF", .pix),
+        ("TW", "TWD", "5", .businessTax, "統一編號", .details),
+        ("JP", "JPY", "10", .consumptionTax, "登録番号", .details),
+        ("US", "USD", "0", .other, "EIN", .details),
+        ("AU", "AUD", "10", .acronym("GST"), "ABN", .details),
+        ("MX", "MXN", "16", .vat, "RFC", .details),
+        ("TR", "TRY", "20", .acronym("KDV"), "VKN", .iban),
+    ])
+    func abroad(
+        _ code: String, _ currency: String, _ rate: String, _ tax: RegionalDefaults.SalesTax, _ number: String,
+        _ payment: RegionalDefaults.PaymentStyle
+    ) throws {
+        let defaults = try #require(RegionalDefaults.forCountry(code))
+        #expect(defaults.currencyCode == currency)
+        #expect(defaults.standardVATRatePercent == Decimal(string: rate))
+        #expect(defaults.salesTax == tax)
+        #expect(defaults.businessNumberName == number)
+        #expect(defaults.paymentStyle == payment)
+        #expect(!RegionalDefaults.isEuropean(code))
+    }
+
+    @Test("European sellers keep the VAT ID and the IBAN")
+    func european() throws {
+        let german = try #require(RegionalDefaults.forCountry("de"))
+        #expect(german.salesTax == .vat)
+        #expect(german.businessNumberName == nil)
+        #expect(german.paymentStyle == .iban)
+        #expect(RegionalDefaults.isEuropean("de") && RegionalDefaults.isEuropean(""))
+    }
+
+    @Test("A Brazilian number is a CPF or a CNPJ by its length, letters included")
+    func brazilianNumber() {
+        let brazil = RegionalDefaults.forCountry("BR")
+        #expect(brazil?.businessNumberName(for: "123.456.789-09") == "CPF")
+        #expect(brazil?.businessNumberName(for: "12.345.678/0001-95") == "CNPJ")
+        #expect(brazil?.businessNumberName(for: "12.ABC.345/01DE-35") == "CNPJ")
+        #expect(RegionalDefaults.forCountry("KR")?.businessNumberName(for: "123-45-67890") == "사업자등록번호")
+    }
+
+    @Test("The e-invoice rules hold for European invoices only")
+    func rules() {
+        var invoice = DemoData.sampleInvoice()
+        #expect(invoice.followsEInvoiceRules)
+        invoice.seller.address.countryCode = "KR"
+        #expect(!invoice.followsEInvoiceRules)
+        #expect(!DemoData.sampleEstimate().followsEInvoiceRules)
     }
 }

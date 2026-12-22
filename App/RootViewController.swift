@@ -1,3 +1,4 @@
+import PayDayCore
 import UIKit
 
 /// The app's tab shell: Dashboard, Invoices, Clients, Settings. The list-shaped
@@ -7,7 +8,7 @@ final class RootViewController: UITabBarController {
     enum Tab: Int { case dashboard, invoices, clients, settings }
 
     let invoicesSplit = ListDetailSplitViewController(
-        list: InvoiceListViewController(kind: .invoice), placeholderSymbol: "doc.text")
+        list: InvoiceListViewController(kind: SellerCountry.ofDevice.kinds[0]), placeholderSymbol: "doc.text")
     let clientsSplit = ListDetailSplitViewController(
         list: ClientListViewController(), placeholderSymbol: "person.2")
     let settingsSplit = ListDetailSplitViewController(
@@ -25,16 +26,36 @@ final class RootViewController: UITabBarController {
         tabBar.tintColor = DesignSystem.Color.accent
         viewControllers = [
             wrap(DashboardViewController(), title: String(localized: "Home"), symbol: "house.fill"),
-            tabItem(invoicesSplit, title: String(localized: "Invoices"), symbol: "doc.text.fill"),
+            tabItem(invoicesSplit, title: documentsTitle, symbol: "doc.text.fill"),
             tabItem(clientsSplit, title: String(localized: "Clients"), symbol: "person.2.fill"),
             tabItem(settingsSplit, title: String(localized: "Settings"), symbol: "gearshape.fill"),
         ]
     }
 
-    /// Brings the invoices forward and starts a new one there.
-    func startInvoice() {
+    /// The room for documents is named after invoices where those are what people write, and after no kind elsewhere.
+    private var documentsTitle: String {
+        SellerCountry.ofDevice.leadsWithQuotes
+            ? String(localized: "Documents", comment: "Tab with the quotes, invoices and receipts a business wrote") : Localized.plural(.invoice)
+    }
+
+    /// Brings `document` forward among the documents of its kind, and leaves the screen it was made from.
+    func show(_ document: Invoice) {
+        (viewControllers?.first as? UINavigationController)?.popToRootViewController(animated: false)
+        show(document.type)?.show(document)
+    }
+
+    /// Brings the documents of `kind` forward and starts a new one there.
+    func start(_ kind: DocumentType) {
+        show(kind)?.create(kind)
+    }
+
+    /// Brings the documents of `kind` forward.
+    @discardableResult
+    func show(_ kind: DocumentType) -> InvoiceListViewController? {
         selectedIndex = Tab.invoices.rawValue
-        (invoicesSplit.primaryList as? InvoiceListViewController)?.create(.invoice)
+        let list = invoicesSplit.primaryList as? InvoiceListViewController
+        list?.selectKind(kind)
+        return list
     }
 
     private func wrap(_ vc: UIViewController, title: String, symbol: String) -> UINavigationController {

@@ -2,24 +2,32 @@ import UIKit
 import PayDayCore
 import MidgarCore
 
-/// Create or edit a client, including the VAT id (with a live VIES check) and
-/// the reference (a German public buyer's Leitweg-ID) its invoices must carry.
+/// Create or edit a client. The country decides what the business number is called and whether it can be checked: a VAT
+/// ID is looked up in VIES, and only a European client has the reference (a German public buyer's Leitweg-ID) an
+/// e-invoice must carry.
 final class ClientEditorViewController: UIViewController {
     private var party: Party
     private let onSave: (Party) -> Void
     private let vatService = VATValidationService()
 
-    private let nameField = ClientEditorViewController.field(String(localized: "Legal name"))
-    private let emailField = ClientEditorViewController.field(String(localized: "Email"), keyboard: .emailAddress)
-    private let line1Field = ClientEditorViewController.field(String(localized: "Street address"))
-    private let cityField = ClientEditorViewController.field(String(localized: "City"))
-    private let postalField = ClientEditorViewController.field(String(localized: "Postal code"))
-    private let countryField = ClientEditorViewController.field(String(localized: "Country code (e.g. DE)", comment: "Placeholder for the ISO 3166 two-letter country code"))
-    private let vatField = ClientEditorViewController.field(String(localized: "VAT ID (e.g. DE123456789)", comment: "Placeholder for the buyer VAT identifier, EN 16931 BT-48"))
-    private let referenceField = ClientEditorViewController.field(
-        String(localized: "Leitweg-ID or reference (optional)", comment: "Placeholder for the buyer reference this client asks every invoice to carry, EN 16931 BT-10"),
-        capitalization: .none)
-    private let vatStatusLabel = UILabel()
+    private let nameField = FormField(String(localized: "Name of a person or a business", comment: "Placeholder of a new client's name"), content: .organizationName)
+    private let contactField = FormField(content: .name)
+    private let emailField = FormField(keyboard: .emailAddress, content: .emailAddress)
+    private let phoneField = FormField(keyboard: .phonePad, content: .telephoneNumber)
+    private let streetField = FormField(content: .fullStreetAddress)
+    private let cityField = FormField(content: .addressCity)
+    private let postalField = FormField(content: .postalCode)
+    private let stateField = FormField(content: .addressState)
+    private let numberField = FormField()
+    private let referenceField = FormField(
+        String(localized: "Leitweg-ID or reference (optional)", comment: "Placeholder for the buyer reference this client asks every invoice to carry, EN 16931 BT-10"))
+    private lazy var countryField = ChoiceField(String(localized: "Country")) { [weak self] in self?.chooseCountry() }
+    private lazy var numberRow = CaptionedField("", numberField)
+    private lazy var stateRow = CaptionedField(String(localized: "State or region", comment: "Part of an address, e.g. California or São Paulo"), stateField)
+    private lazy var referenceRow = CaptionedField(String(localized: "Buyer reference", comment: "Invoice row: the reference the client asks for (EN 16931 BT-10)"), referenceField)
+    private let vatStatusLabel = DesignSystem.label(
+        font: DesignSystem.Typography.scaledSystem(12, .medium, relativeTo: .caption1), color: DesignSystem.Color.secondary)
+    private var country = SellerCountry("")
     private let barFoot = BarFoot()
 
     init(party: Party?, onSave: @escaping (Party) -> Void) {
@@ -65,96 +73,120 @@ final class ClientEditorViewController: UIViewController {
         title = String(localized: "Client")
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = DesignSystem.Color.background
-        navigationItem.rightBarButtonItem = UIBarButtonItem(systemItem: .save, primaryAction: UIAction { [weak self] _ in self?.commit() })
         barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
         refreshBarFoot()
-        populate()
         build()
+        populate()
         configureFieldChaining()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        if nameField.text?.isEmpty ?? true { nameField.becomeFirstResponder() }
-    }
-
-    private var orderedFields: [UITextField] {
-        [nameField, emailField, line1Field, cityField, postalField, countryField, vatField, referenceField]
+        if nameField.trimmed.isEmpty { nameField.becomeFirstResponder() }
     }
 
     private func configureFieldChaining() {
-        let fields = orderedFields
-        for (i, field) in fields.enumerated() {
+        let fields = [nameField, contactField, emailField, phoneField, streetField, postalField, cityField, stateField, numberField, referenceField]
+        for field in fields {
             field.delegate = self
-            field.returnKeyType = i == fields.count - 1 ? .done : .next
+            field.returnKeyType = field === fields.last ? .done : .next
         }
+        numberField.autocapitalizationType = .allCharacters
+        numberField.autocorrectionType = .no
+        referenceField.autocapitalizationType = .none
+        numberField.addAction(UIAction { [weak self] _ in self?.checkVAT() }, for: .editingDidEnd)
+    }
+
+    private func build() {
+        let form = FormColumn(in: view)
+        vatStatusLabel.isHidden = true
+        form.stack.addArrangedSubview(CaptionedField(String(localized: "Name", comment: "Caption above a client's name"), nameField))
+        form.stack.addArrangedSubview(CaptionedField(String(localized: "Contact person", comment: "Seller contact point, EN 16931 BT-41"), contactField))
+        form.stack.addArrangedSubview(CaptionedField(String(localized: "Email"), emailField))
+        form.stack.addArrangedSubview(CaptionedField(String(localized: "Phone"), phoneField))
+        form.add(String(localized: "Address"), [
+            CaptionedField(String(localized: "Street address"), streetField),
+            FormColumn.pair(
+                CaptionedField(String(localized: "Postal code"), postalField), CaptionedField(String(localized: "City"), cityField)),
+            stateRow, CaptionedField(String(localized: "Country"), countryField),
+        ])
+        form.add(String(localized: "On the invoice", comment: "Client form section: the business number and reference printed on invoices"), [
+            numberRow, vatStatusLabel, referenceRow,
+        ])
     }
 
     private func populate() {
         nameField.text = party.legalName
+        contactField.text = party.contactName
         emailField.text = party.email
-        line1Field.text = party.address.line1
+        phoneField.text = party.phone
+        streetField.text = party.address.line1
         cityField.text = party.address.city
         postalField.text = party.address.postalCode
-        countryField.text = party.address.countryCode
-        vatField.text = party.vatID
+        stateField.text = party.address.region
         referenceField.text = party.buyerReference
-        vatField.addAction(UIAction { [weak self] _ in self?.checkVAT() }, for: .editingDidEnd)
+        apply(SellerCountry(party.address.countryCode))
+        numberField.text = country.isEuropean || party.taxNumber.trimmed.isEmpty ? party.vatID : party.taxNumber
+        guard party.address.countryCode.isEmpty else { return }
+        Task {
+            let home = try? await BusinessRepository.shared.load()
+            guard country.code.isEmpty else { return }
+            apply(SellerCountry(home?.editable.seller.address.countryCode ?? SellerCountry.ofDevice.code))
+        }
     }
 
-    private func build() {
-        vatStatusLabel.font = .systemFont(ofSize: 12, weight: .medium)
-        vatStatusLabel.textColor = DesignSystem.Color.secondary
+    private func chooseCountry() {
+        view.endEditing(true)
+        ChoiceListViewController.countries(selected: country.code) { [weak self] in self?.apply(SellerCountry($0)) }.present(over: self)
+    }
 
-        let scroll = UIScrollView()
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        let stack = UIStackView(arrangedSubviews: [
-            nameField, emailField, line1Field, cityField, postalField, countryField, vatField, vatStatusLabel, referenceField,
-        ])
-        stack.axis = .vertical
-        stack.spacing = DesignSystem.Spacing.m
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(scroll)
-        scroll.pinEdges(toSafeAreaOf: view)
-        scroll.embedColumn(stack, maxWidth: ColumnWidth.form, insets: UIEdgeInsets(
-            top: DesignSystem.Spacing.l, left: DesignSystem.Spacing.m,
-            bottom: DesignSystem.Spacing.l, right: DesignSystem.Spacing.m))
+    private func apply(_ country: SellerCountry) {
+        self.country = country
+        countryField.value = country.defaults == nil ? "" : country.name
+        numberRow.caption = country.numberName()
+        stateRow.isHidden = !country.addressesNameStates
+        referenceRow.isHidden = !country.isEuropean && referenceField.trimmed.isEmpty
+        if !country.isEuropean { showVATStatus(nil) }
     }
 
     private func checkVAT() {
-        let vatID = vatField.text ?? ""
-        guard !vatID.isEmpty else { vatStatusLabel.text = nil; return }
-        vatStatusLabel.text = String(localized: "Checking VAT…")
-        Task { [weak self] in
-            let result = try? await self?.vatService.validate(vatID: vatID)
-            await MainActor.run {
-                guard let self else { return }
-                guard let result else { self.vatStatusLabel.text = nil; return }
-                if !result.reachable {
-                    self.vatStatusLabel.text = String(localized: "Couldn't reach VIES. You can still issue.", comment: "VIES is the EU VAT Information Exchange System; keep the acronym")
-                    self.vatStatusLabel.textColor = DesignSystem.Color.secondary
-                } else if result.valid {
-                    self.vatStatusLabel.text = result.name.map {
+        let vatID = numberField.trimmed
+        guard country.isEuropean, !vatID.isEmpty else { return showVATStatus(nil) }
+        showVATStatus(String(localized: "Checking VAT…"))
+        Task {
+            guard let result = try? await vatService.validate(vatID: vatID), country.isEuropean else { return showVATStatus(nil) }
+            if !result.reachable {
+                showVATStatus(String(localized: "Couldn't reach VIES. You can still issue.", comment: "VIES is the EU VAT Information Exchange System; keep the acronym"))
+            } else if result.valid {
+                showVATStatus(
+                    result.name.map {
                         String(localized: "✓ Valid VAT number · \($0)", comment: "Successful VIES check followed by the registered company name")
-                    } ?? String(localized: "✓ Valid VAT number")
-                    self.vatStatusLabel.textColor = DesignSystem.Color.paid
-                } else {
-                    self.vatStatusLabel.text = String(localized: "✗ Not a valid VAT number")
-                    self.vatStatusLabel.textColor = DesignSystem.Color.overdue
-                }
+                    } ?? String(localized: "✓ Valid VAT number"),
+                    color: DesignSystem.Color.paid)
+            } else {
+                showVATStatus(String(localized: "✗ Not a valid VAT number"), color: DesignSystem.Color.overdue)
             }
         }
     }
 
+    private func showVATStatus(_ text: String?, color: UIColor = DesignSystem.Color.secondary) {
+        vatStatusLabel.text = text
+        vatStatusLabel.textColor = color
+        vatStatusLabel.isHidden = text == nil
+    }
+
     private func commit() {
         guard navigationItem.rightBarButtonItem?.isEnabled != false else { return }
-        party.legalName = nameField.text ?? ""
-        party.email = (emailField.text ?? "").normalizedEmail
+        party.legalName = nameField.trimmed
+        party.contactName = contactField.trimmed
+        party.email = emailField.trimmed.normalizedEmail
+        party.phone = phoneField.trimmed
         party.address = PostalAddress(
-            line1: line1Field.text ?? "", city: cityField.text ?? "",
-            postalCode: postalField.text ?? "", countryCode: countryField.text ?? "")
-        party.vatID = (vatField.text ?? "").normalizedVATID
-        party.buyerReference = (referenceField.text ?? "").trimmed
+            line1: streetField.trimmed, line2: party.address.line2, city: cityField.trimmed, postalCode: postalField.trimmed,
+            region: country.addressesNameStates ? stateField.trimmed : "", countryCode: country.code)
+        party.vatID = country.isEuropean ? numberField.trimmed.normalizedVATID : ""
+        party.taxNumber = country.isEuropean ? "" : numberField.trimmed
+        party.buyerReference = referenceField.trimmed
         let saved = party
         navigationItem.rightBarButtonItem?.isEnabled = false
         Task { @MainActor [weak self] in
@@ -172,25 +204,14 @@ final class ClientEditorViewController: UIViewController {
             }
         }
     }
-
-    private static func field(_ placeholder: String, keyboard: UIKeyboardType = .default,
-                              capitalization: UITextAutocapitalizationType? = nil) -> UITextField {
-        let field = UITextField()
-        field.placeholder = placeholder
-        field.borderStyle = .roundedRect
-        field.keyboardType = keyboard
-        field.autocapitalizationType = capitalization ?? (keyboard == .emailAddress ? .none : .words)
-        field.font = DesignSystem.Typography.body()
-        field.adjustsFontForContentSizeCategory = true
-        return field
-    }
 }
 
 extension ClientEditorViewController: UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        let fields = orderedFields
-        if let i = fields.firstIndex(of: textField), i + 1 < fields.count {
-            fields[i + 1].becomeFirstResponder()
+        let order = [nameField, contactField, emailField, phoneField, streetField, postalField, cityField, stateField, numberField, referenceField]
+        let visible = order.filter { $0.superview?.isHidden == false }
+        if let index = visible.firstIndex(where: { $0 === textField }), index + 1 < visible.count {
+            visible[index + 1].becomeFirstResponder()
         } else {
             textField.resignFirstResponder()
             commit()

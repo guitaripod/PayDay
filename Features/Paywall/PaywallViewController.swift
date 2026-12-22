@@ -4,8 +4,8 @@ import MidgarCore
 import MidgarStage
 import UIKit
 
-/// Pay Day Pro paywall. Sells the compliance wedge with the post-3.1.2 pattern:
-/// three selectable plan cards where the billed price + full term dominate, a
+/// Pay Day Pro paywall. Says what Pro is in the person's country (``PaywallPitch``) with the post-3.1.2 pattern:
+/// selectable plan cards where the billed price + full term dominate, a
 /// trial badged on the annual card only (no toggle), a single dynamic CTA, and
 /// Terms/Privacy/Restore in the first screenful. Real prices come from StoreKit
 /// through `ProAccess`; a DEBUG fallback renders the decided prices so the page is
@@ -21,7 +21,7 @@ final class PaywallViewController: UIViewController {
         let cta: String
     }
 
-    private let reason: String
+    private let reason: String?
     private let placement: MidgarSignal.Placement
     private var hasNotedShown = false
     private let access = ProAccess.shared
@@ -34,16 +34,18 @@ final class PaywallViewController: UIViewController {
     private var hasCelebrated = false
     private let scroll = UIScrollView()
     private let hero = MidgarHeroView(label: "Paywall hero", look: PaywallStage.look)
-    private lazy var heroHeight = hero.heightAnchor.constraint(
-        equalToConstant: PaywallStage.height(inRoom: roomToShow))
+    private lazy var heroHeight = hero.heightAnchor.constraint(equalToConstant: PaywallStage.height(leftOf: 0))
+    private let content = UIStackView()
+    private let headline = DesignSystem.label("", font: DesignSystem.Typography.largeTitle())
+    private let summary = DesignSystem.label("", font: DesignSystem.Typography.body(), color: DesignSystem.Color.secondary)
+    private let reasonStack = UIStackView()
+    private var pitch: PaywallPitch
 
-    init(
-        reason: String = String(localized: "Unlock e-invoices: ZUGFeRD PDFs and XRechnung files.",
-                                comment: "Default paywall reason"),
-        placement: MidgarSignal.Placement = .feature
-    ) {
+    /// - Parameter reason: What brought the person here, instead of what Pro is in general.
+    init(reason: String? = nil, placement: MidgarSignal.Placement = .feature) {
         self.reason = reason
         self.placement = placement
+        pitch = PaywallPitch(country: .ofDevice)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -69,6 +71,8 @@ final class PaywallViewController: UIViewController {
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: String(localized: "Restore"), primaryAction: UIAction { [weak self] _ in self?.restore() })
         build()
+        showPitch()
+        Task { await adoptBusinessCountry() }
         bindStore()
         // Never show fabricated prices in release — they could drift from App
         // Store Connect (3.1.2). DEBUG renders decided prices for screenshots;
@@ -89,6 +93,25 @@ final class PaywallViewController: UIViewController {
                 Task { await self.loadPlans() }
             }
             .store(in: &cancellables)
+    }
+
+    private func showPitch() {
+        headline.text = pitch.headline
+        summary.text = reason ?? pitch.summary
+        reasonStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        for reason in pitch.reasons {
+            reasonStack.addArrangedSubview(benefitRow(symbol: reason.symbol, title: reason.title, detail: reason.detail))
+        }
+    }
+
+    /// A business that is not where its phone is gets the reasons that count in its own country.
+    private func adoptBusinessCountry() async {
+        guard let profile = try? await BusinessRepository.shared.load(), profile.isConfigured else { return }
+        let own = PaywallPitch(country: SellerCountry(DashboardViewModel.countryCode(for: profile.seller)))
+        guard own != pitch else { return }
+        pitch = own
+        showPitch()
+        view.setNeedsLayout()
     }
 
     private static var isOfflineDemo: Bool {
@@ -127,36 +150,25 @@ final class PaywallViewController: UIViewController {
     private func build() {
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.delegate = self
-        let stack = UIStackView()
-        stack.axis = .vertical
-        stack.spacing = DesignSystem.Spacing.l
-        stack.translatesAutoresizingMaskIntoConstraints = false
+        content.axis = .vertical
+        content.spacing = DesignSystem.Spacing.l
+        content.translatesAutoresizingMaskIntoConstraints = false
 
-        let title = DesignSystem.label(String(localized: "Get paid, compliantly."), font: DesignSystem.Typography.largeTitle())
-        let subtitle = DesignSystem.label(reason, font: DesignSystem.Typography.body(), color: DesignSystem.Color.secondary)
         hero.bleed = PaywallStage.bleed
         heroHeight.isActive = true
-        stack.addArrangedSubview(hero)
-        stack.setCustomSpacing(PaywallStage.gap, after: hero)
-        stack.addArrangedSubview(title)
-        stack.addArrangedSubview(subtitle)
+        content.addArrangedSubview(hero)
+        content.setCustomSpacing(PaywallStage.gap, after: hero)
+        content.addArrangedSubview(headline)
+        content.setCustomSpacing(DesignSystem.Spacing.s, after: headline)
+        content.addArrangedSubview(summary)
 
         cardsStack.axis = .vertical
         cardsStack.spacing = DesignSystem.Spacing.s
-        stack.addArrangedSubview(cardsStack)
+        content.addArrangedSubview(cardsStack)
 
-        for (symbol, label, detail) in [
-            ("checkmark.seal.fill",
-             String(localized: "ZUGFeRD e-invoices", comment: "Paywall benefit title"),
-             String(localized: "Every PDF you share carries the EN 16931 data your client's accounting reads by itself.",
-                    comment: "Paywall benefit detail")),
-            ("doc.badge.arrow.up",
-             String(localized: "XRechnung export", comment: "Paywall benefit title"),
-             String(localized: "The XML file public buyers require, checked against the official German rules before it leaves.",
-                    comment: "Paywall benefit detail")),
-        ] {
-            stack.addArrangedSubview(benefitRow(symbol: symbol, title: label, detail: detail))
-        }
+        reasonStack.axis = .vertical
+        reasonStack.spacing = DesignSystem.Spacing.m
+        content.addArrangedSubview(reasonStack)
 
         ctaButton.addAction(UIAction { [weak self] _ in self?.purchaseSelected() }, for: .touchUpInside)
         let footer = purchaseFooter()
@@ -171,7 +183,7 @@ final class PaywallViewController: UIViewController {
             scroll.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: footer.topAnchor),
         ])
-        scroll.embedColumn(stack, maxWidth: ColumnWidth.form, insets: UIEdgeInsets(
+        scroll.embedColumn(content, maxWidth: ColumnWidth.form, insets: UIEdgeInsets(
             top: DesignSystem.Spacing.l, left: DesignSystem.Spacing.m,
             bottom: DesignSystem.Spacing.l, right: DesignSystem.Spacing.m))
     }
@@ -251,9 +263,18 @@ final class PaywallViewController: UIViewController {
         scroll.bounds.height - scroll.adjustedContentInset.top
     }
 
+    /// What everything but the hero needs, in this language, at this text size and width.
+    private var roomForWords: CGFloat {
+        let fitting = content.systemLayoutSizeFitting(
+            CGSize(width: content.bounds.width, height: UIView.layoutFittingCompressedSize.height),
+            withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
+        return fitting.height - heroHeight.constant + DesignSystem.Spacing.l * 2
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let height = PaywallStage.height(inRoom: roomToShow)
+        guard content.bounds.width > 0 else { return }
+        let height = PaywallStage.height(leftOf: roomToShow - roomForWords)
         if heroHeight.constant != height { heroHeight.constant = height }
     }
 
@@ -371,6 +392,7 @@ final class PaywallViewController: UIViewController {
         links.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
         links.spacing = 16
         links.alignment = .center
+        links.distribution = .equalSpacing
         links.registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (links: UIStackView, _) in
             links.axis = links.traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
         }

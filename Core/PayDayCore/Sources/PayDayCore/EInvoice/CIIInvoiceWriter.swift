@@ -68,9 +68,9 @@ public struct CIIInvoiceWriter: Sendable {
         let dateString = XMLBuilder("udt:DateTimeString", text: invoice.issueDate.ciiString).attr("format", "102")
         issue.add(dateString)
         doc.add(issue)
-        if !invoice.note.trimmed.isEmpty {
+        for text in [invoice.subject, invoice.note] where !text.trimmed.isEmpty {
             let note = XMLBuilder("ram:IncludedNote")
-            note.element("ram:Content", invoice.note)
+            note.element("ram:Content", text)
             doc.add(note)
         }
         return doc

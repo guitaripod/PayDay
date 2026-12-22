@@ -52,6 +52,8 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
     public var adjustments: [DocumentAdjustment]
     public var paymentMeans: PaymentMeans
 
+    /// What the document is about in a few words, printed above its lines, e.g. "Bathroom renovation".
+    public var subject: String
     /// BT-20 — free-text payment terms shown to the buyer.
     public var paymentTerms: String
     /// BT-22 — a general note on the document.
@@ -64,7 +66,7 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
     /// BT-113 — any amount already prepaid, in minor units of `currency`.
     public var prepaidMinorUnits: Int
 
-    /// For a credit note, the invoice it corrects (BT-25).
+    /// For a credit note, the invoice it corrects (BT-25); for a receipt, the document that was paid.
     public var precedingInvoiceNumber: String
     /// BT-72 — the date the goods or service were supplied, when it differs from the issue date. German law requires
     /// the date of supply on every invoice, so ``supplyDate`` always has one.
@@ -83,6 +85,7 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
         lines: [LineItem] = [],
         adjustments: [DocumentAdjustment] = [],
         paymentMeans: PaymentMeans = PaymentMeans(),
+        subject: String = "",
         paymentTerms: String = "",
         note: String = "",
         purchaseOrderReference: String = "",
@@ -103,6 +106,7 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
         self.lines = lines
         self.adjustments = adjustments
         self.paymentMeans = paymentMeans
+        self.subject = subject
         self.paymentTerms = paymentTerms
         self.note = note
         self.purchaseOrderReference = purchaseOrderReference
@@ -131,6 +135,7 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
         lines = try c.decodeIfPresent([LineItem].self, forKey: .lines) ?? []
         adjustments = try c.decodeIfPresent([DocumentAdjustment].self, forKey: .adjustments) ?? []
         paymentMeans = try c.decodeIfPresent(PaymentMeans.self, forKey: .paymentMeans) ?? PaymentMeans()
+        subject = try c.decodeIfPresent(String.self, forKey: .subject) ?? ""
         paymentTerms = try c.decodeIfPresent(String.self, forKey: .paymentTerms) ?? ""
         note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
         purchaseOrderReference = try c.decodeIfPresent(String.self, forKey: .purchaseOrderReference) ?? ""
@@ -143,6 +148,12 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
     /// The date of supply printed on the invoice and sent as BT-72: the delivery date, or the issue date when none is set.
     public var supplyDate: CalendarDate { deliveryDate ?? issueDate }
 
+    /// Whether the European e-invoice rules apply: an invoice or a credit note whose seller is in Europe. Quotes are
+    /// never e-invoices, and a seller elsewhere follows the rules of their own country.
+    public var followsEInvoiceRules: Bool {
+        type.isEInvoiceable && RegionalDefaults.isEuropean(seller.address.countryCode)
+    }
+
     /// Compute all derived monetary values for this invoice.
     public func totals() -> ComputedTotals {
         TaxEngine.compute(self)
@@ -150,5 +161,40 @@ public struct Invoice: Sendable, Equatable, Hashable, Codable, Identifiable {
 
     public var prepaidMoney: Money {
         Money(minorUnits: prepaidMinorUnits, currency: currency)
+    }
+
+    /// The document that follows from this one, with the same parties and lines: the invoice for a quote, or the
+    /// receipt for a payment. A receipt names what it settles and leaves out how to pay, because that is done.
+    public func followed(by type: DocumentType, number: String, on date: CalendarDate, dueInDays days: Int) -> Invoice {
+        var next = self
+        next.id = UUID().uuidString
+        next.type = type
+        next.status = type == .receipt ? .paid : .draft
+        next.number = number
+        next.issueDate = date
+        next.dueDate = type == .receipt ? date : date.adding(days: days)
+        next.deliveryDate = nil
+        guard type == .receipt else { return next }
+        next.precedingInvoiceNumber = self.number
+        next.prepaidMinorUnits = 0
+        next.paymentTerms = ""
+        next.paymentMeans.method = .other
+        return next
+    }
+
+    /// The same work written up again on `date`: nobody has paid anything on it or been sent it, and there is as long
+    /// to pay it, or to accept it, as there was before.
+    public func copied(number: String, on date: CalendarDate) -> Invoice {
+        var copy = self
+        copy.id = UUID().uuidString
+        copy.status = type == .receipt ? .paid : .draft
+        copy.number = number
+        copy.issueDate = date
+        copy.dueDate = date.adding(days: max(0, issueDate.days(until: dueDate)))
+        copy.deliveryDate = nil
+        copy.prepaidMinorUnits = 0
+        copy.paymentMeans.remittanceReference = ""
+        if type == .receipt { copy.precedingInvoiceNumber = "" }
+        return copy
     }
 }

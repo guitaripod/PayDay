@@ -36,6 +36,23 @@ final class InvoiceEditorViewController: UIViewController {
     private lazy var previewItem = UIBarButtonItem(
         title: String(localized: "Preview"), primaryAction: UIAction { [weak self] _ in self?.preview() })
 
+    /// Shows the handles that move and delete lines. A picture instead of the system's "Edit", so that the document's
+    /// number keeps its room in the bar.
+    private lazy var reorderItem = UIBarButtonItem(primaryAction: UIAction(
+        title: Self.reorderTitle, image: Self.reorderImage(isEditing: false)
+    ) { [weak self] _ in
+        guard let self else { return }
+        setEditing(!isEditing, animated: true)
+    })
+
+    private static var reorderTitle: String {
+        String(localized: "Reorder", comment: "Bar button on a quote or an invoice that shows the handles to move and delete its lines")
+    }
+
+    private static func reorderImage(isEditing: Bool) -> UIImage? {
+        UIImage(systemName: isEditing ? "checkmark" : "arrow.up.arrow.down")
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = DesignSystem.Color.background
@@ -44,7 +61,7 @@ final class InvoiceEditorViewController: UIViewController {
                      comment: "Editor title for a new document, e.g. New Invoice")
             : viewModel.invoice.number
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItems = [previewItem, editButtonItem]
+        navigationItem.rightBarButtonItems = [previewItem, reorderItem]
         barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
         refreshBarFoot()
         setupLayout()
@@ -78,12 +95,20 @@ final class InvoiceEditorViewController: UIViewController {
         MidgarSignals.noteScreen("editor", feature: true)
     }
 
-    /// `editButtonItem` toggles this; forward it so the line-items table shows
-    /// reorder handles + delete controls (drag-reorder lives in Edit mode so it
-    /// doesn't collide with the long-press context menu).
+    /// `reorderItem` toggles this; forward it so the line-items table shows
+    /// reorder handles + delete controls (drag-reorder lives in a mode of its own
+    /// so it doesn't collide with the long-press context menu).
     override func setEditing(_ editing: Bool, animated: Bool) {
         super.setEditing(editing, animated: animated)
         tableView.setEditing(editing, animated: animated)
+        reorderItem.image = Self.reorderImage(isEditing: editing)
+        reorderItem.title = editing ? String(localized: "Done") : Self.reorderTitle
+        refreshReorderItem()
+    }
+
+    /// One line has no order to change.
+    private func refreshReorderItem() {
+        reorderItem.isHidden = !isEditing && viewModel.invoice.lines.count < 2
     }
 
     private func setupLayout() {
@@ -100,18 +125,22 @@ final class InvoiceEditorViewController: UIViewController {
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tableView.bottomAnchor.constraint(equalTo: totalsBar.topAnchor),
-            totalsBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            totalsBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            totalsBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            totalsBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             totalsBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
         ])
     }
 
     private func bind() {
         viewModel.invoicePublisher.receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.invoice = $0; self?.tableView.reloadData() }
+            .sink { [weak self] in self?.invoice = $0; self?.tableView.reloadData(); self?.refreshReorderItem() }
             .store(in: &cancellables)
         viewModel.totalsPublisher.receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.totals = $0; self?.totalsBar.update(totals: $0) }
+            .sink { [weak self] in
+                guard let self else { return }
+                totals = $0
+                totalsBar.update(totals: $0, of: viewModel.invoice)
+            }
             .store(in: &cancellables)
         viewModel.validationPublisher.receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.issues = $0; self?.totalsBar.update(issues: $0) }
@@ -146,7 +175,7 @@ final class InvoiceEditorViewController: UIViewController {
             guard let saved else {
                 let alert = UIAlertController(
                     title: String(localized: "Couldn't save"),
-                    message: String(localized: "The invoice couldn't be saved. Please try again."),
+                    message: String(localized: "The document couldn't be saved. Please try again."),
                     preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 self.present(alert, animated: true)
@@ -175,6 +204,7 @@ final class InvoiceEditorViewController: UIViewController {
         let editor = LineItemEditorViewController(
             line: model,
             currency: invoice?.currency ?? .eur,
+            country: viewModel.country,
             onSave: { [weak self] in self?.viewModel.upsert($0) },
             onDelete: line == nil ? nil : { [weak self] in self?.viewModel.removeLine(id: model.id) })
         let nav = UINavigationController(rootViewController: editor)
@@ -294,7 +324,7 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
     func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch Section(rawValue: section)! {
         case .details: return String(localized: "Details")
-        case .client: return String(localized: "Bill to", comment: "Invoice section header for the buyer party")
+        case .client: return Localized.buyerTitle(viewModel.invoice.type)
         case .lines: return String(localized: "Line items")
         case .notes: return String(localized: "Notes & terms")
         }
@@ -303,9 +333,9 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch Section(rawValue: section)! {
         case .details: return detailRows.count
-        case .client: return 2
+        case .client: return asksForReference ? 2 : 1
         case .lines: return (invoice?.lines.count ?? 0) + (showsLineItemDrafting ? 2 : 1)
-        case .notes: return 2
+        case .notes: return noteRows.count
         }
     }
 
@@ -313,6 +343,7 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
         let cell = tableView.dequeueReusableCell(withIdentifier: "cell", for: indexPath)
         var config = cell.defaultContentConfiguration()
         cell.accessoryType = .none
+        cell.accessoryView = nil
         cell.selectionStyle = .default
         guard let invoice else { cell.contentConfiguration = config; return cell }
 
@@ -322,11 +353,23 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
             case .number: config.text = String(localized: "Number"); config.secondaryText = invoice.number
             case .issued: config.text = String(localized: "Issued", comment: "Row label for the invoice issue date"); config.secondaryText = Format.date(invoice.issueDate)
             case .delivered: config.text = String(localized: "Date of supply", comment: "Row label for the date of supply (Leistungsdatum)"); config.secondaryText = Format.date(invoice.supplyDate)
-            case .due: config.text = String(localized: "Due", comment: "Row label for the payment due date"); config.secondaryText = Format.date(invoice.dueDate)
+            case .due: config.text = Localized.dueTitle(invoice.type); config.secondaryText = Format.date(invoice.dueDate)
+            case .subject:
+                config.text = String(localized: "Subject", comment: "Row label: what a quote or an invoice is about, e.g. Bathroom renovation")
+                config.secondaryText = invoice.subject.isEmpty ? String(localized: "None") : invoice.subject
+            case .currency:
+                config.text = String(localized: "Currency")
+                config.secondaryText = invoice.currency.code
+            case .prepaid:
+                config.text = String(localized: "Already paid", comment: "PDF total: what the client paid before, taken off the amount due")
+                config.secondaryText = Format.money(invoice.prepaidMoney)
+            case .method:
+                config.text = String(localized: "Paid by", comment: "Caption on a receipt above how it was paid, e.g. Cash or Card")
+                config.secondaryText = Localized.name(invoice.paymentMeans.method)
             }
         case .client where indexPath.row == 0:
             config.text = invoice.buyer.legalName.isEmpty ? String(localized: "Select a client") : invoice.buyer.displayName
-            if !invoice.buyer.address.singleLine.isEmpty { config.secondaryText = invoice.buyer.address.singleLine }
+            config.secondaryText = Format.addressLine(invoice.buyer.address)
             cell.accessoryType = .disclosureIndicator
         case .client:
             config.text = String(localized: "Buyer reference", comment: "Invoice row: the reference the client asks for (EN 16931 BT-10)")
@@ -338,10 +381,10 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
             if indexPath.row < lineCount {
                 let line = invoice.lines[indexPath.row]
                 config.text = line.name.isEmpty ? String(localized: "Untitled") : line.name
+                config.secondaryText = "\(Localized.quantity(line.quantity, line.unit)) × \(Format.unitPrice(line.unitPrice, currency: invoice.currency))"
                 if let nets = totals?.lineNets, nets.indices.contains(indexPath.row) {
-                    config.secondaryText = Format.money(nets[indexPath.row])
+                    cell.accessoryView = Self.amountLabel(Format.money(nets[indexPath.row]))
                 }
-                cell.accessoryType = .disclosureIndicator
             } else if indexPath.row == lineCount {
                 config.text = String(localized: "Add line item")
                 config.image = UIImage(systemName: "plus.circle.fill")
@@ -352,10 +395,9 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
                 config.imageProperties.tintColor = DesignSystem.Color.accent
             }
         case .notes:
-            if indexPath.row == 0 {
-                config.text = String(localized: "Payment terms"); config.secondaryText = invoice.paymentTerms.isEmpty ? String(localized: "None") : invoice.paymentTerms
-            } else {
-                config.text = String(localized: "Note"); config.secondaryText = invoice.note.isEmpty ? String(localized: "None") : invoice.note
+            switch noteRows[indexPath.row] {
+            case .terms: config.text = String(localized: "Payment terms"); config.secondaryText = invoice.paymentTerms.isEmpty ? String(localized: "None") : invoice.paymentTerms
+            case .note: config.text = String(localized: "Note"); config.secondaryText = invoice.note.isEmpty ? String(localized: "None") : invoice.note
             }
         }
         cell.contentConfiguration = config
@@ -431,16 +473,57 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
         }
     }
 
-    private enum DetailRow { case number, issued, delivered, due }
+    private enum DetailRow { case number, subject, issued, delivered, due, currency, prepaid, method }
+    private enum NoteRow { case terms, note }
 
-    /// Estimates carry no date of supply, so their details skip the Delivered row.
+    /// What each kind of document has to say: a quote has no date of supply, a receipt no date to pay by, and only a
+    /// receipt tells how it was paid.
     private var detailRows: [DetailRow] {
-        invoice?.type.isEInvoiceable == false ? [.number, .issued, .due] : [.number, .issued, .delivered, .due]
+        switch viewModel.invoice.type {
+        case .invoice, .creditNote:
+            return viewModel.country.isEuropean
+                ? [.number, .subject, .issued, .delivered, .due, .currency, .prepaid] : [.number, .subject, .issued, .due, .currency, .prepaid]
+        case .estimate: return [.number, .subject, .issued, .due, .currency]
+        case .receipt: return [.number, .subject, .issued, .method, .currency]
+        }
+    }
+
+    private var noteRows: [NoteRow] { viewModel.invoice.type == .receipt ? [.note] : [.terms, .note] }
+
+    /// Only a European invoice has a place for the reference its reader's accounting asks for.
+    private var asksForReference: Bool {
+        viewModel.invoice.type.isEInvoiceable && viewModel.country.isEuropean || !viewModel.invoice.buyerReference.trimmed.isEmpty
+    }
+
+    private static func amountLabel(_ text: String) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.font = DesignSystem.Typography.mono(16, weight: .medium)
+        label.textColor = DesignSystem.Color.label
+        label.adjustsFontSizeToFitWidth = true
+        label.sizeToFit()
+        label.bounds.size.width = min(label.bounds.width, 150)
+        return label
     }
 
     private func editDetail(row: Int) {
         switch detailRows[row] {
-        case .number: promptText(title: String(localized: "Invoice number"), value: invoice?.number ?? "") { [weak self] in self?.viewModel.setNumber($0) }
+        case .number: promptText(title: String(localized: "Number"), value: invoice?.number ?? "") { [weak self] in self?.viewModel.setNumber($0) }
+        case .subject:
+            promptText(title: String(localized: "Subject", comment: "Row label: what a quote or an invoice is about, e.g. Bathroom renovation"), value: invoice?.subject ?? "", capitalization: .sentences) { [weak self] in
+                self?.viewModel.setSubject($0)
+            }
+        case .currency:
+            ChoiceListViewController.currencies(selected: invoice?.currency.code ?? "", home: viewModel.country.defaults?.currencyCode) { [weak self] in
+                self?.viewModel.setCurrency($0)
+            }.present(over: self)
+        case .prepaid:
+            let paid = invoice?.prepaidMoney.amount ?? 0
+            promptText(
+                title: String(localized: "Already paid", comment: "PDF total: what the client paid before, taken off the amount due"),
+                value: paid.isZero ? "" : DecimalInput.text(paid), keyboard: .decimalPad
+            ) { [weak self] in self?.viewModel.setPrepaid(DecimalInput.parse($0) ?? 0) }
+        case .method: choosePaymentMethod()
         case .issued:
             let window = Self.dateWindow()
             promptDate(title: String(localized: "Issue date"), value: invoice?.issueDate, minimum: window.lowerBound, maximum: window.upperBound) { [weak self] in self?.viewModel.setIssueDate($0) }
@@ -448,14 +531,27 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
             let window = Self.dateWindow()
             promptDate(title: String(localized: "Date of supply", comment: "Date picker title for when the goods or service were delivered (Leistungsdatum)"), value: invoice?.supplyDate, minimum: window.lowerBound, maximum: window.upperBound) { [weak self] in self?.viewModel.setDeliveryDate($0) }
         case .due:
-            promptDate(title: String(localized: "Due date"), value: invoice?.dueDate, minimum: invoice?.issueDate, maximum: Self.dateWindow().upperBound) { [weak self] in self?.viewModel.setDueDate($0) }
+            promptDate(title: invoice?.type == .estimate ? Localized.dueTitle(.estimate) : String(localized: "Due date"), value: invoice?.dueDate, minimum: invoice?.issueDate, maximum: Self.dateWindow().upperBound) { [weak self] in self?.viewModel.setDueDate($0) }
         }
     }
 
+    private func choosePaymentMethod() {
+        var methods: [PaymentMeans.Method] = [.cash, .card, .creditTransfer, .directDebit, .other]
+        if viewModel.country.code == "BR" { methods.insert(.pix, at: 0) }
+        let choices = methods.map { ChoiceListViewController.Choice(id: $0.rawValue, title: Localized.name($0)) }
+        ChoiceListViewController(
+            title: String(localized: "Paid by", comment: "Caption on a receipt above how it was paid, e.g. Cash or Card"),
+            groups: [choices], selected: invoice?.paymentMeans.method.rawValue
+        ) { [weak self] in
+            self?.viewModel.setPaymentMethod(PaymentMeans.Method(rawValue: $0) ?? .other)
+        }.present(over: self)
+    }
+
     private func editNote(row: Int) {
-        if row == 0 {
+        switch noteRows[row] {
+        case .terms:
             promptMultilineText(title: String(localized: "Payment terms"), value: invoice?.paymentTerms ?? "") { [weak self] in self?.viewModel.setPaymentTerms($0) }
-        } else {
+        case .note:
             promptMultilineText(title: String(localized: "Note"), value: invoice?.note ?? "") { [weak self] in self?.viewModel.setNote($0) }
         }
     }
@@ -467,9 +563,16 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
         present(nav, animated: true)
     }
 
-    private func promptText(title: String, value: String, onSave: @escaping (String) -> Void) {
+    private func promptText(
+        title: String, value: String, keyboard: UIKeyboardType = .default, capitalization: UITextAutocapitalizationType = .none,
+        onSave: @escaping (String) -> Void
+    ) {
         let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
-        alert.addTextField { $0.text = value }
+        alert.addTextField {
+            $0.text = value
+            $0.keyboardType = keyboard
+            $0.autocapitalizationType = capitalization
+        }
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
         alert.addAction(UIAlertAction(title: String(localized: "Save"), style: .default) { _ in onSave(alert.textFields?.first?.text ?? "") })
         present(alert, animated: true)

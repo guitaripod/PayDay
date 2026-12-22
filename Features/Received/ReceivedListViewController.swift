@@ -39,6 +39,7 @@ final class ReceivedListViewController: UIViewController {
         navigationItem.rightBarButtonItem = add
         tableView.delegate = self
         tableView.register(InvoiceCell.self, forCellReuseIdentifier: InvoiceCell.reuseID)
+        tableView.separatorStyle = .none
         tableView.estimatedRowHeight = 68
         view.addSubview(tableView)
         tableView.pinEdges(to: view)

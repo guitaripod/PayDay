@@ -39,7 +39,7 @@ enum DemoRouting {
             case "client": showClient(in: tabs)
             case "business": tabs.settingsSplit.showDetail([BusinessSettingsViewController()])
             case "paywall": present(PaywallViewController(), over: tabs)
-            case "setup": present(BusinessSettingsViewController(mode: .essentials), over: tabs)
+            case "setup": present(BusinessSetupViewController(), over: tabs)
             case "received": showReceived(in: tabs)
             case "receivedlist":
                 (tabs.viewControllers?.first as? UINavigationController)?.pushViewController(ReceivedListViewController(), animated: false)
@@ -124,7 +124,8 @@ enum DemoRouting {
     private static func presentLine(in tabs: RootViewController) {
         guard let invoice = document(), let line = invoice.lines.first else { return }
         showEditor(in: tabs)
-        let editor = LineItemEditorViewController(line: line, currency: invoice.currency, onSave: { _ in }, onDelete: {})
+        let editor = LineItemEditorViewController(
+            line: line, currency: invoice.currency, country: SellerCountry(invoice.seller.address.countryCode), onSave: { _ in }, onDelete: {})
         let nav = UINavigationController(rootViewController: editor)
         tabs.present(nav, animated: false)
     }

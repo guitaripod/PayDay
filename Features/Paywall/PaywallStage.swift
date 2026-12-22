@@ -26,15 +26,12 @@ enum PaywallStage {
     /// The room under the hero before the headline.
     static let gap = DesignSystem.Spacing.s
 
-    /// The hero's height where the paywall has `room` points to show above its pinned purchase button: what that
-    /// has over the room the headline, the plans and the reasons to upgrade take, so all of them are on screen in
-    /// the sheet of a 375 x 812 phone and a taller phone gets larger pages, within limits a small phone and an
-    /// iPad both look right at.
-    static func height(inRoom room: CGFloat) -> CGFloat {
-        min(max(room - roomForPlansAndReasons, shortest), tallest).rounded()
+    /// The hero's height where the headline, the plans and the reasons to upgrade leave `room` points of the sheet: all
+    /// of it, so a tall phone gets larger pages, within limits a small phone and an iPad both look right at.
+    static func height(leftOf room: CGFloat) -> CGFloat {
+        min(max(room, shortest), tallest).rounded()
     }
 
-    private static let roomForPlansAndReasons: CGFloat = 414
     private static let shortest: CGFloat = 120
     private static let tallest: CGFloat = 200
 
@@ -43,9 +40,10 @@ enum PaywallStage {
         let latest = Array(((try? await InvoiceRepository.shared.all()) ?? []).prefix(handSize))
         let accent = DesignSystem.Color.accent.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
         guard !latest.isEmpty else { return symbol(in: accent) }
+        let style = InvoicePDFRenderer.Style.own(isPro: true)
         let pages = await Task.detached(priority: .userInitiated) {
             latest.compactMap { invoice in
-                page(of: invoice, accent: accent).map { MidgarHeroCard(id: invoice.id, image: $0, corner: pageCorner) }
+                page(of: invoice, in: style).map { MidgarHeroCard(id: invoice.id, image: $0, corner: pageCorner) }
             }
         }.value
         return pages.isEmpty ? symbol(in: accent) : pages
@@ -57,27 +55,8 @@ enum PaywallStage {
     }
 
     /// The first page of `invoice` as a picture on white paper, as wide as a card is ever drawn.
-    private static func page(of invoice: Invoice, accent: UIColor) -> CGImage? {
-        let pdf = InvoicePDFRenderer(style: .init(accent: accent)).render(invoice)
-        guard let provider = CGDataProvider(data: pdf as CFData), let document = CGPDFDocument(provider),
-              let page = document.page(at: 1)
-        else { return nil }
-        let box = page.getBoxRect(.mediaBox)
-        guard box.width > 1, box.height > 1 else { return nil }
-        let scale = pageWidth / box.width
-        let width = Int(pageWidth), height = Int((box.height * scale).rounded())
-        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(
-                  data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
-                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { return nil }
-        context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
-        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        context.interpolationQuality = .high
-        context.scaleBy(x: scale, y: scale)
-        context.translateBy(x: -box.minX, y: -box.minY)
-        context.drawPDFPage(page)
-        return context.makeImage()
+    private static func page(of invoice: Invoice, in style: InvoicePDFRenderer.Style) -> CGImage? {
+        PDFPicture.document(in: InvoicePDFRenderer(style: style).render(invoice)).flatMap { PDFPicture.page(1, of: $0, width: pageWidth) }
     }
 
     private static let handSize = 4

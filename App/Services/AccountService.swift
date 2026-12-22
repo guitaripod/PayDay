@@ -26,8 +26,9 @@ enum AccountService {
         }
         await AICreditsManager.shared.client.signOut()
         try DatabaseManager.shared.eraseAllData()
+        BrandImages.removeAll()
         AppSettings.didSeedDemo = false
-        DemoSeeder.seedIfNeeded()
+        await DemoSeeder.seedIfNeeded()
         MidgarLog.info("account deleted, local data erased, demo re-seeded", category: .credits)
     }
 

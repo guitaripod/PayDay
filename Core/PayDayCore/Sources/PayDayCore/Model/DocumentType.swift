@@ -1,24 +1,26 @@
 import Foundation
 
-/// What a document is. Estimates (quotes) share the invoice model but are never
+/// What a document is. Estimates (quotes) and receipts share the invoice model but are never
 /// e-invoiced; invoices and credit notes carry UNCL 1001 type codes (BT-3) and
 /// are eligible for ZUGFeRD / Factur-X and XRechnung output.
 public enum DocumentType: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
     case invoice
     case estimate
     case creditNote
+    /// Confirms a payment that was made.
+    case receipt
 
     /// UNCL 1001 document type code for the e-invoice payload.
     public var typeCode: String {
         switch self {
         case .invoice: return "380"
         case .creditNote: return "381"
-        case .estimate: return "380"
+        case .estimate, .receipt: return "380"
         }
     }
 
     public var isEInvoiceable: Bool {
-        self != .estimate
+        self == .invoice || self == .creditNote
     }
 
     public var displayName: String {
@@ -26,6 +28,7 @@ public enum DocumentType: String, Sendable, Equatable, Hashable, Codable, CaseIt
         case .invoice: return "Invoice"
         case .estimate: return "Estimate"
         case .creditNote: return "Credit Note"
+        case .receipt: return "Receipt"
         }
     }
 
@@ -34,6 +37,7 @@ public enum DocumentType: String, Sendable, Equatable, Hashable, Codable, CaseIt
         case .invoice: return "invoice"
         case .estimate: return "estimate"
         case .creditNote: return "credit note"
+        case .receipt: return "receipt"
         }
     }
 }

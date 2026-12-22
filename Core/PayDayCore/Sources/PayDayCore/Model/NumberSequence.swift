@@ -19,6 +19,7 @@ public struct NumberSequence: Sendable, Equatable, Hashable, Codable {
         case .invoice: return "INV-{YYYY}-{seq:04}"
         case .estimate: return "EST-{YYYY}-{seq:04}"
         case .creditNote: return "CN-{YYYY}-{seq:04}"
+        case .receipt: return "REC-{YYYY}-{seq:04}"
         }
     }
 

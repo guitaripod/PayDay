@@ -98,6 +98,17 @@ actor InvoiceRepository {
         return sent
     }
 
+    /// Sets where a stored document stands.
+    func mark(id: String, as status: DocumentStatus) throws {
+        let changed = try dbQueue.write { db -> Bool in
+            guard var document = try DocumentRecord.fetchOne(db, key: id)?.invoice, document.status != status else { return false }
+            document.status = status
+            try DocumentRecord(document).update(db)
+            return true
+        }
+        if changed { announceChange() }
+    }
+
     /// Flip issued-but-unpaid invoices whose due date has passed to `overdue`.
     /// Idempotent; safe to call on every foreground.
     @discardableResult
@@ -119,16 +130,34 @@ actor InvoiceRepository {
         }
     }
 
-    /// Create a draft invoice from an estimate, carrying over parties and lines.
-    func makeInvoice(fromEstimate estimate: Invoice, number: String, today: CalendarDate) throws -> Invoice {
-        var invoice = estimate
-        invoice.id = UUID().uuidString
-        invoice.type = .invoice
-        invoice.status = .draft
-        invoice.number = number
-        invoice.issueDate = today
-        invoice.dueDate = today.adding(days: 14)
-        try save(invoice)
-        return invoice
+    /// Stores the document that follows from `source`: the invoice for a quote, which counts as accepted from then on,
+    /// or the receipt for a payment, which settles the invoice it is for.
+    func follow(_ source: Invoice, by type: DocumentType, number: String, today: CalendarDate, dueInDays days: Int) throws -> Invoice {
+        let next = source.followed(by: type, number: number, on: today, dueInDays: days)
+        var settled = source
+        switch source.type {
+        case .estimate: settled.status = .accepted
+        case .invoice where type == .receipt: settled.status = .paid
+        default: break
+        }
+        try dbQueue.write { db in
+            try DocumentRecord(settled).save(db)
+            try DocumentRecord(next).save(db)
+        }
+        announceChange()
+        return next
+    }
+
+    /// The lines of the person's earlier documents, the newest first and each once, for writing the same work again.
+    func earlierLines(limit: Int = 200) throws -> [LineItem] {
+        var seen: Set<String> = []
+        return try all().filter { !ExampleTrade.isExample($0) }.prefix(300).flatMap(\.lines)
+            .filter { !$0.name.trimmed.isEmpty && seen.insert($0.name.trimmed.lowercased()).inserted }
+            .prefix(limit)
+            .map { line in
+                var line = line
+                line.id = UUID().uuidString
+                return line
+            }
     }
 }

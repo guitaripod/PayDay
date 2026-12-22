@@ -18,7 +18,7 @@ enum BusinessSetupGate {
     }
 
     static func presentSetup(from presenter: UIViewController, completion: @escaping @MainActor (_ saved: Bool) -> Void) {
-        let setup = BusinessSettingsViewController(mode: .essentials)
+        let setup = BusinessSetupViewController()
         let nav = UINavigationController(rootViewController: setup)
         nav.isModalInPresentation = true
         setup.onFinish = { [weak nav] saved in

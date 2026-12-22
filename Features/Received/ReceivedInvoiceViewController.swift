@@ -577,7 +577,7 @@ final class ReceivedInvoiceViewController: UIViewController {
         button.addAction(UIAction { [weak self] _ in
             guard let root = self?.presentingRoot else { return }
             Haptics.tap()
-            root.dismiss(animated: true) { root.startInvoice() }
+            root.dismiss(animated: true) { root.start(.invoice) }
         }, for: .touchUpInside)
         return button
     }

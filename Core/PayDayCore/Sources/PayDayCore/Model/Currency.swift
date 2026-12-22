@@ -12,35 +12,22 @@ public struct Currency: Sendable, Equatable, Hashable, Codable {
         self.minorUnitDigits = minorUnitDigits
     }
 
-    /// Resolve a known currency by ISO 4217 code, defaulting to 2 minor-unit
-    /// digits for anything not in the table (the overwhelming common case).
+    /// The currency with an ISO 4217 code, with the two decimals nearly every one has unless the table says otherwise.
     public init(_ code: String) {
         let upper = code.uppercased()
-        self = Currency.known[upper] ?? Currency(code: upper, minorUnitDigits: 2)
+        self.init(code: upper, minorUnitDigits: Currency.digitsByCode[upper] ?? 2)
     }
 
     public static let eur = Currency(code: "EUR", minorUnitDigits: 2)
     public static let usd = Currency(code: "USD", minorUnitDigits: 2)
     public static let gbp = Currency(code: "GBP", minorUnitDigits: 2)
 
-    /// Subset of ISO 4217 covering currencies with non-default minor units plus
-    /// the majors a freelancer invoice app actually issues in.
-    static let known: [String: Currency] = [
-        "EUR": eur, "USD": usd, "GBP": gbp,
-        "CHF": Currency(code: "CHF", minorUnitDigits: 2),
-        "SEK": Currency(code: "SEK", minorUnitDigits: 2),
-        "NOK": Currency(code: "NOK", minorUnitDigits: 2),
-        "DKK": Currency(code: "DKK", minorUnitDigits: 2),
-        "PLN": Currency(code: "PLN", minorUnitDigits: 2),
-        "CZK": Currency(code: "CZK", minorUnitDigits: 2),
-        "CAD": Currency(code: "CAD", minorUnitDigits: 2),
-        "AUD": Currency(code: "AUD", minorUnitDigits: 2),
-        "JPY": Currency(code: "JPY", minorUnitDigits: 0),
-        "KRW": Currency(code: "KRW", minorUnitDigits: 0),
-        "ISK": Currency(code: "ISK", minorUnitDigits: 0),
-        "HUF": Currency(code: "HUF", minorUnitDigits: 2),
-        "BHD": Currency(code: "BHD", minorUnitDigits: 3),
-        "KWD": Currency(code: "KWD", minorUnitDigits: 3),
+    /// The currencies whose amounts are not written with two decimals. TWD and IDR have a minor unit on paper only:
+    /// everyone who bills in them writes whole amounts.
+    private static let digitsByCode: [String: Int] = [
+        "BIF": 0, "CLP": 0, "DJF": 0, "GNF": 0, "IDR": 0, "ISK": 0, "JPY": 0, "KMF": 0, "KRW": 0, "PYG": 0, "RWF": 0,
+        "TWD": 0, "UGX": 0, "VND": 0, "VUV": 0, "XAF": 0, "XOF": 0, "XPF": 0,
+        "BHD": 3, "IQD": 3, "JOD": 3, "KWD": 3, "LYD": 3, "OMR": 3, "TND": 3,
     ]
 
     /// 10^digits, the scale used to convert between minor units and a decimal.

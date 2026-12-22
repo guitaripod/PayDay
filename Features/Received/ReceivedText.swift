@@ -26,7 +26,7 @@ enum ReceivedText {
 
     static func kind(_ kind: ReceivedInvoice.Kind) -> String {
         switch kind {
-        case .invoice: return Localized.name(DocumentType.invoice)
+        case .invoice: return String(localized: "received.kind.invoice", defaultValue: "Invoice", comment: "Kind of a received document: a sales invoice")
         case .creditNote: return Localized.name(DocumentType.creditNote)
         case .debitNote: return String(localized: "received.kind.debitNote", defaultValue: "Debit Note", comment: "Kind of a received document: it asks for more money for an earlier invoice (Italian nota di debito)")
         case .receipt: return String(localized: "received.kind.receipt", defaultValue: "Receipt", comment: "Kind of a received document that asks for no money: the receipt of a payment or a pay slip")
@@ -168,14 +168,17 @@ enum ReceivedText {
         case "C62", "H87", "EA", "NAR", "PCE", "XPP": return Localized.name(UnitCode.piece)
         case "HUR": return Localized.name(UnitCode.hour)
         case "DAY": return Localized.name(UnitCode.day)
+        case "WEE": return Localized.name(UnitCode.week)
         case "MON": return Localized.name(UnitCode.month)
         case "KGM": return Localized.name(UnitCode.kilogram)
         case "LTR": return Localized.name(UnitCode.litre)
         case "MTR": return Localized.name(UnitCode.metre)
         case "MTK": return Localized.name(UnitCode.squareMetre)
+        case "MTQ": return Localized.name(UnitCode.cubicMetre)
         case "KMT", "KTM": return Localized.name(UnitCode.kilometre)
+        case "SET": return Localized.name(UnitCode.set)
+        case "BX", "XBX": return Localized.name(UnitCode.box)
         case "LS": return Localized.name(UnitCode.lumpSum)
-        case "MTQ": return "m³"
         case "KWH": return "kWh"
         case "GRM": return "g"
         case "TNE": return "t"

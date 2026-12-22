@@ -1,3 +1,4 @@
+import Contacts
 import UIKit
 import PayDayCore
 
@@ -59,6 +60,34 @@ enum Format {
             currencyCode: money.currency.code, minorUnitDigits: money.currency.minorUnitDigits, locale: locale)
         return formatter.string(from: money.amount as NSDecimalNumber)
             ?? "\(money.currency.code) \(money.canonicalString)"
+    }
+
+    /// The price of one unit, with up to four decimals where it has them.
+    static func unitPrice(_ price: Decimal, currency: Currency, locale: Locale = .current) -> String {
+        let digits = currency.minorUnitDigits
+        let fraction = -min(0, price.exponent)
+        return moneyFormatter(currencyCode: currency.code, minorUnitDigits: min(max(digits, fraction), max(digits, 4)), locale: locale)
+            .string(from: price as NSDecimalNumber) ?? "\(currency.code) \(price)"
+    }
+
+    /// An address over the lines and in the order its own country writes it, with the country named only when `naming`.
+    static func address(_ address: PostalAddress, naming namesCountry: Bool) -> String {
+        let postal = CNMutablePostalAddress()
+        postal.street = [address.line1, address.line2].map(\.trimmed).filter { !$0.isEmpty }.joined(separator: "\n")
+        postal.city = address.city.trimmed
+        postal.state = address.region.trimmed
+        postal.postalCode = address.postalCode.trimmed
+        postal.isoCountryCode = address.countryCode.trimmed.lowercased()
+        postal.country = namesCountry ? MandateCopy.countryName(address.countryCode, locale: .current) : ""
+        return CNPostalAddressFormatter.string(from: postal, style: .mailingAddress).trimmed
+    }
+
+    /// An address in one line, or nil while there is none. Where addresses run from the city down to the house number, no
+    /// commas part them.
+    static func addressLine(_ address: PostalAddress) -> String? {
+        let runsOn = ["CN", "JP", "KR", "TW"].contains(address.countryCode.trimmed.uppercased())
+        let line = self.address(address, naming: false).split(separator: "\n").joined(separator: runsOn ? " " : ", ")
+        return line.isEmpty ? nil : line
     }
 
     static func date(_ date: CalendarDate, style: DateFormatter.Style = .medium, locale: Locale = .current) -> String {

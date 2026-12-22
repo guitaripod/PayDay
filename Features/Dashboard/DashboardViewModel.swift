@@ -19,14 +19,10 @@ final class DashboardViewModel {
 
     private let invoices: InvoiceRepository
     private let business: BusinessRepository
-    private let currencyCode: String
 
-    init(invoices: InvoiceRepository = .shared,
-         business: BusinessRepository = .shared,
-         currencyCode: String = AppSettings.defaultCurrencyCode) {
+    init(invoices: InvoiceRepository = .shared, business: BusinessRepository = .shared) {
         self.invoices = invoices
         self.business = business
-        self.currencyCode = currencyCode
     }
 
     func load() {
@@ -34,6 +30,7 @@ final class DashboardViewModel {
             do {
                 try? await invoices.refreshOverdue(today: Format.today())
                 let all = try await invoices.all()
+                let currencyCode = AppSettings.defaultCurrencyCode
                 let currency = Currency(currencyCode)
                 let outstanding = Money(minorUnits: try await invoices.outstandingMinorUnits(currencyCode: currencyCode), currency: currency)
                 let profile = try? await business.load()

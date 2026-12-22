@@ -1,5 +1,5 @@
 import Testing
-import Foundation
+import UIKit
 @testable import PayDay
 import PayDayCore
 
@@ -41,16 +41,46 @@ struct BusinessSetupTests {
         #expect(!BusinessProfile().isConfigured)
     }
 
-    @Test("Starting in a country takes its currency, VAT rate and e-invoice profile")
-    func regionalStart() {
-        let poland = BusinessProfile.starting(in: "pl")
-        #expect(poland.seller.address.countryCode == "PL")
-        #expect(poland.defaultCurrencyCode == "PLN")
-        #expect(poland.defaultVATRatePercent == 23)
-        #expect(poland.defaultEInvoiceProfile == .en16931)
-        let unknown = BusinessProfile.starting(in: "US")
-        #expect(unknown.seller.address.countryCode == "US")
-        #expect(unknown.defaultCurrencyCode == BusinessProfile().defaultCurrencyCode)
+    @Test("Starting in a country takes its currency and tax rate", arguments: [("pl", "PLN", 23.0), ("US", "USD", 0), ("KR", "KRW", 10), ("br", "BRL", 0)])
+    func regionalStart(country: String, currency: String, rate: Double) {
+        let profile = BusinessProfile.starting(in: country)
+        #expect(profile.seller.address.countryCode == country.uppercased())
+        #expect(profile.defaultCurrencyCode == currency)
+        #expect(profile.defaultVATRatePercent == rate)
+        #expect(profile.defaultEInvoiceProfile == .en16931)
+    }
+
+    @Test("A place that is no country leaves the currency as it was")
+    func unknownStart() {
+        #expect(BusinessProfile.starting(in: "ZZ").defaultCurrencyCode == BusinessProfile().defaultCurrencyCode)
+    }
+
+    @Test("The business form gives back what it was filled with, in every kind of country", arguments: ["DE", "BR", "KR", "US", "AU"])
+    func formRoundTrip(country: String) {
+        let form = BusinessFields(host: UIViewController())
+        form.choose(country)
+        form.name.text = "  Boa Vista  "
+        form.number.text = country == "DE" ? "de 123456789" : "12.345.678/0001-95"
+        form.street.text = "Rua das Acácias 215"
+        form.city.text = "São Paulo"
+        form.postalCode.text = "05429-000"
+        form.state.text = "SP"
+        form.pixKey.text = "contato@boavista.example"
+        form.paymentDetails.text = "Banco 001, conta 12345-6"
+        var filled = BusinessProfile()
+        form.read(into: &filled)
+        #expect(filled.seller.legalName == "Boa Vista")
+        #expect(filled.seller.vatID == (country == "DE" ? "DE123456789" : ""))
+        #expect(filled.seller.taxNumber == (country == "DE" ? "" : "12.345.678/0001-95"))
+        #expect(filled.seller.address.region == (["BR", "US", "AU"].contains(country) ? "SP" : ""))
+        #expect(filled.paymentMeans.pixKey == (country == "BR" ? "contato@boavista.example" : ""))
+        #expect(filled.defaultCurrencyCode == RegionalDefaults.forCountry(country)?.currencyCode)
+
+        let shown = BusinessFields(host: UIViewController())
+        shown.show(filled)
+        var readBack = filled
+        shown.read(into: &readBack)
+        #expect(readBack == filled)
     }
 
     @Test("A sample or seller-less document is held back; the user's own goes out")

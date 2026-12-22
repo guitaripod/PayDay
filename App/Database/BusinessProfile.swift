@@ -1,8 +1,9 @@
 import Foundation
 import PayDayCore
 
-/// The user's own business: the seller party plus app-level defaults and
-/// branding that are not part of the EN 16931 model. Persisted as a single row.
+/// The user's own business: the seller party plus app-level defaults that are
+/// not part of the EN 16931 model. Persisted as a single row; its logo and
+/// signature are files (``BrandImages``).
 struct BusinessProfile: Codable, Sendable, Equatable {
     var seller: Party
     var defaultCurrencyCode: String
@@ -11,8 +12,6 @@ struct BusinessProfile: Codable, Sendable, Equatable {
     var defaultEInvoiceProfile: EInvoiceProfile
     var paymentMeans: PaymentMeans
     var defaultPaymentTerms: String
-    var logoFileName: String?
-    var accentHex: String?
 
     init(
         seller: Party = Party(id: "business", legalName: ""),
@@ -21,9 +20,7 @@ struct BusinessProfile: Codable, Sendable, Equatable {
         defaultPaymentTermDays: Int = 14,
         defaultEInvoiceProfile: EInvoiceProfile = .en16931,
         paymentMeans: PaymentMeans = PaymentMeans(),
-        defaultPaymentTerms: String = "",
-        logoFileName: String? = nil,
-        accentHex: String? = nil
+        defaultPaymentTerms: String = ""
     ) {
         self.seller = seller
         self.defaultCurrencyCode = defaultCurrencyCode
@@ -32,8 +29,6 @@ struct BusinessProfile: Codable, Sendable, Equatable {
         self.defaultEInvoiceProfile = defaultEInvoiceProfile
         self.paymentMeans = paymentMeans
         self.defaultPaymentTerms = defaultPaymentTerms
-        self.logoFileName = logoFileName
-        self.accentHex = accentHex
     }
 
     var currency: Currency { Currency(defaultCurrencyCode) }
@@ -80,7 +75,7 @@ struct BusinessProfile: Codable, Sendable, Equatable {
 
     /// Tolerant decoder: a future field addition must never make an existing
     /// stored profile undecodable (which would silently wipe the seller's
-    /// identity, IBAN, and branding). Every field falls back to its default.
+    /// identity and IBAN). Every field falls back to its default.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = BusinessProfile()
@@ -91,7 +86,5 @@ struct BusinessProfile: Codable, Sendable, Equatable {
         defaultEInvoiceProfile = try c.decodeIfPresent(EInvoiceProfile.self, forKey: .defaultEInvoiceProfile) ?? d.defaultEInvoiceProfile
         paymentMeans = try c.decodeIfPresent(PaymentMeans.self, forKey: .paymentMeans) ?? d.paymentMeans
         defaultPaymentTerms = try c.decodeIfPresent(String.self, forKey: .defaultPaymentTerms) ?? d.defaultPaymentTerms
-        logoFileName = try c.decodeIfPresent(String.self, forKey: .logoFileName)
-        accentHex = try c.decodeIfPresent(String.self, forKey: .accentHex)
     }
 }

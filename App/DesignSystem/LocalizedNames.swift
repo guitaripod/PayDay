@@ -13,6 +13,86 @@ enum Localized {
         case .invoice: return String(localized: "documentType.invoice", comment: "Document kind: a sales invoice")
         case .estimate: return String(localized: "documentType.estimate", comment: "Document kind: a quote / estimate")
         case .creditNote: return String(localized: "documentType.creditNote", comment: "Document kind: an EN 16931 credit note")
+        case .receipt: return String(localized: "documentType.receipt", defaultValue: "Receipt", comment: "Document kind: confirms a payment that was made")
+        }
+    }
+
+    /// The heading over a list of such documents.
+    static func plural(_ type: DocumentType) -> String {
+        switch type {
+        case .invoice, .creditNote: return String(localized: "Invoices")
+        case .estimate: return String(localized: "Estimates")
+        case .receipt: return String(localized: "Receipts", comment: "Heading over the receipts a business wrote for its clients")
+        }
+    }
+
+    /// The button that starts one.
+    static func newTitle(_ type: DocumentType) -> String {
+        switch type {
+        case .invoice, .creditNote: return String(localized: "New Invoice")
+        case .estimate: return String(localized: "New Estimate")
+        case .receipt: return String(localized: "New Receipt")
+        }
+    }
+
+    static func symbol(_ type: DocumentType) -> String {
+        switch type {
+        case .invoice, .creditNote: return "doc.text"
+        case .estimate: return "doc.plaintext"
+        case .receipt: return "checkmark.rectangle.portrait"
+        }
+    }
+
+    /// How the document heads the business that writes it.
+    static var sellerTitle: String {
+        String(localized: "page.seller", defaultValue: "From", comment: "Heading on an estimate, an invoice or a receipt above the business that writes it")
+    }
+
+    /// How the document heads the person it is for.
+    static func buyerTitle(_ type: DocumentType) -> String {
+        switch type {
+        case .invoice, .creditNote: return String(localized: "Bill to", comment: "Invoice section header for the buyer party")
+        case .estimate: return String(localized: "page.client", defaultValue: "Client", comment: "Heading on an estimate above the name of the client it is for")
+        case .receipt: return String(localized: "Received from", comment: "Heading on a receipt above the person who paid")
+        }
+    }
+
+    /// What the document's second date means.
+    static func dueTitle(_ type: DocumentType) -> String {
+        type == .estimate
+            ? String(localized: "Valid until", comment: "Caption on a quote: the last day the client can accept it")
+            : String(localized: "Due", comment: "Row label for the payment due date")
+    }
+
+    /// What the document's sum means.
+    static func totalTitle(_ type: DocumentType) -> String {
+        switch type {
+        case .invoice, .creditNote: return String(localized: "Total due", comment: "Invoice PDF total: amount due for payment, EN 16931 BT-115")
+        case .estimate: return String(localized: "Total", comment: "The sum of a quote")
+        case .receipt: return String(localized: "Amount received", comment: "The sum a receipt confirms")
+        }
+    }
+
+    static func name(_ method: PaymentMeans.Method) -> String {
+        switch method {
+        case .creditTransfer: return String(localized: "Bank transfer", comment: "How a receipt was paid")
+        case .card: return String(localized: "Card", comment: "How a receipt was paid: by credit or debit card")
+        case .directDebit: return String(localized: "Direct debit", comment: "How a receipt was paid")
+        case .cash: return String(localized: "Cash", comment: "How a receipt was paid")
+        case .pix: return "Pix"
+        case .other: return String(localized: "Not stated", comment: "Shown instead of how a receipt was paid while nothing is chosen")
+        }
+    }
+
+    /// Where a document stands, as its pill says it. In many languages the words follow the gender of the document, so a
+    /// quote that was sent has a word of its own; a receipt says how the money came.
+    static func state(of document: Invoice) -> String {
+        switch (document.type, document.status) {
+        case (.estimate, .sent): return String(localized: "documentStatus.sent.quote", defaultValue: "Sent", comment: "Quote status pill: delivered to the client")
+        case (.receipt, .paid) where document.paymentMeans.method == .other:
+            return String(localized: "documentStatus.paid.receipt", defaultValue: "Received", comment: "Receipt status pill: the money has arrived")
+        case (.receipt, .paid): return name(document.paymentMeans.method)
+        default: return name(document.status)
         }
     }
 
@@ -79,13 +159,19 @@ enum Localized {
     static func name(_ unit: UnitCode) -> String {
         switch unit {
         case .piece: return String(localized: "unit.piece", defaultValue: "piece", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 piece")
+        case .set: return String(localized: "unit.set", defaultValue: "set", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 set")
+        case .box: return String(localized: "unit.box", defaultValue: "box", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 box")
         case .hour: return String(localized: "unit.hour", defaultValue: "hour", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 hour")
         case .day: return String(localized: "unit.day", defaultValue: "day", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 day")
+        case .week: return String(localized: "unit.week", defaultValue: "week", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 week")
         case .month: return String(localized: "unit.month", defaultValue: "month", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 month")
         case .kilogram: return String(localized: "unit.kilogram", defaultValue: "kg", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 kg")
         case .litre: return String(localized: "unit.litre", defaultValue: "litre", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 litre")
         case .metre: return String(localized: "unit.metre", defaultValue: "metre", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 metre")
         case .squareMetre: return String(localized: "unit.squareMetre", defaultValue: "m²", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 m²")
+        case .cubicMetre: return "m³"
+        case .foot: return "ft"
+        case .squareFoot: return String(localized: "unit.squareFoot", defaultValue: "sq ft", comment: "Unit of measure after a quantity on an invoice line: square foot")
         case .kilometre: return String(localized: "unit.kilometre", defaultValue: "km", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 km")
         case .lumpSum: return String(localized: "unit.lumpSum", defaultValue: "lump sum", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 lump sum")
         case .word: return String(localized: "unit.word", defaultValue: "word", comment: "Unit of measure after a quantity on an invoice line, e.g. 3 word")
