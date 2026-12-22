@@ -9,17 +9,34 @@ enum OpenedFile: Sendable {
     /// Reads a file another app or the Files app handed over, which may still have to come down from iCloud. The wait
     /// happens on a plain queue, because a blocked thread of Swift's own pool can stall every other task.
     static func open(_ url: URL) async -> Result<OpenedFile, EInvoiceFile.Failure> {
+        await offTheMainThread { () throws(EInvoiceFile.Failure) in try open(contents(of: url), name: url.lastPathComponent) }
+    }
+
+    /// ``enclosed(_:name:)`` without keeping the screen waiting.
+    static func openEnclosed(_ data: Data, name: String) async -> Result<OpenedFile, EInvoiceFile.Failure> {
+        await offTheMainThread { () throws(EInvoiceFile.Failure) in try enclosed(data, name: name) }
+    }
+
+    /// Reads a file that came inside another one. A picture or an office document counts too: the system can show it.
+    static func enclosed(_ data: Data, name: String) throws(EInvoiceFile.Failure) -> OpenedFile {
+        let failure: EInvoiceFile.Failure
+        do { return try open(data, name: name) } catch { failure = error }
+        guard failure == .unreadable else { throw failure }
+        return .document(OpenedDocument(envelope: try FileEnvelope(data: data, name: name), content: .other, reason: nil))
+    }
+
+    private static func offTheMainThread(
+        _ read: @escaping @Sendable () throws(EInvoiceFile.Failure) -> OpenedFile
+    ) async -> Result<OpenedFile, EInvoiceFile.Failure> {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(returning: Result { () throws(EInvoiceFile.Failure) in
-                    try open(contents(of: url), name: url.lastPathComponent)
-                })
+                continuation.resume(returning: Result { () throws(EInvoiceFile.Failure) in try read() })
             }
         }
     }
 
-    /// A file that is no invoice still opens when a person can read it: a contract with its signature, a PDF, or the
-    /// answer of a tax office in XML. Only what holds nothing to show is refused.
+    /// A file that is no invoice still opens when a person can read it: a contract with its signature, a PDF, an e-mail,
+    /// or the answer of a tax office in XML. Only what holds nothing to show is refused.
     static func open(_ data: Data, name: String) throws(EInvoiceFile.Failure) -> OpenedFile {
         let envelope = try FileEnvelope(data: data, name: name)
         let failure: EInvoiceFile.Failure
@@ -30,7 +47,11 @@ enum OpenedFile: Sendable {
         case .notAnInvoice:
             guard let tree = try? XMLTree.read(envelope.content) else { throw failure }
             return .document(OpenedDocument(envelope: envelope, content: .xml(tree), reason: failure))
-        case .unreadable where envelope.isWrapped && !envelope.isPDF && !envelope.content.isEmpty:
+        case .unreadable where !envelope.isPDF && !envelope.content.isEmpty:
+            if let message = MailMessage.read(envelope.content) {
+                return .document(OpenedDocument(envelope: envelope, content: .message(message), reason: nil))
+            }
+            guard envelope.isWrapped else { throw failure }
             return .document(OpenedDocument(envelope: envelope, content: .other, reason: nil))
         default:
             throw failure
@@ -56,6 +77,7 @@ struct OpenedDocument: Sendable {
     enum Content: Sendable {
         case pdf
         case xml(XMLTree)
+        case message(MailMessage)
         /// A picture, a text, an office document: the system's own preview knows what to do with it.
         case other
     }

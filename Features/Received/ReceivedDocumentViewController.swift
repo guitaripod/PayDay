@@ -126,6 +126,12 @@ final class ReceivedDocumentViewController: UIViewController {
             navigationItem.searchController = outline.search
             navigationItem.hidesSearchBarWhenScrolling = false
             embed(outline)
+        case .message(let message):
+            let letter = MailMessageView(message) { [weak self] in
+                EInvoiceOpener.shared.openEnclosed($0.data, named: $0.name, over: self)
+            }
+            content.addSubview(letter)
+            letter.pinEdges(to: content)
         case .other:
             guard let file = PreviewFile(document.envelope.content, named: document.envelope.contentName, mimeType: "") else { return }
             preview = file

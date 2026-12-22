@@ -18,10 +18,10 @@ final class EInvoiceOpener: NSObject, UIDocumentPickerDelegate {
         presenter.present(picker, animated: true)
     }
 
-    /// XML, PDF and signed files. The system knows no type for those, so each ending counts as whatever type this phone
-    /// gives it: this app's own, or the one of another app that signs.
+    /// XML, PDF, e-mails and signed files. The system names no type for the last two that holds on every phone, so each
+    /// ending counts as whatever type this phone gives it: this app's own, or the one of another app.
     static var readableTypes: [UTType] {
-        ([.xml, .pdf] + FileEnvelope.signedEndings.compactMap { UTType(filenameExtension: $0) }).reduce(into: []) {
+        ([.xml, .pdf, .emailMessage] + (["eml"] + FileEnvelope.signedEndings).compactMap { UTType(filenameExtension: $0) }).reduce(into: []) {
             if !$0.contains($1) { $0.append($1) }
         }
     }
@@ -33,22 +33,29 @@ final class EInvoiceOpener: NSObject, UIDocumentPickerDelegate {
 
     /// Opens the file at `url` on top of whatever `presenter` shows, and keeps an invoice with the others.
     func open(_ url: URL, over presenter: UIViewController?) {
-        Task { [weak presenter] in
-            switch await OpenedFile.open(url) {
-            case .success(.invoice(let file)):
-                MidgarLog.info(
-                    "opened a received e-invoice: \(file.invoice.syntax.rawValue), \(file.invoice.format.name ?? "unnamed"), \(file.invoices.count) in the file, \(file.envelope.signatures.count) signatures",
-                    category: .einvoice)
-                await show(file, over: presenter)
-            case .success(.document(let document)):
-                MidgarLog.info(
-                    "opened a file that is no invoice: \(document.envelope.mimeType), \(document.envelope.signatures.count) signatures", category: .einvoice)
-                Haptics.success()
-                present(ReceivedDocumentViewController.screen(for: document), over: presenter)
-            case .failure(let failure):
-                MidgarLog.notice("a received file could not be read: \(failure)", category: .einvoice)
-                explain(failure, over: presenter)
-            }
+        Task { [weak presenter] in await show(await OpenedFile.open(url), over: presenter) }
+    }
+
+    /// Opens a file that came inside another one, such as the attachment of an e-mail.
+    func openEnclosed(_ data: Data, named name: String, over presenter: UIViewController?) {
+        Task { [weak presenter] in await show(await OpenedFile.openEnclosed(data, name: name), over: presenter) }
+    }
+
+    private func show(_ outcome: Result<OpenedFile, EInvoiceFile.Failure>, over presenter: UIViewController?) async {
+        switch outcome {
+        case .success(.invoice(let file)):
+            MidgarLog.info(
+                "opened a received e-invoice: \(file.invoice.syntax.rawValue), \(file.invoice.format.name ?? "unnamed"), \(file.invoices.count) in the file, \(file.envelope.signatures.count) signatures",
+                category: .einvoice)
+            await show(file, over: presenter)
+        case .success(.document(let document)):
+            MidgarLog.info(
+                "opened a file that is no invoice: \(document.envelope.mimeType), \(document.envelope.signatures.count) signatures", category: .einvoice)
+            Haptics.success()
+            present(ReceivedDocumentViewController.screen(for: document), over: presenter)
+        case .failure(let failure):
+            MidgarLog.notice("a received file could not be read: \(failure)", category: .einvoice)
+            explain(failure, over: presenter)
         }
     }
 

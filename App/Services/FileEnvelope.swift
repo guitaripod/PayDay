@@ -31,7 +31,14 @@ struct FileEnvelope: Sendable {
     /// Whether the file or a signature was changed after someone signed.
     var isAltered: Bool { signatures.contains { $0.state == .altered } }
 
-    var mimeType: String { isPDF ? "application/pdf" : startsLikeMarkup ? "application/xml" : "" }
+    var mimeType: String {
+        switch ending {
+        case "pdf": return "application/pdf"
+        case "xml": return "application/xml"
+        case "eml": return "message/rfc822"
+        default: return ""
+        }
+    }
 
     /// The name of what is inside: `fattura.xml.p7m` holds `fattura.xml`. Programs that sign drop the ending of the
     /// file now and then, and without one no other app would know how to open it.
@@ -41,11 +48,16 @@ struct FileEnvelope: Sendable {
         while let ending = Self.signedEndings.first(where: { inner.lowercased().hasSuffix(".\($0)") }) {
             inner = String(inner.dropLast(ending.count + 1))
         }
-        guard let ending = isPDF ? "pdf" : startsLikeMarkup ? "xml" : nil, !inner.lowercased().hasSuffix(".\(ending)") else { return inner }
+        guard let ending, !inner.lowercased().hasSuffix(".\(ending)") else { return inner }
         return "\(inner).\(ending)"
     }
 
     static let signedEndings = ["p7m", "m7m", "tsd", "p7s", "p7x"]
+
+    /// The ending other apps know the content by, where it is of a kind this app reads.
+    private var ending: String? {
+        isPDF ? "pdf" : startsLikeMarkup ? "xml" : MailMessage.isMessage(content) ? "eml" : nil
+    }
 
     private var startsLikeMarkup: Bool {
         content.prefix(1024).first { !Self.blanks.contains($0) } == UInt8(ascii: "<")

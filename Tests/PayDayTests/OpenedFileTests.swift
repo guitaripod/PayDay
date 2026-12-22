@@ -74,6 +74,44 @@ struct OpenedFileTests {
         #expect(try document(EInvoiceFileTests.lockedPDF(), "a.pdf")?.reason == .lockedPDF)
     }
 
+    @Test("An e-mail opens with its words and its files, and a file in it opens like any other")
+    func messages() throws {
+        let invoice = try SignedFiles.invoice().data
+        let mail = """
+            From: =?utf-8?Q?Societ=C3=A0_Alfa?= <alfa@example.com>
+            Subject: Fattura
+            Content-Type: multipart/mixed; boundary=b
+
+            --b
+            Content-Type: text/plain; charset=utf-8
+
+            Buongiorno
+            --b
+            Content-Type: application/pkcs7-mime; name=fattura.xml.p7m
+            Content-Transfer-Encoding: base64
+
+            \(invoice.base64EncodedString())
+            --b--
+            """
+        let opened = try #require(try document(Data(mail.utf8), "postacert.eml"))
+        guard case .message(let message) = opened.content else { return #expect(Bool(false), "it is a message") }
+        #expect(message.from == "Società Alfa <alfa@example.com>")
+        #expect(message.text == "Buongiorno")
+        #expect(opened.envelope.mimeType == "message/rfc822")
+        #expect(opened.envelope.contentName == "postacert.eml")
+        #expect(opened.reason == nil)
+        let attachment = try #require(message.attachments.first)
+        guard case .invoice(let file) = try OpenedFile.enclosed(attachment.data, name: attachment.name) else { return #expect(Bool(false), "it is an invoice") }
+        #expect(file.invoice.number == "118/2026")
+    }
+
+    @Test("A picture inside an e-mail is left to the system, a broken signature is not")
+    func enclosedFiles() throws {
+        guard case .document(let picture) = try OpenedFile.enclosed(Data([0x89, 0x50, 0x4E, 0x47]), name: "a.png") else { return #expect(Bool(false), "it is a picture") }
+        guard case .other = picture.content else { return #expect(Bool(false), "the system shows it") }
+        #expect(throws: EInvoiceFile.Failure.tooLarge) { try OpenedFile.enclosed(Data(count: FileEnvelope.largestFile + 1), name: "a.png") }
+    }
+
     @Test("What holds nothing to read is refused, and says why")
     func refusals() {
         #expect(throws: EInvoiceFile.Failure.unreadable) { try OpenedFile.open(Data("Buongiorno".utf8), name: "a.txt") }
@@ -89,11 +127,11 @@ struct OpenedFileTests {
         #expect(try FileEnvelope(data: SignedFiles.invoice().data, name: name).contentName == expected)
     }
 
-    @Test("The file picker offers signed files beside XML and PDF")
+    @Test("The file picker offers signed files and e-mails beside XML and PDF")
     @MainActor
     func readableTypes() {
         let types = EInvoiceOpener.readableTypes
-        for ending in ["xml", "pdf"] + FileEnvelope.signedEndings {
+        for ending in ["xml", "pdf", "eml"] + FileEnvelope.signedEndings {
             #expect(types.contains { UTType(filenameExtension: ending)?.conforms(to: $0) ?? false }, "\(ending)")
         }
         #expect(UTType(filenameExtension: "p7m")?.identifier == "com.guitaripod.payday.signed-file")

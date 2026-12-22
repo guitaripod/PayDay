@@ -36,6 +36,19 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
+			<string>E-mail message</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.email-message</string>
+				<string>com.apple.mail.email</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
 			<string>Signed file</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
@@ -169,6 +182,28 @@
 					<string>application/timestamped-data</string>
 					<string>application/pkcs7-signature</string>
 					<string>application/x-pkcs7-signature</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.email-message</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>E-mail message</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.apple.mail.email</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>eml</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>message/rfc822</string>
 				</array>
 			</dict>
 		</dict>
