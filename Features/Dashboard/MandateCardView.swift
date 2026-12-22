@@ -52,6 +52,7 @@ final class MandateCardView: UIView {
 
         titleLabel.numberOfLines = 0
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        titleLabel.setContentHuggingPriority(UILayoutPriority(1), for: .horizontal)
         pillContainer.axis = .horizontal
         pillContainer.alignment = .center
         pillContainer.setContentHuggingPriority(.required, for: .horizontal)
