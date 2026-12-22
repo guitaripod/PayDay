@@ -5,10 +5,14 @@ import Foundation
 /// Nothing here is computed: every amount is the one the sender wrote, so what the person reads is what their
 /// accounting will read. ``ReceivedInvoice/findings`` compares the amounts with each other.
 public struct ReceivedInvoice: Sendable, Equatable {
-    public enum Syntax: String, Sendable, Equatable { case cii = "CII", ubl = "UBL" }
+    public enum Syntax: String, Sendable, Equatable {
+        case cii = "CII", ubl = "UBL", fatturaPA = "FatturaPA", ksef = "KSeF", cfdi = "CFDI"
+    }
 
     public enum Kind: Sendable, Equatable {
-        case invoice, creditNote, correction, partial, prepayment, selfBilled
+        case invoice, creditNote, debitNote, correction, partial, prepayment, selfBilled
+        /// A document in the shape of an invoice that asks for nothing, such as a pay slip or a payment's receipt.
+        case receipt
 
         /// UNTDID 1001 codes as EN 16931 allows them for BT-3.
         init(typeCode: String?, isCreditNoteDocument: Bool = false) {
@@ -77,6 +81,8 @@ public struct ReceivedInvoice: Sendable, Equatable {
         public var level = 0
         /// Whether `total` belongs to the invoice's sum of lines.
         public var isCounted = true
+        /// Whether a correction repeats this line only to show what it was before.
+        public var isBeforeCorrection = false
 
         public init() {}
     }
@@ -97,6 +103,8 @@ public struct ReceivedInvoice: Sendable, Equatable {
     }
 
     public struct Tax: Sendable, Equatable {
+        /// The tax's own name, where it is not VAT.
+        public var name = ""
         public var category: VATCategory?
         public var rate: Decimal?
         public var base: Money?
@@ -115,7 +123,28 @@ public struct ReceivedInvoice: Sendable, Equatable {
         public var prepaid: Money?
         /// Amounts the sender passes on for someone else, which XRechnung's extension adds to what is due.
         public var thirdParty: Money?
+        /// Income tax the buyer keeps back and pays to the tax office for the sender.
+        public var withheld: Money?
+        /// VAT the buyer pays to the tax office itself instead of to the sender (Italy's split payment).
+        public var vatPaidByBuyer: Money?
+        /// Stamp duty on the invoice, which some senders count into the total and others only name.
+        public var stampDuty: Money?
+        /// A discount on the total with VAT together with its rounding, below zero when it lowers the total.
+        public var afterTax: Money?
         public var payable: Money?
+    }
+
+    /// One of several payments an invoice is split into, each with a day of its own.
+    public struct Installment: Sendable, Equatable {
+        public var dueDate: CalendarDate?
+        public var amount: Money
+    }
+
+    /// A code or number a country's tax rules put on the invoice, under the name those rules give it, which people
+    /// there know and no other language has a word for: `CIG`, `Folio fiscal`, `NIP`.
+    public struct OfficialCode: Sendable, Equatable {
+        public var name: String
+        public var value: String
     }
 
     public struct Payment: Sendable, Equatable {
@@ -201,6 +230,11 @@ public struct ReceivedInvoice: Sendable, Equatable {
     public var taxes: [Tax] = []
     public var totals = Totals()
     public var payments: [Payment] = []
+    /// Empty when everything is due at once.
+    public var installments: [Installment] = []
+    /// Whether the file itself says that it was paid.
+    public var statesPaid = false
+    public var officialCodes: [OfficialCode] = []
     public var terms = ""
     public var earlyPayments: [EarlyPayment] = []
     public var attachments: [Attachment] = []
@@ -212,15 +246,16 @@ public struct ReceivedInvoice: Sendable, Equatable {
         self.currency = currency
     }
 
-    /// Whether money comes back instead of going out: a credit note, or an invoice whose amount due is negative.
+    /// Whether money comes back instead of going out: a credit note, or an invoice whose amount due is negative. Italian
+    /// credit notes come with amounts above or below zero and mean the same.
     public var isRefund: Bool {
         guard let payable = totals.payable else { return kind == .creditNote }
-        return kind == .creditNote ? !payable.isNegative : payable.isNegative
+        return kind == .creditNote ? syntax == .fatturaPA || !payable.isNegative : payable.isNegative
     }
 
     /// Whether anything is left to pay by the person who received it.
     public var isPayable: Bool {
-        guard let payable = totals.payable else { return false }
+        guard let payable = totals.payable, kind != .receipt, !statesPaid else { return false }
         return !isRefund && !payable.isZero
     }
 

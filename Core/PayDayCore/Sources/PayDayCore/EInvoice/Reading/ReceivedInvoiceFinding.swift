@@ -26,8 +26,9 @@ public enum ReceivedInvoiceFinding: Sendable, Equatable, Hashable {
 
 extension ReceivedInvoice {
     /// What the invoice's own data contradicts. Empty for an invoice whose numbers agree, which is nearly every one.
+    /// The amounts of a receipt follow rules of their own, and nobody pays it, so they are not compared.
     public var findings: [ReceivedInvoiceFinding] {
-        arithmeticFindings + accountFindings + formatFindings
+        (kind == .receipt ? [] : arithmeticFindings) + accountFindings + formatFindings
     }
 
     /// Whether the file states enough amounts for ``findings`` to have compared them.
@@ -56,14 +57,23 @@ extension ReceivedInvoice {
                 findings.append(.vatDoesNotAddUp(rate: rate, stated: stated, expected: expected))
             }
         }
-        if let stated = totals.gross, let net = totals.net, let tax = totals.tax, differs(stated, sum([net, tax])) {
+        if let stated = totals.gross, let net = totals.net, let tax = totals.tax,
+           !stated.agrees(with: sum([net, tax]), countingAnyOf: [totals.stampDuty, totals.afterTax]) {
             findings.append(.totalDoesNotAddUp(stated: stated, expected: sum([net, tax])))
         }
         if let stated = totals.payable, !stated.isZero, let gross = totals.gross, format != .zugferd(.minimum) {
-            let expected = sum([gross, totals.rounding, totals.thirdParty]) - sum([totals.prepaid])
-            if differs(stated, expected) { findings.append(.amountDueDoesNotAddUp(stated: stated, expected: expected)) }
+            let expected = sum([gross, totals.rounding, totals.thirdParty])
+                - sum([totals.prepaid, totals.withheld, totals.vatPaidByBuyer])
+            if !stated.agrees(with: expected, countingAnyOf: [totals.stampDuty]), !asksOnlyForTheRest(stated, of: expected) {
+                findings.append(.amountDueDoesNotAddUp(stated: stated, expected: expected))
+            }
         }
         return findings
+    }
+
+    /// Italian files have no place for what was paid before. They ask for what is still open, and that is less.
+    private func asksOnlyForTheRest(_ stated: Money, of expected: Money) -> Bool {
+        syntax == .fatturaPA && abs(stated.minorUnits) < abs(expected.minorUnits)
     }
 
     private var accountFindings: [ReceivedInvoiceFinding] {
@@ -86,6 +96,18 @@ extension ReceivedInvoice {
     }
 
     private func differs(_ stated: Money, _ expected: Money, parts: Int = 1) -> Bool {
-        abs(stated.minorUnits - expected.minorUnits) > max(2, parts)
+        !stated.agrees(with: expected, within: max(2, parts))
+    }
+}
+
+extension Money {
+    /// Whether this is `expected`, give or take `tolerance` cents of rounding, once any of `extras` is counted in that
+    /// some senders count and others leave out.
+    func agrees(with expected: Money, countingAnyOf extras: [Money?] = [], within tolerance: Int = 2) -> Bool {
+        let extras = extras.compactMap { $0?.minorUnits }
+        return (0..<(1 << extras.count)).contains { choice in
+            let counted = extras.indices.filter { choice & (1 << $0) != 0 }.map { extras[$0] }.reduce(0, +)
+            return abs(minorUnits - expected.minorUnits - counted) <= tolerance
+        }
     }
 }

@@ -1,7 +1,8 @@
 import Foundation
 
-/// Reads the invoice out of an e-invoice file: XRechnung and Peppol files in either syntax, and the XML a ZUGFeRD or
-/// Factur-X PDF carries. The PDF itself is opened by the app; this takes the XML alone and builds on Linux.
+/// Reads the invoices out of an e-invoice file: XRechnung and Peppol files in either syntax, the XML a ZUGFeRD or
+/// Factur-X PDF carries, and the formats of Italy, Poland and Mexico. PDFs and signatures are opened before; this takes
+/// the XML alone and builds on Linux.
 public enum EInvoiceReader {
     public enum Failure: Error, Sendable, Equatable {
         /// The file is not XML, or breaks off somewhere.
@@ -12,20 +13,33 @@ public enum EInvoiceReader {
         case tooLarge
     }
 
+    /// The invoices in `xml`, of which there is always one. Only Italy's format sends several in one file.
     /// - Parameter isEmbedded: whether `xml` came out of a PDF, which names the ZUGFeRD profile where the file does not.
-    public static func read(_ xml: Data, isEmbedded: Bool = false) throws(Failure) -> ReceivedInvoice {
+    public static func readAll(_ xml: Data, isEmbedded: Bool = false) throws(Failure) -> [ReceivedInvoice] {
         let root = try XMLTreeParser.parse(xml)
-        let invoice: ReceivedInvoice?
+        let found: [ReceivedInvoice?]
         switch root.name {
         case "CrossIndustryInvoice", "CrossIndustryDocument":
-            invoice = CIIInvoiceReader(root: root, isEmbedded: isEmbedded).invoice()
+            found = [CIIInvoiceReader(root: root, isEmbedded: isEmbedded).invoice()]
         case "Invoice", "CreditNote":
-            invoice = UBLInvoiceReader(root: root).invoice()
+            found = [UBLInvoiceReader(root: root).invoice()]
+        case "FatturaElettronica", "FatturaElettronicaSemplificata":
+            found = FatturaPAReader(root: root).invoices()
+        case "Faktura":
+            found = [KSeFInvoiceReader(root: root).invoice()]
+        case "Comprobante":
+            found = [CFDIInvoiceReader(root: root).invoice()]
         default:
-            invoice = nil
+            found = []
         }
-        guard let invoice, !invoice.number.isEmpty || invoice.totals.payable != nil else { throw .notAnInvoice }
-        return invoice
+        let invoices = found.compactMap(\.self).filter { !$0.number.isEmpty || $0.totals.payable != nil }
+        guard !invoices.isEmpty else { throw .notAnInvoice }
+        return invoices
+    }
+
+    /// The first invoice in `xml`.
+    public static func read(_ xml: Data, isEmbedded: Bool = false) throws(Failure) -> ReceivedInvoice {
+        try readAll(xml, isEmbedded: isEmbedded)[0]
     }
 }
 
@@ -64,6 +78,11 @@ enum EInvoiceValue {
     static func currency(_ text: String?) -> Currency {
         guard let text, text.count == 3, text.allSatisfy({ $0.isASCII && $0.isLetter }) else { return .eur }
         return Currency(text)
+    }
+
+    /// The sum of `amounts`, or nil when there are none.
+    static func sum(_ amounts: [Decimal], in currency: Currency) -> Money? {
+        amounts.isEmpty ? nil : Money(rounding: amounts.reduce(0, +), in: currency)
     }
 
     static func attachment(_ text: String?) -> Data? {

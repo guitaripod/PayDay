@@ -17,6 +17,13 @@ public enum EInvoiceFormat: Sendable, Equatable, Hashable {
     case zugferd1(Profile)
     case peppol
     case en16931
+    /// Italy's format, with the code of who it is for: `FPR12` for businesses, `FPA12` for public offices, `FSM10` for
+    /// the simplified invoice.
+    case fatturaPA(String?)
+    /// The structured invoice of Poland's national exchange, with its version.
+    case ksef(version: String?)
+    /// Mexico's invoice.
+    case cfdi(version: String?)
     case unknown
 
     /// - Parameter isEmbedded: whether the data came out of a PDF. The plain EN 16931 identifier is what a ZUGFeRD PDF
@@ -46,6 +53,9 @@ public enum EInvoiceFormat: Sendable, Equatable, Hashable {
         case .zugferd1(let profile): return "ZUGFeRD 1.0 \(profile.rawValue)"
         case .peppol: return "Peppol BIS Billing 3.0"
         case .en16931: return "EN 16931"
+        case .fatturaPA(let code): return ["FatturaPA", code].compactMap(\.self).joined(separator: " ")
+        case .ksef(let version): return ["KSeF", version].compactMap(\.self).joined(separator: " ")
+        case .cfdi(let version): return ["CFDI", version].compactMap(\.self).joined(separator: " ")
         case .unknown: return nil
         }
     }
@@ -57,7 +67,7 @@ public enum EInvoiceFormat: Sendable, Equatable, Hashable {
         case .xrechnung, .peppol, .en16931: return true
         case .zugferd(let profile): return profile != .minimum && profile != .basicWL
         case .zugferd1: return false
-        case .unknown: return true
+        case .fatturaPA, .ksef, .cfdi, .unknown: return true
         }
     }
 
