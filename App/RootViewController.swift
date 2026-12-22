@@ -31,6 +31,12 @@ final class RootViewController: UITabBarController {
         ]
     }
 
+    /// Brings the invoices forward and starts a new one there.
+    func startInvoice() {
+        selectedIndex = Tab.invoices.rawValue
+        (invoicesSplit.primaryList as? InvoiceListViewController)?.create(.invoice)
+    }
+
     private func wrap(_ vc: UIViewController, title: String, symbol: String) -> UINavigationController {
         vc.title = title
         vc.tabBarItem = UITabBarItem(title: title, image: UIImage(systemName: symbol), selectedImage: nil)

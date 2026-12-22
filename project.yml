@@ -90,6 +90,18 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSPhotoLibraryUsageDescription: Pay Day lets you pick a logo for your invoices and import a photo of a receipt to draft line items.
         ITSAppUsesNonExemptEncryption: false
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: XML e-invoice
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.xml
+          - CFBundleTypeName: PDF e-invoice
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.adobe.pdf
         CFBundleURLTypes:
           - CFBundleURLName: com.guitaripod.payday
             CFBundleURLSchemes:

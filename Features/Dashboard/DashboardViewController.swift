@@ -11,19 +11,14 @@ final class DashboardViewController: UIViewController {
     private var cancellables = Set<AnyCancellable>()
 
     private let scrollView = UIScrollView()
-    private let columns = UIView()
-    private let summaryColumn = UIStackView()
-    private let recentColumn = UIStackView()
-    private var summaryWidth = NSLayoutConstraint()
-    private var columnGap = NSLayoutConstraint()
-    private var stackedConstraints: [NSLayoutConstraint] = []
-    private var sideBySideConstraints: [NSLayoutConstraint] = []
+    private lazy var columns = FoldAwareColumns(in: scrollView)
     private let outstandingLabel = UILabel()
     private let outstandingCaption = UILabel()
     private let statsRow = UIStackView()
     private let recentStack = UIStackView()
     private lazy var setupBanner = makeSetupBanner()
     private let mandateCard = MandateCardView()
+    private let receivedCard = ReceivedInvoicesCardView()
     private let barFoot = BarFoot()
     private var lastSnapshot: DashboardViewModel.Snapshot?
     private var lastCounts: Counts?
@@ -78,6 +73,26 @@ final class DashboardViewController: UIViewController {
             }
             .store(in: &cancellables)
         mandateCard.onAction = { [weak self] in self?.perform($0) }
+        receivedCard.onOpen = { [weak self] in
+            guard let self else { return }
+            EInvoiceOpener.shared.pick(from: self)
+        }
+        receivedCard.onShowAll = { [weak self] in
+            self?.navigationController?.pushViewController(ReceivedListViewController(), animated: true)
+        }
+        receivedCard.onExample = { [weak self] in EInvoiceOpener.shared.openExample(over: self) }
+        NotificationCenter.default.publisher(for: .receivedDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.loadReceived() }
+            .store(in: &cancellables)
+        loadReceived()
+    }
+
+    private func loadReceived() {
+        Task { [weak self] in
+            let received = (try? await ReceivedRepository.shared.all()) ?? []
+            self?.receivedCard.apply(received)
+        }
     }
 
     private func buildLayout() {
@@ -91,12 +106,8 @@ final class DashboardViewController: UIViewController {
             scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
         ])
 
-        summaryColumn.axis = .vertical
-        summaryColumn.spacing = DesignSystem.Spacing.l
-        recentColumn.axis = .vertical
-        recentColumn.spacing = DesignSystem.Spacing.l
-
-        installColumns()
+        let summaryColumn = columns.leading
+        let recentColumn = columns.trailing
 
         setupBanner.isHidden = true
         summaryColumn.addArrangedSubview(setupBanner)
@@ -105,6 +116,7 @@ final class DashboardViewController: UIViewController {
         statsRow.distribution = .fillEqually
         statsRow.spacing = DesignSystem.Spacing.m
         summaryColumn.addArrangedSubview(statsRow)
+        summaryColumn.addArrangedSubview(receivedCard)
         mandateCard.isHidden = true
         summaryColumn.addArrangedSubview(mandateCard)
 
@@ -121,85 +133,8 @@ final class DashboardViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        arrangeColumns()
+        columns.arrange(in: scrollView, of: view)
     }
-
-    /// Hosts the summary and the recent documents in one column that the layout
-    /// below can switch between stacked and side by side.
-    private func installColumns() {
-        for column in [summaryColumn, recentColumn] {
-            column.translatesAutoresizingMaskIntoConstraints = false
-            columns.addSubview(column)
-        }
-        scrollView.embedColumn(columns, maxWidth: ColumnWidth.dashboard, insets: UIEdgeInsets(
-            top: DesignSystem.Spacing.m, left: DesignSystem.Spacing.m,
-            bottom: DesignSystem.Spacing.l, right: DesignSystem.Spacing.m))
-        summaryWidth = summaryColumn.widthAnchor.constraint(equalToConstant: 0)
-        columnGap = recentColumn.leadingAnchor.constraint(equalTo: summaryColumn.trailingAnchor, constant: DesignSystem.Spacing.l)
-        NSLayoutConstraint.activate([
-            summaryColumn.topAnchor.constraint(equalTo: columns.topAnchor),
-            summaryColumn.leadingAnchor.constraint(equalTo: columns.leadingAnchor),
-        ])
-        stackedConstraints = [
-            summaryColumn.trailingAnchor.constraint(equalTo: columns.trailingAnchor),
-            recentColumn.topAnchor.constraint(equalTo: summaryColumn.bottomAnchor, constant: DesignSystem.Spacing.l),
-            recentColumn.leadingAnchor.constraint(equalTo: columns.leadingAnchor),
-            recentColumn.trailingAnchor.constraint(equalTo: columns.trailingAnchor),
-            recentColumn.bottomAnchor.constraint(equalTo: columns.bottomAnchor),
-        ]
-        sideBySideConstraints = [
-            summaryWidth,
-            columnGap,
-            recentColumn.topAnchor.constraint(equalTo: columns.topAnchor),
-            recentColumn.trailingAnchor.constraint(equalTo: columns.trailingAnchor),
-            columns.bottomAnchor.constraint(greaterThanOrEqualTo: summaryColumn.bottomAnchor),
-            columns.bottomAnchor.constraint(greaterThanOrEqualTo: recentColumn.bottomAnchor),
-        ]
-        NSLayoutConstraint.activate(stackedConstraints)
-    }
-
-    /// Puts the summary and the recent documents side by side when the window is
-    /// wide, with the gap between them on the fold when there is one, so nothing
-    /// sits on the crease in book pose; stacks them in a narrow window.
-    private func arrangeColumns() {
-        let width = scrollView.bounds.width
-        let isWide = width >= Self.sideBySideWidth
-        if isWide != sideBySideConstraints.first?.isActive {
-            if isWide {
-                NSLayoutConstraint.deactivate(stackedConstraints)
-                NSLayoutConstraint.activate(sideBySideConstraints)
-            } else {
-                NSLayoutConstraint.deactivate(sideBySideConstraints)
-                NSLayoutConstraint.activate(stackedConstraints)
-            }
-        }
-        guard isWide else { return }
-        let inset = DesignSystem.Spacing.m
-        let columnsWidth = min(ColumnWidth.dashboard, width - inset * 2)
-        let columnsOrigin = (width - columnsWidth) / 2
-        let minimumColumn: CGFloat = 240
-        let gap = foldGap()
-        let gapWidth = gap.map { $0.width < columnsWidth - minimumColumn * 2 ? $0.width : nil } ?? nil
-        if let gap, let gapWidth {
-            let foldStart = scrollView.convert(CGPoint(x: gap.minX, y: 0), from: view).x
-            columnGap.constant = gapWidth
-            summaryWidth.constant = min(max(minimumColumn, foldStart - columnsOrigin), columnsWidth - gapWidth - minimumColumn)
-        } else {
-            columnGap.constant = DesignSystem.Spacing.l
-            summaryWidth.constant = (columnsWidth - DesignSystem.Spacing.l) / 2
-        }
-    }
-
-    /// The fold's frame in this view's coordinates when the device has a
-    /// vertical one that crosses this view, whether or not it is active.
-    private func foldGap() -> CGRect? {
-        guard #available(iOS 27.1, *) else { return nil }
-        return view.reservedRegions(kind: .division, options: .includeInactive)
-            .map(\.frame)
-            .first { $0.width > 0 && $0.height > $0.width }
-    }
-
-    private static let sideBySideWidth: CGFloat = 760
 
     private func makeOutstandingCard() -> UIView {
         let card = DesignSystem.card()

@@ -23,10 +23,7 @@ extension SettingsViewController {
         credits.forget()
         Task { await credits.refresh() }
         guard let window = view.window else { return }
-        let onboarding = OnboardingViewController.makeFlow { finishedWindow in
-            AppSettings.hasOnboarded = true
-            finishedWindow?.rootViewController = RootViewController()
-        }
+        let onboarding = OnboardingViewController.makeFirstRun()
         UIView.transition(with: window, duration: 0.3, options: .transitionCrossDissolve) {
             window.rootViewController = onboarding
         }

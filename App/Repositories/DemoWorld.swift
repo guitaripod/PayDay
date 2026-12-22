@@ -20,7 +20,7 @@ enum DemoWorld {
         let world = World(today: today, locale: .current)
         do {
             try dbQueue.write { db in
-                for table in ["documents", "clients", "business", "sequences"] {
+                for table in ["documents", "clients", "business", "sequences", "received"] {
                     try db.execute(sql: "DELETE FROM \(table)")
                 }
                 try BusinessRecord(world.profile).insert(db)
@@ -34,6 +34,11 @@ enum DemoWorld {
                     type: .invoice, template: NumberSequence.defaultTemplate(for: .invoice), nextValue: world.nextInvoiceNumber)).insert(db)
                 try SequenceRecord(NumberSequence(
                     type: .estimate, template: NumberSequence.defaultTemplate(for: .estimate), nextValue: world.nextEstimateNumber)).insert(db)
+                for (index, file) in (launchValue("PAYDAY_DEMO_RECEIVED") == "none" ? [] : world.received).enumerated() {
+                    var record = ReceivedRecord(file, digest: file.digest, addedAt: Date(timeIntervalSince1970: 1_700_000_000 - Double(index)))
+                    if index == world.received.count - 1 { record.paidAt = Date(timeIntervalSince1970: 1_700_000_000) }
+                    try record.insert(db)
+                }
             }
             AppSettings.didSeedDemo = true
             AppSettings.defaultCurrencyCode = world.currency.code
@@ -71,6 +76,7 @@ private struct World {
     let profile: BusinessProfile
     let clients: [Party]
     let documents: [Invoice]
+    let received: [EInvoiceFile]
     let nextInvoiceNumber: Int
     let nextEstimateNumber: Int
 
@@ -87,6 +93,7 @@ private struct World {
         self.seller = seller
         self.clients = clients
         self.documents = drafter.documents(clients: clients)
+        self.received = Suppliers.files(for: seller, market: market, today: today)
         self.nextInvoiceNumber = Drafter.firstInvoiceNumber + drafter.invoiceCount
         self.nextEstimateNumber = Drafter.firstEstimateNumber + drafter.estimateCount
         self.profile = BusinessProfile(
@@ -209,6 +216,37 @@ private struct Market {
                registrationID: "09481527",
                iban: "GB29 NWBK 6016 1331 9268 19", bic: "NWBKGB2L", vatRate: 20),
     ]
+}
+
+/// The e-invoices the demo business was sent: a carpenter's, still to pay, and two that a program made.
+private enum Suppliers {
+    static func files(for buyer: Party, market: Market, today: CalendarDate) -> [EInvoiceFile] {
+        let carpenter = ExampleEInvoice.file(to: buyer, vatRate: 19, today: today)
+        let others = [
+            invoice("4417", from: "Lichtwerk Studioverleih GmbH", in: "20457", "Hamburg", "DE811204775", buyer, 18, 14, "Softbox, 2 Stk.", 340, today),
+            invoice("2210", from: "Papierhaus Brenner KG", in: "04109", "Leipzig", "DE293847561", buyer, 41, 14, "Visitenkarten, 500 Stk.", 129, today),
+        ]
+        return ([carpenter] + others).compactMap(\.self)
+    }
+
+    private static func invoice(
+        _ number: String, from name: String, in postalCode: String, _ city: String, _ vatID: String, _ buyer: Party,
+        _ daysAgo: Int, _ term: Int, _ item: String, _ euros: Decimal, _ today: CalendarDate
+    ) -> EInvoiceFile? {
+        let issued = today.adding(days: -daysAgo)
+        let host = name.lowercased().prefix { $0.isLetter }
+        let seller = Party(
+            id: "supplier-\(number)", legalName: name, contactName: "Buchhaltung", email: "rechnung@\(host).example", phone: "+49 40 5550140",
+            address: PostalAddress(line1: "Hafenstraße 12", city: city, postalCode: postalCode, countryCode: "DE"), vatID: vatID)
+        let invoice = Invoice(
+            id: number, type: .invoice, status: .sent, number: "\(issued.year)-\(number)", issueDate: issued,
+            dueDate: issued.adding(days: term), seller: seller, buyer: buyer,
+            lines: [LineItem(id: "1", name: item, quantity: 1, unit: .piece, unitPrice: euros, vatCategory: .standard, vatRatePercent: 19)],
+            paymentMeans: PaymentMeans(method: .creditTransfer, iban: "DE89 3704 0044 0532 0130 00", bic: "COBADEFFXXX", accountName: name),
+            buyerReference: "04011000-12345-34")
+        guard let xml = try? CIIInvoiceWriter(profile: .en16931).xml(for: invoice) else { return nil }
+        return try? EInvoiceFile(data: Data(xml.utf8), name: "\(number).xml")
+    }
 }
 
 private enum ClientBook {

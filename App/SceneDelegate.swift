@@ -45,8 +45,21 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         #endif
 
+        openHandedFile(in: connectionOptions.urlContexts)
         reportAdAttributionOnce()
         MidgarLog.info("scene connected", category: .app)
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        openHandedFile(in: URLContexts)
+    }
+
+    /// Opens the e-invoice Mail, Files or another app handed over, on top of whatever is on screen: on a first launch
+    /// that is the welcome screen, which waits below.
+    private func openHandedFile(in contexts: Set<UIOpenURLContext>) {
+        guard let url = contexts.map(\.url).first(where: \.isFileURL) else { return }
+        MidgarLog.info("another app handed over a file", category: .einvoice)
+        EInvoiceOpener.shared.open(url, over: window?.rootViewController)
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {
@@ -85,10 +98,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         if AppSettings.hasOnboarded {
             return RootViewController()
         }
-        return OnboardingViewController.makeFlow { window in
-            AppSettings.hasOnboarded = true
-            window?.rootViewController = RootViewController()
-        }
+        return OnboardingViewController.makeFirstRun()
     }
 
     /// The balance transitions are the only app-visible trace of the wallet, so each change is written to the file log.

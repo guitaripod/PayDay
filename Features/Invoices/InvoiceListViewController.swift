@@ -294,7 +294,8 @@ final class InvoiceListViewController: UIViewController {
         present(alert, animated: true)
     }
 
-    private func create(_ kind: DocumentType) {
+    /// Starts a new document of `kind`, once the person's business is set up.
+    func create(_ kind: DocumentType) {
         Haptics.tap()
         if kind != viewModel.kind {
             viewModel.kind = kind

@@ -40,7 +40,7 @@ final class DatabaseManager: @unchecked Sendable {
     /// (tables + migrations) is kept; only rows are removed.
     func eraseAllData() throws {
         try dbQueue.write { db in
-            for table in ["documents", "clients", "business", "sequences"] {
+            for table in ["documents", "clients", "business", "sequences", "received"] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
         }
@@ -79,6 +79,25 @@ final class DatabaseManager: @unchecked Sendable {
                 t.primaryKey("type", .text)
                 t.column("template", .text).notNull()
                 t.column("nextValue", .integer).notNull().defaults(to: 1)
+            }
+        }
+        migrator.registerMigration("v2") { db in
+            try db.create(table: "received") { t in
+                t.primaryKey("id", .text)
+                t.column("digest", .text).notNull().unique()
+                t.column("seller", .text).notNull()
+                t.column("sellerKey", .text).notNull().indexed()
+                t.column("number", .text).notNull()
+                t.column("iban", .text).notNull()
+                t.column("issueDate", .text)
+                t.column("dueDate", .text)
+                t.column("currency", .text).notNull()
+                t.column("payableMinor", .integer).notNull()
+                t.column("isRefund", .boolean).notNull()
+                t.column("fileName", .text).notNull()
+                t.column("addedAt", .datetime).notNull()
+                t.column("paidAt", .datetime)
+                t.column("file", .blob).notNull()
             }
         }
         try migrator.migrate(db)

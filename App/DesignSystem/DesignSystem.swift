@@ -28,7 +28,7 @@ enum DesignSystem {
             switch status {
             case "paid", "accepted": return paid
             case "overdue", "declined": return overdue
-            case "sent", "viewed", "partiallyPaid": return sent
+            case "sent", "viewed", "partiallyPaid", "awaiting": return sent
             default: return draft
             }
         }
@@ -42,6 +42,7 @@ enum DesignSystem {
             case "sent": return "paperplane.fill"
             case "viewed": return "eye.fill"
             case "partiallyPaid": return "circle.lefthalf.filled"
+            case "awaiting": return "clock.fill"
             case "void": return "nosign"
             default: return "pencil"
             }

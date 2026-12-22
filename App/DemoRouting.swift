@@ -6,17 +6,18 @@ import MidgarUI
 /// Deterministic screen routing for App Store screenshot capture and layout
 /// checks. `PAYDAY_DEMO=<screen>` picks the screen; `PAYDAY_DEMO_DOC` (a document
 /// number suffix) and `PAYDAY_DEMO_CLIENT` (a name fragment) pick the record;
-/// `PAYDAY_DEMO_APPEARANCE` (`light` or `dark`) picks the appearance.
+/// `PAYDAY_DEMO_APPEARANCE` (`light` or `dark`) picks the appearance, and
+/// `PAYDAY_DEMO_RECEIVED=none` leaves out the e-invoices from suppliers.
 @MainActor
 enum DemoRouting {
     static func root(for screen: String) -> UIViewController? {
         AppSettings.hasOnboarded = true
         switch screen {
-        case "dashboard": return tabs(.dashboard)
+        case "dashboard", "received", "receivedlist": return tabs(.dashboard)
         case "list", "editor", "preview", "reminder", "line": return tabs(.invoices)
         case "clients", "client": return tabs(.clients)
         case "settings", "business", "paywall", "setup": return tabs(.settings)
-        case "onboarding": return OnboardingViewController.makeFlow { _ in }
+        case "onboarding": return OnboardingViewController.makeFlow { _, _ in }
         default: return nil
         }
     }
@@ -39,6 +40,9 @@ enum DemoRouting {
             case "business": tabs.settingsSplit.showDetail([BusinessSettingsViewController()])
             case "paywall": present(PaywallViewController(), over: tabs)
             case "setup": present(BusinessSettingsViewController(mode: .essentials), over: tabs)
+            case "received": showReceived(in: tabs)
+            case "receivedlist":
+                (tabs.viewControllers?.first as? UINavigationController)?.pushViewController(ReceivedListViewController(), animated: false)
             default: break
             }
             measure(screen, in: tabs)
@@ -129,6 +133,25 @@ enum DemoRouting {
         guard let client = DemoWorld.client(named: DemoWorld.launchValue("PAYDAY_DEMO_CLIENT")),
               let list = tabs.clientsSplit.primaryList as? ClientListViewController else { return }
         list.edit(client)
+    }
+
+    /// Opens the kept invoice whose number ends in `PAYDAY_DEMO_DOC`, or the first one, scrolled to
+    /// `PAYDAY_DEMO_SCROLL` points when that is set. `PAYDAY_DEMO_FILE` names a file to open instead.
+    private static func showReceived(in tabs: RootViewController) {
+        if let path = DemoWorld.launchValue("PAYDAY_DEMO_FILE") {
+            return EInvoiceOpener.shared.open(URL(fileURLWithPath: path), over: tabs)
+        }
+        Task {
+            let all = (try? await ReceivedRepository.shared.all()) ?? []
+            let suffix = DemoWorld.launchValue("PAYDAY_DEMO_DOC")
+            guard let id = (suffix.flatMap { suffix in all.first { $0.number.hasSuffix(suffix) } } ?? all.first)?.id,
+                  let (file, kept) = try? await ReceivedRepository.shared.file(id: id) else { return }
+            let screen = ReceivedInvoiceViewController.screen(for: file, kept: kept)
+            tabs.present(screen, animated: false)
+            guard let offset = DemoWorld.launchValue("PAYDAY_DEMO_SCROLL").flatMap(Double.init) else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            firstScrollable(in: screen.view)?.setContentOffset(CGPoint(x: 0, y: offset), animated: false)
+        }
     }
 
     private static func present(_ screen: UIViewController, over tabs: UIViewController) {
