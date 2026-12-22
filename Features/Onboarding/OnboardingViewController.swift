@@ -81,10 +81,9 @@ final class OnboardingViewController: UIViewController {
     }
 
     private func build() {
-        let icon = UIImageView(image: UIImage(systemName: "banknote.fill"))
-        icon.tintColor = DesignSystem.Color.accent
+        let icon = UIImageView(image: UIImage(named: "welcome-icon"))
         icon.contentMode = .scaleAspectFit
-        icon.heightAnchor.constraint(equalToConstant: 64).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 84).isActive = true
 
         let title = DesignSystem.label(String(localized: "Pay Day", comment: "App name shown on the welcome screen"), font: DesignSystem.Typography.largeTitle())
         title.textAlignment = .center
