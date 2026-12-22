@@ -26190,7 +26190,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Forhåndsvisning"
+            "value" : "Vis PDF"
           }
         },
         "de" : {
@@ -26250,7 +26250,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Forhåndsvisning"
+            "value" : "Vis PDF"
           }
         },
         "nl" : {
@@ -26274,7 +26274,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Förhandsvisning"
+            "value" : "Visa PDF"
           }
         },
         "zh-Hans" : {
@@ -36466,7 +36466,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Débloquez les factures électroniques : PDF ZUGFeRD et fichiers XRechnung."
+            "value" : "Débloquez les factures électroniques : PDF Factur-X et fichiers XRechnung."
           }
         },
         "is" : {
@@ -40498,7 +40498,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Factures électroniques ZUGFeRD"
+            "value" : "Factures électroniques Factur-X"
           }
         },
         "is" : {
@@ -45649,7 +45649,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "✓ Conforme EN 16931 · facture électronique ZUGFeRD intégrée au PDF"
+            "value" : "✓ Conforme EN 16931 · XML Factur-X intégré au PDF"
           }
         },
         "is" : {
@@ -45862,7 +45862,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "✓ Conforme EN 16931. Avec Pro, le PDF devient une facture électronique ZUGFeRD que la comptabilité de votre client lit toute seule, et exporte en XRechnung."
+            "value" : "✓ Conforme EN 16931. Avec Pro, le PDF devient une facture Factur-X que la comptabilité de votre client lit toute seule, et la facture s'exporte aussi en XRechnung."
           }
         },
         "is" : {
