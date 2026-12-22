@@ -31,24 +31,55 @@ final class SignaturePadViewController: UIViewController, PKCanvasViewDelegate {
         canvas.drawingPolicy = .anyInput
         canvas.tool = PKInkingTool(.pen, color: .black, width: 4)
         canvas.overrideUserInterfaceStyle = .light
-        canvas.backgroundColor = .white
+        canvas.backgroundColor = .clear
+        canvas.isOpaque = false
         canvas.isScrollEnabled = false
-        canvas.layer.cornerRadius = DesignSystem.Radius.card
-        canvas.layer.cornerCurve = .continuous
-        canvas.clipsToBounds = true
         canvas.isAccessibilityElement = true
         canvas.accessibilityLabel = String(localized: "Sign here", comment: "Title of the sheet where the person draws a signature")
         canvas.accessibilityTraits = .allowsDirectInteraction
-        view.addSubview(canvas)
-        canvas.translatesAutoresizingMaskIntoConstraints = false
+        let paper = makePaper()
+        view.addSubview(paper)
+        paper.addSubview(canvas)
+        canvas.pinEdges(to: paper)
+        paper.translatesAutoresizingMaskIntoConstraints = false
         let guide = view.safeAreaLayoutGuide
+        let height = paper.heightAnchor.constraint(equalToConstant: 260)
+        height.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            canvas.topAnchor.constraint(equalTo: guide.topAnchor, constant: DesignSystem.Spacing.m),
-            canvas.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: DesignSystem.Spacing.m),
-            canvas.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -DesignSystem.Spacing.m),
-            canvas.heightAnchor.constraint(equalToConstant: 260),
+            paper.topAnchor.constraint(equalTo: guide.topAnchor, constant: DesignSystem.Spacing.m),
+            paper.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: DesignSystem.Spacing.m),
+            paper.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -DesignSystem.Spacing.m),
+            paper.bottomAnchor.constraint(lessThanOrEqualTo: guide.bottomAnchor, constant: -DesignSystem.Spacing.m),
+            height,
         ])
-        if let sheet = navigationController?.sheetPresentationController { sheet.detents = [.medium()] }
+        navigationController?.sheetPresentationController?.detents = [.solidHalf(DesignSystem.Color.background)]
+    }
+
+    /// White paper with a cross and a line to sign on. It lies under the canvas, so neither becomes part of the signature.
+    private func makePaper() -> UIView {
+        let paper = UIView()
+        paper.overrideUserInterfaceStyle = .light
+        paper.backgroundColor = .white
+        paper.layer.cornerRadius = DesignSystem.Radius.card
+        paper.layer.cornerCurve = .continuous
+        paper.clipsToBounds = true
+        let line = UIView()
+        line.backgroundColor = .opaqueSeparator
+        let cross = UIImageView(image: UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 13, weight: .medium)))
+        cross.tintColor = .tertiaryLabel
+        for mark in [line, cross] {
+            paper.addSubview(mark)
+            mark.translatesAutoresizingMaskIntoConstraints = false
+        }
+        NSLayoutConstraint.activate([
+            line.leadingAnchor.constraint(equalTo: paper.leadingAnchor, constant: DesignSystem.Spacing.l),
+            line.trailingAnchor.constraint(equalTo: paper.trailingAnchor, constant: -DesignSystem.Spacing.l),
+            line.heightAnchor.constraint(equalToConstant: 1),
+            NSLayoutConstraint(item: line, attribute: .centerY, relatedBy: .equal, toItem: paper, attribute: .centerY, multiplier: 1.44, constant: 0),
+            cross.leadingAnchor.constraint(equalTo: line.leadingAnchor),
+            cross.bottomAnchor.constraint(equalTo: line.topAnchor, constant: -DesignSystem.Spacing.s),
+        ])
+        return paper
     }
 
     func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {

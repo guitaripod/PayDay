@@ -83,16 +83,9 @@ final class SignatureDetailsViewController: UIViewController {
     static func screen(for signatures: [SignedFile.Signature]) -> UINavigationController {
         let navigation = UINavigationController(rootViewController: SignatureDetailsViewController(signatures))
         navigation.modalPresentationStyle = .pageSheet
-        navigation.sheetPresentationController?.detents = [solidHalf(), .large()]
+        navigation.sheetPresentationController?.detents = [.solidHalf(.systemBackground), .large()]
         navigation.sheetPresentationController?.prefersGrabberVisible = true
         return navigation
-    }
-
-    /// Half a screen on a ground of its own: through plain glass the white page below washes out white words.
-    private static func solidHalf() -> UISheetPresentationController.Detent {
-        let half = UISheetPresentationController.Detent.medium()
-        if #available(iOS 26.1, *) { half.backgroundEffect = UIColorEffect(color: .systemBackground) }
-        return half
     }
 
     override func viewDidLoad() {
