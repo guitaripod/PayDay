@@ -44,11 +44,11 @@ struct EInvoiceFileTests {
         #expect(throws: EInvoiceFile.Failure.unreadable) { try EInvoiceFile(data: Data(), name: "a.xml") }
         #expect(throws: EInvoiceFile.Failure.notAnInvoice) { try EInvoiceFile(data: Data("<note/>".utf8), name: "a.xml") }
         #expect(throws: EInvoiceFile.Failure.tooLarge) {
-            try EInvoiceFile(data: Data(count: EInvoiceFile.largestFile + 1), name: "a.xml")
+            try EInvoiceFile(data: Data(count: FileEnvelope.largestFile + 1), name: "a.xml")
         }
     }
 
-    private static func lockedPDF() -> Data {
+    static func lockedPDF() -> Data {
         let format = UIGraphicsPDFRendererFormat()
         format.documentInfo = [kCGPDFContextUserPassword as String: "secret", kCGPDFContextOwnerPassword as String: "secret"]
         return UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 200, height: 200), format: format).pdfData { $0.beginPage() }
@@ -57,17 +57,18 @@ struct EInvoiceFileTests {
     @Test("A file handed over by another app is read from where it is")
     func handedOver() async throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).xml")
-        let example = try #require(ExampleEInvoice.file())
+        let example = try #require(ExampleEInvoice.file(for: .germany))
         try example.data.write(to: url)
         defer { try? FileManager.default.removeItem(at: url) }
-        #expect(try await EInvoiceFile.open(url).get().invoice == example.invoice)
-        let missing = await EInvoiceFile.open(url.appendingPathExtension("gone"))
+        guard case .invoice(let file) = try await OpenedFile.open(url).get() else { return #expect(Bool(false), "the example is an invoice") }
+        #expect(file.invoice == example.invoice)
+        let missing = await OpenedFile.open(url.appendingPathExtension("gone"))
         #expect(throws: EInvoiceFile.Failure.inaccessible) { try missing.get() }
     }
 
     @Test("The example is a full XRechnung with a discount still open and nothing to complain about")
     func example() throws {
-        let file = try #require(ExampleEInvoice.file())
+        let file = try #require(ExampleEInvoice.file(for: .germany))
         #expect(file.invoice.format == .xrechnung(version: "3.0"))
         #expect(file.findings.isEmpty)
         let early = try #require(file.invoice.earlyPayments.first)
@@ -92,7 +93,7 @@ struct EInvoiceFileTests {
 struct ReceivedInvoicePDFTests {
     @Test("The readable PDF holds the seller, the sums, the account and the items")
     func contents() throws {
-        let file = try #require(ExampleEInvoice.file())
+        let file = try #require(ExampleEInvoice.file(for: .germany))
         let document = try #require(PDFDocument(data: ReceivedInvoicePDF.render(file.invoice)))
         let text = try #require(document.string).replacingOccurrences(of: "\u{00A0}", with: " ")
         #expect(document.pageCount == 1)
@@ -185,6 +186,35 @@ struct ReceivedRepositoryTests {
         try await repository.delete(id: soon.id)
         try await repository.delete(id: late.id)
         #expect(try await repository.all().isEmpty)
+    }
+
+    @Test("A file with several invoices keeps each of them, and the file outlives the invoice it came with")
+    func batch() async throws {
+        let repository = try repository()
+        let file = try EInvoiceFile(data: SignedFiles.batch(), name: "lotto.xml")
+        #expect(file.invoices.count == 3)
+        let first = try await repository.keep(file)
+        let second = try await repository.keep(file.at(1))
+        #expect(try await repository.all().map(\.number).sorted() == ["118/2026", "119/2026", "120/2026"])
+        #expect(try await repository.keep(file) == first)
+        #expect(try await repository.file(id: second.id)?.file.invoice.number == "119/2026")
+        try await repository.delete(id: first.id)
+        let reopened = try #require(try await repository.file(id: second.id)?.file)
+        #expect(reopened.invoice.number == "119/2026")
+        #expect(reopened.data == file.data)
+        try await repository.delete(id: second.id)
+        let last = try #require(try await repository.all().first)
+        #expect(try await repository.file(id: last.id)?.file.invoice.number == "120/2026")
+        try await repository.delete(id: last.id)
+        #expect(try await repository.all().isEmpty)
+    }
+
+    @Test("An invoice that says it was paid is settled from the start")
+    func paidAlready() async throws {
+        let repository = try repository()
+        let kept = try await repository.keep(#require(ExampleEInvoice.file(for: .mexico)))
+        #expect(kept.isPaid)
+        #expect(try await repository.all().map(\.isOpen) == [false])
     }
 
     @Test("A received invoice reads like a row: who, which one, how much, and whether it is late")

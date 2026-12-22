@@ -38,34 +38,61 @@ final class ReceivedCard: UIView {
 }
 
 /// A label and its value on one line, or one above the other when the text is set large.
-final class ReceivedValueRow: UIStackView {
+///
+/// Laid out by hand: a stack view hands two labels that may wrap half of the width each, and a date breaks in two
+/// beside an empty half.
+final class ReceivedValueRow: UIView {
+    private let nameLabel: UILabel
+    private let valueLabel: UILabel
+    private lazy var besideConstraints = [
+        nameLabel.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.6),
+        nameLabel.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor),
+        valueLabel.firstBaselineAnchor.constraint(equalTo: nameLabel.firstBaselineAnchor),
+        valueLabel.leadingAnchor.constraint(equalTo: nameLabel.trailingAnchor, constant: DesignSystem.Spacing.m),
+    ]
+    private lazy var belowConstraints = [
+        nameLabel.trailingAnchor.constraint(equalTo: trailingAnchor),
+        valueLabel.topAnchor.constraint(equalTo: nameLabel.bottomAnchor),
+        valueLabel.leadingAnchor.constraint(equalTo: leadingAnchor),
+    ]
+
     init(_ name: String, _ value: String, isStrong: Bool = false, color: UIColor = DesignSystem.Color.label) {
-        super.init(frame: .zero)
         let weight: UIFont.Weight = isStrong ? .bold : .regular
-        let nameLabel = DesignSystem.label(
-            name, font: DesignSystem.Typography.scaledSystem(15, isStrong ? .bold : .regular, relativeTo: .subheadline),
+        nameLabel = DesignSystem.label(
+            name, font: DesignSystem.Typography.scaledSystem(15, weight, relativeTo: .subheadline),
             color: isStrong ? DesignSystem.Color.label : DesignSystem.Color.secondary)
-        let valueLabel = DesignSystem.label(value, font: DesignSystem.Typography.mono(15, weight: weight), color: color)
+        valueLabel = DesignSystem.label(value, font: DesignSystem.Typography.mono(15, weight: weight), color: color)
+        super.init(frame: .zero)
         nameLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        nameLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-        addArrangedSubview(nameLabel)
-        addArrangedSubview(valueLabel)
-        spacing = DesignSystem.Spacing.m
+        nameLabel.setContentCompressionResistancePriority(UILayoutPriority(751), for: .horizontal)
+        for label in [nameLabel, valueLabel] {
+            label.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(label)
+        }
+        let short = bottomAnchor.constraint(equalTo: topAnchor)
+        short.priority = .fittingSizeLevel
+        NSLayoutConstraint.activate([
+            nameLabel.topAnchor.constraint(equalTo: topAnchor),
+            nameLabel.leadingAnchor.constraint(equalTo: leadingAnchor),
+            valueLabel.trailingAnchor.constraint(equalTo: trailingAnchor),
+            valueLabel.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor),
+            short,
+        ])
         isAccessibilityElement = true
         accessibilityLabel = name
         accessibilityValue = value
-        arrange(valueLabel)
-        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (row: ReceivedValueRow, _) in row.arrange(valueLabel) }
+        arrange()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (row: ReceivedValueRow, _) in row.arrange() }
     }
 
     @available(*, unavailable)
-    required init(coder: NSCoder) { fatalError() }
+    required init?(coder: NSCoder) { fatalError() }
 
-    private func arrange(_ value: UILabel) {
+    private func arrange() {
         let isLarge = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        axis = isLarge ? .vertical : .horizontal
-        alignment = isLarge ? .leading : .firstBaseline
-        value.textAlignment = isLarge ? .natural : .right
+        NSLayoutConstraint.deactivate(isLarge ? besideConstraints : belowConstraints)
+        NSLayoutConstraint.activate(isLarge ? belowConstraints : besideConstraints)
+        valueLabel.textAlignment = isLarge ? .natural : .right
     }
 }
 

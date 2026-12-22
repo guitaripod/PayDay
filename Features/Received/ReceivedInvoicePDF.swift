@@ -114,7 +114,7 @@ enum ReceivedInvoicePDF {
             (String(localized: "Project", comment: "Project number or name on a received invoice"), references.project),
             (String(localized: "Delivery note", comment: "Delivery note number on a received invoice"), references.deliveryNote),
             (String(localized: "Earlier invoice", comment: "Number of the invoice a credit note or correction refers to"), references.precedingInvoices.joined(separator: ", ")),
-        ]
+        ] + invoice.officialCodes.map { ($0.name, $0.value) }
         return pairs(facts.filter { !$0.1.isEmpty })
     }
 
@@ -128,7 +128,8 @@ enum ReceivedInvoicePDF {
         guard !invoice.lines.isEmpty else { return "" }
         let rows = invoice.lines.map { line -> String in
             let adjustments = line.adjustments.map { "\(ReceivedText.adjustment($0)) \(ReceivedText.signed($0))" }
-            let details = ([line.name.isEmpty ? "" : line.details, line.period.map(ReceivedText.period) ?? ""] + adjustments + [line.note])
+            let correction = line.isBeforeCorrection ? ReceivedText.beforeCorrection : ""
+            let details = ([correction, line.name.isEmpty ? "" : line.details, line.period.map(ReceivedText.period) ?? ""] + adjustments + [line.note])
                 .filter { !$0.isEmpty }.map(escaped).joined(separator: "<br>")
             let name = line.name.isEmpty ? line.details : line.name
             return """
@@ -146,26 +147,13 @@ enum ReceivedInvoicePDF {
     }
 
     private static func totals(_ invoice: ReceivedInvoice) -> String {
-        let totals = invoice.totals
-        var rows: [(String, String)] = invoice.adjustments.map { (ReceivedText.adjustment($0), ReceivedText.signed($0)) }
-        if let net = totals.net { rows.append((String(localized: "Net", comment: "Sum of a received invoice before VAT"), Format.money(net))) }
-        for tax in invoice.taxes {
-            guard let amount = tax.amount else { continue }
-            let name = ReceivedText.vat(rate: tax.rate, category: tax.category) ?? String(localized: "VAT", comment: "Value added tax")
-            rows.append((tax.exemptionReason.isEmpty ? name : "\(name): \(tax.exemptionReason)", Format.money(amount)))
-        }
-        if let prepaid = totals.prepaid, !prepaid.isZero, let gross = totals.gross {
-            rows.append((String(localized: "Total with VAT", comment: "Sum of a received invoice including VAT, before subtracting what was paid"), Format.money(gross)))
-            rows.append((String(localized: "Already paid", comment: "Amount of a received invoice that was paid before"), Format.money(-prepaid)))
-        }
-        if let rounding = totals.rounding, !rounding.isZero {
-            rows.append((String(localized: "Rounding", comment: "Rounding difference on a received invoice"), Format.money(rounding)))
-        }
-        let body = rows.map { "<tr><td>\(escaped($0.0))</td><td class=\"r\">\(escaped($0.1))</td></tr>" }.joined()
-        let due = (totals.payable ?? totals.gross).map {
-            "<tr class=\"due\"><td>\(escaped(String(localized: "Total", comment: "Title over the sums of a received invoice")))</td><td class=\"r\">\(escaped(Format.money($0)))</td></tr>"
+        let totals = ReceivedTotals(invoice)
+        let body = totals.rows.map { "<tr><td>\(escaped($0.name))</td><td class=\"r\">\(escaped(Format.money($0.amount)))</td></tr>" }.joined()
+        let due = totals.result.map {
+            "<tr class=\"due\"><td>\(escaped($0.name))</td><td class=\"r\">\(escaped(Format.money($0.amount)))</td></tr>"
         } ?? ""
-        return "<table style=\"width: 60%; margin-left: 40%; margin-top: 12pt\">\(body)\(due)</table>"
+        let reasons = ReceivedText.exemptions(invoice).map { "<p class=\"s\" style=\"margin-left: 40%\">\(escaped($0))</p>" }.joined()
+        return "<table style=\"width: 60%; margin-left: 40%; margin-top: 12pt\">\(body)\(due)</table>\(reasons)"
     }
 
     private static func payment(_ invoice: ReceivedInvoice) -> String {

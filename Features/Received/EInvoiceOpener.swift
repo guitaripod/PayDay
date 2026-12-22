@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import PayDayCore
 import MidgarCore
 
-/// Every way a received e-invoice comes in: picked in the app, handed over by Mail or Files, or the example.
+/// Every way a file comes in: picked in the app, handed over by Mail or Files, or the example.
 @MainActor
 final class EInvoiceOpener: NSObject, UIDocumentPickerDelegate {
     static let shared = EInvoiceOpener()
@@ -13,9 +13,17 @@ final class EInvoiceOpener: NSObject, UIDocumentPickerDelegate {
     func pick(from presenter: UIViewController?) {
         guard let presenter else { return }
         self.presenter = presenter
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.xml, .pdf])
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: Self.readableTypes)
         picker.delegate = self
         presenter.present(picker, animated: true)
+    }
+
+    /// XML, PDF and signed files. The system knows no type for those, so each ending counts as whatever type this phone
+    /// gives it: this app's own, or the one of another app that signs.
+    static var readableTypes: [UTType] {
+        ([.xml, .pdf] + FileEnvelope.signedEndings.compactMap { UTType(filenameExtension: $0) }).reduce(into: []) {
+            if !$0.contains($1) { $0.append($1) }
+        }
     }
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
@@ -23,16 +31,22 @@ final class EInvoiceOpener: NSObject, UIDocumentPickerDelegate {
         open(url, over: presenter)
     }
 
-    /// Opens the file at `url` on top of whatever `presenter` shows, and keeps it with the others.
+    /// Opens the file at `url` on top of whatever `presenter` shows, and keeps an invoice with the others.
     func open(_ url: URL, over presenter: UIViewController?) {
         Task { [weak presenter] in
-            let result = await EInvoiceFile.open(url)
-            switch result {
-            case .success(let file):
-                MidgarLog.info("opened a received e-invoice: \(file.invoice.syntax.rawValue), \(file.invoice.format.name ?? "unnamed")", category: .einvoice)
+            switch await OpenedFile.open(url) {
+            case .success(.invoice(let file)):
+                MidgarLog.info(
+                    "opened a received e-invoice: \(file.invoice.syntax.rawValue), \(file.invoice.format.name ?? "unnamed"), \(file.invoices.count) in the file, \(file.envelope.signatures.count) signatures",
+                    category: .einvoice)
                 await show(file, over: presenter)
+            case .success(.document(let document)):
+                MidgarLog.info(
+                    "opened a file that is no invoice: \(document.envelope.mimeType), \(document.envelope.signatures.count) signatures", category: .einvoice)
+                Haptics.success()
+                present(ReceivedDocumentViewController.screen(for: document), over: presenter)
             case .failure(let failure):
-                MidgarLog.notice("a received file is no e-invoice: \(failure)", category: .einvoice)
+                MidgarLog.notice("a received file could not be read: \(failure)", category: .einvoice)
                 explain(failure, over: presenter)
             }
         }
@@ -50,7 +64,7 @@ final class EInvoiceOpener: NSObject, UIDocumentPickerDelegate {
 
     /// Shows an e-invoice made up on the phone, for someone who has none at hand.
     func openExample(over presenter: UIViewController?) {
-        guard let file = ExampleEInvoice.file() else { return }
+        guard let file = ExampleEInvoice.file(for: .current) else { return }
         present(ReceivedInvoiceViewController.screen(for: file, kept: nil), over: presenter)
     }
 
@@ -81,21 +95,18 @@ final class EInvoiceOpener: NSObject, UIDocumentPickerDelegate {
 
     static func explanation(of failure: EInvoiceFile.Failure) -> (title: String, message: String) {
         switch failure {
-        case .plainPDF:
-            return (String(localized: "This PDF is not an e-invoice", comment: "Alert title"),
-                    String(localized: "It only shows an invoice. An e-invoice carries its data too: an XML file, or a PDF with the XML inside (ZUGFeRD or Factur-X).", comment: "Alert message after opening a PDF without invoice data"))
-        case .lockedPDF:
-            return (String(localized: "This PDF is locked", comment: "Alert title"),
-                    String(localized: "Open it with its password, save a copy without one and open that.", comment: "Alert message after opening a PDF that needs a password"))
-        case .notAnInvoice:
-            return (String(localized: "This file is not an e-invoice", comment: "Alert title"),
-                    String(localized: "Pay Day reads XRechnung, ZUGFeRD, Factur-X and Peppol invoices.", comment: "Alert message after opening an XML file that holds something else; the names stay as they are"))
-        case .unreadable:
+        case .signatureOnly:
+            return (String(localized: "This is only a signature", comment: "Alert title"),
+                    String(localized: "The file it belongs to travels separately. Open that one instead.", comment: "Alert message after opening a digital signature that has no document inside"))
+        case .encrypted:
+            return (String(localized: "This file is encrypted", comment: "Alert title"),
+                    String(localized: "Only the person it was encrypted for can open it. Ask the sender for a file that is signed, not encrypted.", comment: "Alert message after opening an encrypted file"))
+        case .unreadable, .plainPDF, .lockedPDF, .notAnInvoice:
             return (String(localized: "This file can't be read", comment: "Alert title"),
                     String(localized: "It is damaged or incomplete. Ask the sender to send it again.", comment: "Alert message after opening a broken file"))
         case .tooLarge:
             return (String(localized: "This file is too large", comment: "Alert title"),
-                    String(localized: "Pay Day opens e-invoices of up to 25 MB.", comment: "Alert message after opening a very large file"))
+                    String(localized: "Pay Day opens files of up to \(Int64(FileEnvelope.largestFile).formatted(.byteCount(style: .file))).", comment: "Alert message after opening a very large file; the argument is a size such as 60 MB"))
         case .inaccessible:
             return (String(localized: "This file can't be opened", comment: "Alert title"),
                     String(localized: "Save it to the Files app first, then open it from there.", comment: "Alert message when another app's file could not be read"))

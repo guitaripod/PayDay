@@ -4,6 +4,8 @@ import PayDayCore
 /// Everything a received e-invoice says to a person, in the interface language: the screen and the readable PDF take
 /// their words from here, so both say the same.
 enum ReceivedText {
+    static var openTitle: String { String(localized: "Open File", comment: "Button that picks a file to read: an e-invoice, a signed file, any XML or PDF") }
+
     static var exampleTitle: String { String(localized: "See an Example", comment: "Button that shows a made-up received e-invoice") }
 
     static var markPaid: String {
@@ -14,10 +16,20 @@ enum ReceivedText {
         String(localized: "Not Paid Yet", comment: "Button that takes back marking a received invoice as paid")
     }
 
+    static var shareUnsigned: String {
+        String(localized: "Share Without Signature", comment: "Shares what is inside a digitally signed file, so any app can open it")
+    }
+
+    static var shareOriginal: String {
+        String(localized: "Share Original File", comment: "Shares a received e-invoice exactly as it arrived")
+    }
+
     static func kind(_ kind: ReceivedInvoice.Kind) -> String {
         switch kind {
         case .invoice: return Localized.name(DocumentType.invoice)
         case .creditNote: return Localized.name(DocumentType.creditNote)
+        case .debitNote: return String(localized: "received.kind.debitNote", defaultValue: "Debit Note", comment: "Kind of a received document: it asks for more money for an earlier invoice (Italian nota di debito)")
+        case .receipt: return String(localized: "received.kind.receipt", defaultValue: "Receipt", comment: "Kind of a received document that asks for no money: the receipt of a payment or a pay slip")
         case .correction: return String(localized: "received.kind.correction", defaultValue: "Corrected invoice", comment: "Kind of a received document: an invoice that corrects an earlier one")
         case .partial: return String(localized: "received.kind.partial", defaultValue: "Partial invoice", comment: "Kind of a received document: an invoice for part of the work (Abschlagsrechnung)")
         case .prepayment: return String(localized: "received.kind.prepayment", defaultValue: "Prepayment invoice", comment: "Kind of a received document: an invoice to pay in advance")
@@ -28,7 +40,8 @@ enum ReceivedText {
     /// The caption over the big amount: what the person has to do about it.
     static func amountCaption(_ invoice: ReceivedInvoice, isPaid: Bool) -> String {
         if invoice.isRefund { return String(localized: "You get back", comment: "Caption over the amount of a credit note a person received") }
-        if isPaid { return String(localized: "Paid", comment: "Caption over the amount of a received invoice that was marked as paid") }
+        if invoice.kind == .receipt { return String(localized: "Total", comment: "Title over the sums of a received invoice") }
+        if isPaid || invoice.statesPaid { return String(localized: "Paid", comment: "Caption over the amount of a received invoice that was marked as paid") }
         if invoice.directDebit != nil { return String(localized: "Collected by direct debit", comment: "Caption over the amount of a received invoice the seller debits from the person's account") }
         return invoice.isPayable
             ? String(localized: "Amount due", comment: "Caption over the amount a person has to pay for a received invoice")
@@ -71,6 +84,8 @@ enum ReceivedText {
             return String(localized: "The bank account is new. This sender's last invoice asked for payment to \(IBAN.grouped(previous)). Call them before you pay.", comment: "Warning on a received invoice; the argument is a bank account number")
         case .numberSeenBefore:
             return String(localized: "You already have an invoice with this number from this sender, with other contents.", comment: "Warning on a received invoice")
+        case .changedAfterSigning:
+            return String(localized: "This file was changed after it was signed. Ask the sender to send it again before you pay.", comment: "Warning on a received invoice whose digital signature no longer matches the file")
         case .notAnEInvoiceInGermany:
             return String(localized: "This file is missing data German tax offices ask for in an e-invoice. Ask the sender for a full one.", comment: "Warning on a received ZUGFeRD file of an old or reduced kind")
         }
@@ -92,12 +107,32 @@ enum ReceivedText {
         return rate.map { String(localized: "\(percent($0)) VAT", comment: "VAT rate of a line on a received invoice, e.g. 19 % VAT") }
     }
 
+    /// A tax in the sums: value added tax by its rate or the reason there is none, any other by its own name.
+    static func tax(_ tax: ReceivedInvoice.Tax) -> String {
+        guard tax.name.isEmpty else { return tax.rate.map { "\(tax.name) (\(percent($0)))" } ?? tax.name }
+        return vat(rate: tax.rate, category: tax.category) ?? String(localized: "VAT", comment: "Value added tax")
+    }
+
     static func adjustment(_ adjustment: ReceivedInvoice.Adjustment) -> String {
         let name = !adjustment.reason.isEmpty ? adjustment.reason
             : adjustment.isCharge
                 ? String(localized: "Charge", comment: "An extra charge on a received invoice that gives no reason")
                 : String(localized: "Discount", comment: "A discount on a received invoice that gives no reason")
         return adjustment.percent.map { "\(name) (\(percent($0)))" } ?? name
+    }
+
+    /// How the sender wants the money, in the sender's own words or its tax office's, each way once.
+    static func paymentMethods(_ invoice: ReceivedInvoice) -> String {
+        invoice.payments.map(\.description).reduce(into: [String]()) { if !$1.isEmpty, !$0.contains($1) { $0.append($1) } }.joined(separator: ", ")
+    }
+
+    /// Why some of the invoice has no VAT, each reason once.
+    static func exemptions(_ invoice: ReceivedInvoice) -> [String] {
+        Set(invoice.taxes.map(\.exemptionReason)).filter { !$0.isEmpty }.sorted()
+    }
+
+    static var beforeCorrection: String {
+        String(localized: "Before the correction", comment: "Over a line of a corrected invoice that only shows what the line was before")
     }
 
     static func signed(_ adjustment: ReceivedInvoice.Adjustment) -> String {
@@ -125,11 +160,11 @@ enum ReceivedText {
         price.formatted(.currency(code: currency.code).precision(.fractionLength(currency.minorUnitDigits...6)))
     }
 
-    /// UN/ECE unit codes as a person reads them. Units with a symbol of their own need no words, and a code nothing
-    /// here knows is shown as the sender wrote it.
+    /// UN/ECE unit codes as a person reads them. Units with a symbol of their own need no words, "a unit of service"
+    /// says nothing a person would miss, and a code nothing here knows is shown as the sender wrote it.
     static func unit(_ code: String) -> String {
         switch code.uppercased() {
-        case "": return ""
+        case "", "E48", "ACT", "ZZ": return ""
         case "C62", "H87", "EA", "NAR", "PCE", "XPP": return Localized.name(UnitCode.piece)
         case "HUR": return Localized.name(UnitCode.hour)
         case "DAY": return Localized.name(UnitCode.day)

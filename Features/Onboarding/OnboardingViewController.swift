@@ -8,8 +8,8 @@ import MidgarCore
 /// cold start.
 final class OnboardingViewController: UIViewController {
     /// Where the welcome leaves off: in the app, or in the app with the file picker open for someone who came to read
-    /// an e-invoice they were sent.
-    enum Next { case home, openEInvoice }
+    /// a file they were sent.
+    enum Next { case home, openFile }
 
     var onFinish: ((Next) -> Void)?
     private var lineDraftingRow: UIView?
@@ -32,7 +32,7 @@ final class OnboardingViewController: UIViewController {
             AppSettings.hasOnboarded = true
             let root = RootViewController()
             window?.rootViewController = root
-            if next == .openEInvoice { EInvoiceOpener.shared.pick(from: root) }
+            if next == .openFile { EInvoiceOpener.shared.pick(from: root) }
         }
     }
 
@@ -68,9 +68,9 @@ final class OnboardingViewController: UIViewController {
         onFinish?(.home)
     }
 
-    private func finishToOpenEInvoice() {
-        MidgarLog.info("onboarding finished to open an e-invoice", category: .ui)
-        onFinish?(.openEInvoice)
+    private func finishToOpenFile() {
+        MidgarLog.info("onboarding finished to open a file", category: .ui)
+        onFinish?(.openFile)
     }
 
     private func build() {
@@ -82,34 +82,34 @@ final class OnboardingViewController: UIViewController {
         let title = DesignSystem.label(String(localized: "Pay Day", comment: "App name shown on the welcome screen"), font: DesignSystem.Typography.largeTitle())
         title.textAlignment = .center
         let subtitle = DesignSystem.label(
-            String(localized: "Read the e-invoices you get and write your own, with ZUGFeRD and XRechnung when you need them.",
-                   comment: "Welcome screen subtitle"),
+            String(localized: "Open the e-invoices you get, check them and write your own.", comment: "Welcome screen subtitle"),
             font: DesignSystem.Typography.body(), color: DesignSystem.Color.secondary)
         subtitle.textAlignment = .center
 
         let mandateLine = makeMandateLine()
+        let market = EInvoiceMarket.current
 
         let lineDrafting = feature("sparkles", String(localized: "Draft line items from a photo or a sentence"))
         lineDrafting.isHidden = !ModelFeatures.current.showsLineItemDrafting
         lineDraftingRow = lineDrafting
         let features = UIStackView(arrangedSubviews: [
-            feature("tray.and.arrow.down.fill", String(localized: "Open an XRechnung or ZUGFeRD file, see if it adds up and copy the bank details",
-                                                       comment: "Welcome screen feature line")),
+            feature("tray.and.arrow.down.fill", String(localized: "Open \(market.formats) and any other XML or PDF, see if it adds up and copy the bank details",
+                                                       comment: "Welcome screen feature line; the argument names the file formats of the person's country, such as XRechnung, ZUGFeRD")),
+            feature("checkmark.seal.fill", Self.proof(in: market)),
             feature("doc.text.fill", String(localized: "Unlimited invoices & estimates, your logo, any currency")),
-            feature("doc.badge.arrow.up", String(localized: "XRechnung files checked against the official rules",
-                                                comment: "Welcome screen feature line")),
             lineDrafting,
         ])
         features.axis = .vertical
         features.spacing = DesignSystem.Spacing.m
 
-        let cta = DesignSystem.primaryButton(String(localized: "Get started"))
-        cta.addAction(UIAction { [weak self] _ in self?.showBusinessSetup() }, for: .touchUpInside)
-        let open = DesignSystem.secondaryButton(
-            String(localized: "Open E-Invoice", comment: "Button that picks a received e-invoice file to read"), symbol: "doc.viewfinder")
+        let open = DesignSystem.primaryButton(ReceivedText.openTitle, symbol: "doc.viewfinder")
         open.accessibilityIdentifier = "onboarding.open"
-        open.addAction(UIAction { [weak self] _ in self?.finishToOpenEInvoice() }, for: .touchUpInside)
-        let buttons = UIStackView(arrangedSubviews: [cta, open])
+        open.addAction(UIAction { [weak self] _ in self?.finishToOpenFile() }, for: .touchUpInside)
+        let write = DesignSystem.secondaryButton(
+            String(localized: "Write an Invoice", comment: "Welcome screen button for someone who came to write invoices, not to read one"), symbol: "square.and.pencil")
+        write.accessibilityIdentifier = "onboarding.write"
+        write.addAction(UIAction { [weak self] _ in self?.showBusinessSetup() }, for: .touchUpInside)
+        let buttons = UIStackView(arrangedSubviews: [open, write])
         buttons.axis = .vertical
         buttons.spacing = DesignSystem.Spacing.s
         buttons.translatesAutoresizingMaskIntoConstraints = false
@@ -154,6 +154,18 @@ final class OnboardingViewController: UIViewController {
             stack.centerYAnchor.constraint(equalTo: content.centerYAnchor),
             fillHeight,
         ])
+    }
+
+    /// What the app checks a file against where the person lives.
+    private static func proof(in market: EInvoiceMarket) -> String {
+        if let authority = market.authority {
+            return String(localized: "Check an invoice with \(authority) in one press",
+                          comment: "Welcome screen feature line; the argument is the tax office's system, KSeF in Poland or SAT in Mexico")
+        }
+        guard market == .germany else {
+            return String(localized: "See who signed a file and whether it was changed since", comment: "Welcome screen feature line about digital signatures")
+        }
+        return String(localized: "XRechnung files checked against the official rules", comment: "Welcome screen feature line")
     }
 
     /// The device region's e-invoicing deadline, when there is one worth leading

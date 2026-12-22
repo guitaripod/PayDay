@@ -102,6 +102,29 @@ targets:
             LSHandlerRank: Alternate
             LSItemContentTypes:
               - com.adobe.pdf
+          - CFBundleTypeName: Signed file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Default
+            LSItemContentTypes:
+              - com.guitaripod.payday.signed-file
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.guitaripod.payday.signed-file
+            UTTypeDescription: Signed file
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - p7m
+                - m7m
+                - tsd
+                - p7s
+                - p7x
+              public.mime-type:
+                - application/pkcs7-mime
+                - application/x-pkcs7-mime
+                - application/timestamped-data
+                - application/pkcs7-signature
+                - application/x-pkcs7-signature
         CFBundleURLTypes:
           - CFBundleURLName: com.guitaripod.payday
             CFBundleURLSchemes:

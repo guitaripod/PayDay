@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Serie="A" Folio="118" Fecha="{{issued}}T11:20:00" FormaPago="03" MetodoPago="PUE" SubTotal="19530.00" Moneda="MXN" Total="22654.80" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="68000">
+  <cfdi:Emisor Rfc="CRV010101AB1" Nombre="CARPINTERIA ROBLE VIEJO" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="DLM020202BB2" Nombre="DISEÑO LUNA MORENA" DomicilioFiscalReceptor="06700" RegimenFiscalReceptor="601" UsoCFDI="G03"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="72102900" Cantidad="32" ClaveUnidad="HUR" Descripcion="Montaje de cocina integral" ValorUnitario="350.00" Importe="11200.00" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="11200.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1792.00"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+    <cfdi:Concepto ClaveProdServ="30161500" Cantidad="3.2" ClaveUnidad="MTR" Descripcion="Cubierta de encino a la medida, lijada y aceitada" ValorUnitario="2400.00" Importe="7680.00" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="7680.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="1228.80"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+    <cfdi:Concepto ClaveProdServ="78101800" Cantidad="1" ClaveUnidad="E48" Descripcion="Entrega" ValorUnitario="650.00" Importe="650.00" ObjetoImp="02">
+      <cfdi:Impuestos><cfdi:Traslados><cfdi:Traslado Base="650.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="104.00"/></cfdi:Traslados></cfdi:Impuestos>
+    </cfdi:Concepto>
+  </cfdi:Conceptos>
+  <cfdi:Impuestos TotalImpuestosTrasladados="3124.80">
+    <cfdi:Traslados><cfdi:Traslado Base="19530.00" Impuesto="002" TipoFactor="Tasa" TasaOCuota="0.160000" Importe="3124.80"/></cfdi:Traslados>
+  </cfdi:Impuestos>
+  <cfdi:Complemento>
+    <tfd:TimbreFiscalDigital xmlns:tfd="http://www.sat.gob.mx/TimbreFiscalDigital" Version="1.1" UUID="6F0A2C1E-7B7D-4E0B-9C53-2A1D5E8F4B10" FechaTimbrado="{{issued}}T11:21:03"/>
+  </cfdi:Complemento>
+</cfdi:Comprobante>

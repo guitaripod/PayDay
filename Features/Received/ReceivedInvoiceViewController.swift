@@ -15,7 +15,7 @@ final class ReceivedInvoiceViewController: UIViewController {
     private let summary = ReceivedCard()
     private lazy var paidButton = DesignSystem.secondaryButton("")
     private var isPaid: Bool
-    private var preview: PreviewSource?
+    private var preview: PreviewFile?
     private var finishedSomething = false
     private weak var origin: UIViewController?
 
@@ -39,7 +39,8 @@ final class ReceivedInvoiceViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = ReceivedText.kind(invoice.kind)
+        title = file.invoices.count == 1 ? ReceivedText.kind(invoice.kind)
+            : String(localized: "\(file.position + 1) of \(file.invoices.count)", comment: "Title over one of several invoices in a file: its place and how many there are")
         view.backgroundColor = DesignSystem.Color.background
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
             self?.dismiss(animated: true)
@@ -47,7 +48,7 @@ final class ReceivedInvoiceViewController: UIViewController {
         let share = UIBarButtonItem(image: UIImage(systemName: "square.and.arrow.up"), menu: shareMenu())
         share.accessibilityLabel = String(localized: "Share")
         share.accessibilityIdentifier = "received.share"
-        navigationItem.rightBarButtonItem = share
+        navigationItem.rightBarButtonItems = [share] + pageButtons()
         buildLayout()
     }
 
@@ -82,11 +83,44 @@ final class ReceivedInvoiceViewController: UIViewController {
             scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
         ])
         fillSummary()
-        for card in [summary, paymentCard()].compactMap(\.self) { columns.leading.addArrangedSubview(card) }
+        for card in [summary, signatureCard(), paymentCard()].compactMap(\.self) { columns.leading.addArrangedSubview(card) }
         for card in [linesCard(), totalsCard(), partiesCard(), detailsCard(), attachmentsCard()].compactMap(\.self) {
             columns.trailing.addArrangedSubview(card)
         }
         if presentingRoot != nil { columns.trailing.addArrangedSubview(writeOwnButton()) }
+    }
+
+    /// The buttons to the invoices before and after this one, for a file that holds several.
+    private func pageButtons() -> [UIBarButtonItem] {
+        guard file.invoices.count > 1 else { return [] }
+        let next = pageButton("chevron.down", by: 1, String(localized: "Next invoice", comment: "Button to the next of several invoices in a file"))
+        let previous = pageButton("chevron.up", by: -1, String(localized: "Previous invoice", comment: "Button to the invoice before this one, of several in a file"))
+        return [next, previous]
+    }
+
+    private func pageButton(_ symbol: String, by step: Int, _ label: String) -> UIBarButtonItem {
+        let button = UIBarButtonItem(image: UIImage(systemName: symbol), primaryAction: UIAction { [weak self] _ in self?.turn(by: step) })
+        button.accessibilityLabel = label
+        button.isEnabled = file.invoices.indices.contains(file.position + step)
+        return button
+    }
+
+    private func turn(by step: Int) {
+        let next = file.at(file.position + step)
+        let isExample = kept == nil
+        Haptics.tap()
+        Task { [weak self] in
+            let kept = isExample ? nil : try? await ReceivedRepository.shared.keep(next)
+            self?.navigationController?.setViewControllers([ReceivedInvoiceViewController(file: next, kept: kept)], animated: false)
+        }
+    }
+
+    private func signatureCard() -> UIView? {
+        let signatures = file.envelope.signatures
+        guard !signatures.isEmpty else { return nil }
+        return SignatureRow(signatures, isCard: true) { [weak self] in
+            self?.present(SignatureDetailsViewController.screen(for: signatures), animated: true)
+        }
     }
 
     private func fillSummary() {
@@ -165,18 +199,30 @@ final class ReceivedInvoiceViewController: UIViewController {
         card.add(copyRow(String(localized: "Recipient", comment: "Bank transfer field: who gets the money"), payee))
         card.add(copyRow("IBAN", IBAN.grouped(transfer.iban), copied: transfer.iban))
         if !transfer.bic.isEmpty { card.add(copyRow("BIC", transfer.bic)) }
-        if let payable = invoice.totals.payable {
-            card.add(copyRow(
-                String(localized: "Amount", comment: "Bank transfer field: the amount of money"), Format.money(payable),
-                copied: payable.amount.formatted(.number.grouping(.never).precision(.fractionLength(payable.currency.minorUnitDigits)))))
-        }
+        for row in amountRows() { card.add(row) }
         card.add(copyRow(String(localized: "Reference", comment: "Bank transfer field: the text the recipient sees (Verwendungszweck)"), reference))
-        if let payload = GiroCode.payload(for: invoice), let code = Self.qrCode(payload) {
+        if invoice.installments.isEmpty, let payload = GiroCode.payload(for: invoice), let code = Self.qrCode(payload) {
             card.addSeparator()
             card.add(giroCodeRow(code))
         }
         if kept != nil { card.add(paidButtonRow()) }
         return card
+    }
+
+    /// What to pay: one amount, or one for every day an invoice in parts asks for.
+    private func amountRows() -> [UIView] {
+        let title = String(localized: "Amount", comment: "Bank transfer field: the amount of money")
+        guard !invoice.installments.isEmpty else {
+            return invoice.totals.payable.map { [amountRow(title, $0)] } ?? []
+        }
+        return invoice.installments.sorted { ($0.dueDate?.iso8601 ?? "9999") < ($1.dueDate?.iso8601 ?? "9999") }.map { part in
+            amountRow([title, part.dueDate.map { Format.date($0) }].compactMap(\.self).joined(separator: " · "), part.amount)
+        }
+    }
+
+    private func amountRow(_ title: String, _ amount: Money) -> UIView {
+        copyRow(title, Format.money(amount), copied: amount.amount.formatted(
+            .number.grouping(.never).precision(.fractionLength(amount.currency.minorUnitDigits))))
     }
 
     private func directDebitCard() -> UIView? {
@@ -312,11 +358,13 @@ final class ReceivedInvoiceViewController: UIViewController {
         let facts = [ReceivedText.quantity(line, currency: invoice.currency), ReceivedText.vat(rate: line.vatRate, category: line.vatCategory)]
             .compactMap(\.self).joined(separator: " · ")
         let adjustments = line.adjustments.map { "\(ReceivedText.adjustment($0)) \(ReceivedText.signed($0))" }
-        let texts = [facts, line.name.isEmpty ? "" : line.details, line.period.map(ReceivedText.period) ?? ""] + adjustments + [line.note]
+        let correction = line.isBeforeCorrection ? ReceivedText.beforeCorrection : ""
+        let texts = [correction, facts, line.name.isEmpty ? "" : line.details, line.period.map(ReceivedText.period) ?? ""] + adjustments + [line.note]
         for text in texts where !text.isEmpty {
             stack.addArrangedSubview(DesignSystem.label(
                 text, font: DesignSystem.Typography.scaledSystem(13, .regular, relativeTo: .footnote), color: DesignSystem.Color.secondary))
         }
+        stack.alpha = line.isBeforeCorrection ? 0.6 : 1
         if line.level > 0 {
             stack.isLayoutMarginsRelativeArrangement = true
             stack.directionalLayoutMargins = .init(top: 0, leading: CGFloat(line.level) * 14, bottom: 0, trailing: 0)
@@ -325,30 +373,13 @@ final class ReceivedInvoiceViewController: UIViewController {
     }
 
     private func totalsCard() -> UIView? {
-        let totals = invoice.totals
-        guard let gross = totals.gross ?? totals.payable else { return nil }
+        let totals = ReceivedTotals(invoice)
+        guard let result = totals.result else { return nil }
         let card = ReceivedCard(String(localized: "Total", comment: "Title over the sums of a received invoice"))
         card.rows.spacing = DesignSystem.Spacing.s
-        if let lines = totals.lines, !invoice.adjustments.isEmpty {
-            card.add(ReceivedValueRow(String(localized: "Items", comment: "Title over the lines of a received invoice"), Format.money(lines)))
-        }
-        for adjustment in invoice.adjustments {
-            card.add(ReceivedValueRow(ReceivedText.adjustment(adjustment), ReceivedText.signed(adjustment)))
-        }
-        if let net = totals.net { card.add(ReceivedValueRow(String(localized: "Net", comment: "Sum of a received invoice before VAT"), Format.money(net))) }
-        for tax in invoice.taxes {
-            guard let amount = tax.amount else { continue }
-            card.add(ReceivedValueRow(ReceivedText.vat(rate: tax.rate, category: tax.category) ?? String(localized: "VAT", comment: "Value added tax"), Format.money(amount)))
-        }
-        if let prepaid = totals.prepaid, !prepaid.isZero {
-            card.add(ReceivedValueRow(String(localized: "Total with VAT", comment: "Sum of a received invoice including VAT, before subtracting what was paid"), Format.money(gross)))
-            card.add(ReceivedValueRow(String(localized: "Already paid", comment: "Amount of a received invoice that was paid before"), Format.money(-prepaid)))
-        }
-        if let rounding = totals.rounding, !rounding.isZero {
-            card.add(ReceivedValueRow(String(localized: "Rounding", comment: "Rounding difference on a received invoice"), Format.money(rounding)))
-        }
-        card.add(ReceivedValueRow(String(localized: "Total", comment: "Title over the sums of a received invoice"), Format.money(totals.payable ?? gross), isStrong: true))
-        for reason in Set(invoice.taxes.map(\.exemptionReason)).sorted() where !reason.isEmpty {
+        for row in totals.rows { card.add(ReceivedValueRow(row.name, Format.money(row.amount))) }
+        card.add(ReceivedValueRow(result.name, Format.money(result.amount), isStrong: true))
+        for reason in ReceivedText.exemptions(invoice) {
             card.add(DesignSystem.label(reason, font: DesignSystem.Typography.caption(), color: DesignSystem.Color.secondary))
         }
         return card
@@ -411,13 +442,31 @@ final class ReceivedInvoiceViewController: UIViewController {
             (String(localized: "Project", comment: "Project number or name on a received invoice"), references.project),
             (String(localized: "Delivery note", comment: "Delivery note number on a received invoice"), references.deliveryNote),
             (String(localized: "Earlier invoice", comment: "Number of the invoice a credit note or correction refers to"), references.precedingInvoices.joined(separator: ", ")),
-        ]
+            (String(localized: "Payment method", comment: "How a received invoice is to be paid, such as by transfer or by card"), ReceivedText.paymentMethods(invoice)),
+            (String(localized: "Stamp duty, not in the total", comment: "Tax on an Italian invoice (imposta di bollo) that the sender names without adding it"), uncountedDuty),
+        ] + invoice.officialCodes.map { ($0.name, $0.value) }
         for (name, value) in rows where !value.isEmpty { card.add(ReceivedValueRow(name, value)) }
+        card.add(officialCheckRow())
         let texts = ([invoice.terms] + invoice.notes).filter { !$0.isEmpty }
         for text in texts {
             card.add(DesignSystem.label(text, font: DesignSystem.Typography.scaledSystem(14, .regular, relativeTo: .footnote), color: DesignSystem.Color.secondary))
         }
         return card.rows.arrangedSubviews.count > 1 ? card : nil
+    }
+
+    private var uncountedDuty: String {
+        invoice.totals.isStampDutyCounted ? "" : invoice.totals.stampDuty.map { Format.money($0) } ?? ""
+    }
+
+    /// Leads to the page where the tax office says whether it has this invoice. The address names the invoice, so it is
+    /// only ever opened by a press, and the made-up example has none.
+    private func officialCheckRow() -> UIView? {
+        guard kept != nil, let page = file.officialCheck else { return nil }
+        let office = invoice.syntax == .ksef ? "KSeF" : "SAT"
+        return ReceivedLinkRow(
+            String(localized: "Check it with \(office)", comment: "Opens the web page of a country's tax office that says whether it knows this invoice; the argument is KSeF or SAT"),
+            symbol: "checkmark.shield"
+        ) { _ in UIApplication.shared.open(page) }
     }
 
     private func attachmentsCard() -> UIView? {
@@ -448,53 +497,49 @@ final class ReceivedInvoiceViewController: UIViewController {
     }
 
     private func show(_ data: Data, named name: String, mimeType: String) {
-        guard let url = TemporaryFile.write(data, named: name, mimeType: mimeType) else { return presentWriteFailure() }
-        let source = PreviewSource(url: url)
-        preview = source
+        guard let file = PreviewFile(data, named: name, mimeType: mimeType) else { return presentWriteFailure() }
+        preview = file
         let viewer = QLPreviewController()
-        viewer.dataSource = source
+        viewer.dataSource = file
         present(viewer, animated: true)
     }
 
-    private final class PreviewSource: NSObject, QLPreviewControllerDataSource {
-        private let url: URL
-        init(url: URL) { self.url = url }
-        func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
-        func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> any QLPreviewItem { url as NSURL }
-    }
-
+    /// Looking closer comes first, passing on after it.
     private func shareMenu() -> UIMenu {
+        let envelope = file.envelope
+        let look = file.isPDF
+            ? UIAction(
+                title: String(localized: "Show the Pages", comment: "Shows the pages of a received PDF e-invoice"), image: UIImage(systemName: "doc.text.magnifyingglass")
+            ) { [weak self] _ in self?.show(envelope.content, named: envelope.contentName, mimeType: envelope.mimeType) }
+            : UIAction(
+                title: String(localized: "Show the XML", comment: "Shows everything in a received e-invoice as the file has it"), image: UIImage(systemName: "list.bullet.indent")
+            ) { [weak self] _ in self?.showXML() }
         let asPDF = UIAction(
             title: String(localized: "Share as PDF", comment: "Shares a received invoice as a PDF anyone can read"), image: UIImage(systemName: "doc.richtext")
         ) { [weak self] _ in self?.sharePDF() }
-        guard file.isPDF else {
-            let original = UIAction(
-                title: String(localized: "Share Original File", comment: "Shares a received e-invoice exactly as it arrived"), image: UIImage(systemName: "doc.badge.arrow.up")
-            ) { [weak self] _ in self?.shareOriginal() }
-            return UIMenu(children: [asPDF, original])
+        let unsigned = UIAction(title: ReceivedText.shareUnsigned, image: UIImage(systemName: "doc")) { [weak self] _ in
+            self?.share(envelope.content, named: envelope.contentName)
         }
-        let pages = UIAction(
-            title: String(localized: "Show the Pages", comment: "Shows the pages of a received PDF e-invoice"), image: UIImage(systemName: "doc.text.magnifyingglass")
-        ) { [weak self] _ in
-            guard let self else { return }
-            show(file.data, named: file.name, mimeType: "application/pdf")
+        let original = UIAction(title: ReceivedText.shareOriginal, image: UIImage(systemName: "doc.badge.arrow.up")) { [weak self] _ in
+            self?.share(envelope.data, named: envelope.name)
         }
-        return UIMenu(children: [pages, asPDF])
+        let passOn = envelope.isWrapped ? [asPDF, unsigned, original] : file.isPDF ? [asPDF] : [asPDF, original]
+        return UIMenu(children: [UIMenu(options: .displayInline, children: [look]), UIMenu(options: .displayInline, children: passOn)])
+    }
+
+    private func showXML() {
+        guard let tree = try? XMLTree.read(file.envelope.content) else { return }
+        present(XMLOutlineViewController.screen(for: tree, title: file.envelope.contentName), animated: true)
     }
 
     private func sharePDF() {
-        guard !file.isPDF else { return shareOriginal() }
+        guard !file.isPDF else { return share(file.envelope.content, named: file.envelope.contentName) }
         let name = [invoice.seller.displayName, invoice.number].filter { !$0.isEmpty }.joined(separator: " ")
-        guard let url = TemporaryFile.write(ReceivedInvoicePDF.render(invoice), named: "\(name).pdf", mimeType: "application/pdf") else {
-            return presentWriteFailure()
-        }
-        share([url], from: nil)
+        share(ReceivedInvoicePDF.render(invoice), named: "\(name).pdf")
     }
 
-    private func shareOriginal() {
-        guard let url = TemporaryFile.write(file.data, named: file.name, mimeType: file.isPDF ? "application/pdf" : "application/xml") else {
-            return presentWriteFailure()
-        }
+    private func share(_ data: Data, named name: String) {
+        guard let url = TemporaryFile.write(data, named: name, mimeType: file.envelope.mimeType, for: .sharing) else { return presentWriteFailure() }
         share([url], from: nil)
     }
 

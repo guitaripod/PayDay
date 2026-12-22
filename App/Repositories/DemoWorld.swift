@@ -35,7 +35,7 @@ enum DemoWorld {
                 try SequenceRecord(NumberSequence(
                     type: .estimate, template: NumberSequence.defaultTemplate(for: .estimate), nextValue: world.nextEstimateNumber)).insert(db)
                 for (index, file) in (launchValue("PAYDAY_DEMO_RECEIVED") == "none" ? [] : world.received).enumerated() {
-                    var record = ReceivedRecord(file, digest: file.digest, addedAt: Date(timeIntervalSince1970: 1_700_000_000 - Double(index)))
+                    var record = ReceivedRecord(file, addedAt: Date(timeIntervalSince1970: 1_700_000_000 - Double(index)))
                     if index == world.received.count - 1 { record.paidAt = Date(timeIntervalSince1970: 1_700_000_000) }
                     try record.insert(db)
                 }
@@ -93,7 +93,7 @@ private struct World {
         self.seller = seller
         self.clients = clients
         self.documents = drafter.documents(clients: clients)
-        self.received = Suppliers.files(for: seller, market: market, today: today)
+        self.received = Supplier.files(for: seller, in: EInvoiceMarket(region: locale.region?.identifier ?? ""), today: today)
         self.nextInvoiceNumber = Drafter.firstInvoiceNumber + drafter.invoiceCount
         self.nextEstimateNumber = Drafter.firstEstimateNumber + drafter.estimateCount
         self.profile = BusinessProfile(
@@ -218,31 +218,79 @@ private struct Market {
     ]
 }
 
-/// The e-invoices the demo business was sent: a carpenter's, still to pay, and two that a program made.
-private enum Suppliers {
-    static func files(for buyer: Party, market: Market, today: CalendarDate) -> [EInvoiceFile] {
-        let carpenter = ExampleEInvoice.file(to: buyer, vatRate: 19, today: today)
-        let others = [
-            invoice("4417", from: "Lichtwerk Studioverleih GmbH", in: "20457", "Hamburg", "DE811204775", buyer, 18, 14, "Softbox, 2 Stk.", 340, today),
-            invoice("2210", from: "Papierhaus Brenner KG", in: "04109", "Leipzig", "DE293847561", buyer, 41, 14, "Visitenkarten, 500 Stk.", 129, today),
-        ]
-        return ([carpenter] + others).compactMap(\.self)
+/// The e-invoices the demo business was sent: a carpenter's in the format of the country, and two that a program made.
+private struct Supplier {
+    let number: String
+    let name: String
+    let postalCode: String
+    let city: String
+    let vatID: String
+    let item: String
+    let price: Decimal
+    let daysAgo: Int
+
+    static func files(for buyer: Party, in market: EInvoiceMarket, today: CalendarDate) -> [EInvoiceFile] {
+        let carpenter = market == .germany || market == .other
+            ? ExampleEInvoice.file(from: .holm, to: buyer, today: today) : ExampleEInvoice.file(for: market, today: today)
+        let land = Land.of(market)
+        return ([carpenter] + land.suppliers.map { $0.file(for: buyer, in: land, today: today) }).compactMap(\.self)
     }
 
-    private static func invoice(
-        _ number: String, from name: String, in postalCode: String, _ city: String, _ vatID: String, _ buyer: Party,
-        _ daysAgo: Int, _ term: Int, _ item: String, _ euros: Decimal, _ today: CalendarDate
-    ) -> EInvoiceFile? {
+    private struct Land {
+        let country: String
+        let currency: Currency
+        let vatRate: Decimal
+        let iban: String
+        let bic: String
+        let suppliers: [Supplier]
+
+        static func of(_ market: EInvoiceMarket) -> Land {
+            switch market {
+            case .italy:
+                return Land(country: "IT", currency: .eur, vatRate: 22, iban: "IT60 X054 2811 1010 0000 0123 456", bic: "BCITITMM", suppliers: [
+                    .init(number: "417", name: "Luce Noleggi S.r.l.", postalCode: "40138", city: "Bologna", vatID: "IT02345678901", item: "Softbox, 2 pz.", price: 340, daysAgo: 18),
+                    .init(number: "210", name: "Cartiera Brenta S.r.l.", postalCode: "35131", city: "Padova", vatID: "IT03456789012", item: "Biglietti da visita, 500 pz.", price: 129, daysAgo: 41),
+                ])
+            case .france:
+                return Land(country: "FR", currency: .eur, vatRate: 20, iban: "FR76 3000 6000 0112 3456 7890 189", bic: "AGRIFRPP", suppliers: [
+                    .init(number: "4417", name: "Lumière Location SAS", postalCode: "69003", city: "Lyon", vatID: "FR00000000417", item: "Softbox, 2 pièces", price: 340, daysAgo: 18),
+                    .init(number: "2210", name: "Papeterie Brunet SARL", postalCode: "38000", city: "Grenoble", vatID: "FR00000000210", item: "Cartes de visite, 500 ex.", price: 129, daysAgo: 41),
+                ])
+            case .poland:
+                return Land(country: "PL", currency: Currency("PLN"), vatRate: 23, iban: "PL61 1090 1014 0000 0712 1981 2874", bic: "WBKPPLPP", suppliers: [
+                    .init(number: "FV/4417", name: "Światło Rental Sp. z o.o.", postalCode: "30-302", city: "Kraków", vatID: "PL0000004417", item: "Softbox, 2 szt.", price: 1460, daysAgo: 18),
+                    .init(number: "FV/2210", name: "Papiernia Brzoza Sp. z o.o.", postalCode: "61-131", city: "Poznań", vatID: "PL0000002210", item: "Wizytówki, 500 szt.", price: 550, daysAgo: 41),
+                ])
+            case .mexico:
+                return Land(country: "MX", currency: Currency("MXN"), vatRate: 16, iban: "", bic: "", suppliers: [
+                    .init(number: "B 4417", name: "LUZ RENTA DE EQUIPO", postalCode: "06700", city: "Ciudad de México", vatID: "", item: "Softbox, 2 piezas", price: 6800, daysAgo: 18),
+                    .init(number: "F 2210", name: "PAPELERA BRENES", postalCode: "68000", city: "Oaxaca", vatID: "", item: "Tarjetas de presentación, 500 piezas", price: 2600, daysAgo: 41),
+                ])
+            case .peppol:
+                return Land(country: "BE", currency: .eur, vatRate: 21, iban: "BE68 5390 0754 7034", bic: "GKCCBEBB", suppliers: [
+                    .init(number: "4417", name: "Lichtpunt Verhuur BV", postalCode: "9000", city: "Gent", vatID: "BE0000004417", item: "Softbox, 2 stuks", price: 340, daysAgo: 18),
+                    .init(number: "2210", name: "Papierhandel Brems BV", postalCode: "2018", city: "Antwerpen", vatID: "BE0000002210", item: "Visitekaartjes, 500 stuks", price: 129, daysAgo: 41),
+                ])
+            case .germany, .other:
+                return Land(country: "DE", currency: .eur, vatRate: 19, iban: "DE89 3704 0044 0532 0130 00", bic: "COBADEFFXXX", suppliers: [
+                    .init(number: "4417", name: "Lichtwerk Studioverleih GmbH", postalCode: "20457", city: "Hamburg", vatID: "DE811204775", item: "Softbox, 2 Stk.", price: 340, daysAgo: 18),
+                    .init(number: "2210", name: "Papierhaus Brenner KG", postalCode: "04109", city: "Leipzig", vatID: "DE293847561", item: "Visitenkarten, 500 Stk.", price: 129, daysAgo: 41),
+                ])
+            }
+        }
+    }
+
+    private func file(for buyer: Party, in land: Land, today: CalendarDate) -> EInvoiceFile? {
         let issued = today.adding(days: -daysAgo)
-        let host = name.lowercased().prefix { $0.isLetter }
+        let host = name.lowercased().prefix { $0.isASCII && $0.isLetter }
         let seller = Party(
-            id: "supplier-\(number)", legalName: name, contactName: "Buchhaltung", email: "rechnung@\(host).example", phone: "+49 40 5550140",
-            address: PostalAddress(line1: "Hafenstraße 12", city: city, postalCode: postalCode, countryCode: "DE"), vatID: vatID)
+            id: "supplier-\(number)", legalName: name, email: "office@\(host).example",
+            address: PostalAddress(line1: "12", city: city, postalCode: postalCode, countryCode: land.country), vatID: vatID)
         let invoice = Invoice(
             id: number, type: .invoice, status: .sent, number: "\(issued.year)-\(number)", issueDate: issued,
-            dueDate: issued.adding(days: term), seller: seller, buyer: buyer,
-            lines: [LineItem(id: "1", name: item, quantity: 1, unit: .piece, unitPrice: euros, vatCategory: .standard, vatRatePercent: 19)],
-            paymentMeans: PaymentMeans(method: .creditTransfer, iban: "DE89 3704 0044 0532 0130 00", bic: "COBADEFFXXX", accountName: name),
+            dueDate: issued.adding(days: 14), currency: land.currency, seller: seller, buyer: buyer,
+            lines: [LineItem(id: "1", name: item, quantity: 1, unit: .piece, unitPrice: price, vatCategory: .standard, vatRatePercent: land.vatRate)],
+            paymentMeans: PaymentMeans(method: .creditTransfer, iban: land.iban, bic: land.bic, accountName: name),
             buyerReference: "04011000-12345-34")
         guard let xml = try? CIIInvoiceWriter(profile: .en16931).xml(for: invoice) else { return nil }
         return try? EInvoiceFile(data: Data(xml.utf8), name: "\(number).xml")

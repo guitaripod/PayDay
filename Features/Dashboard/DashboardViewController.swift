@@ -201,12 +201,22 @@ final class DashboardViewController: UIViewController {
     private func apply(_ snapshot: DashboardViewModel.Snapshot) {
         lastSnapshot = snapshot
         setupBanner.isHidden = snapshot.sellerConfigured
+        placeReceivedCard(first: !snapshot.sellerConfigured)
         applyMandate(snapshot)
         outstandingLabel.text = Format.money(snapshot.outstanding)
         outstandingLabel.accessibilityLabel = String(localized: "Outstanding balance")
         outstandingLabel.accessibilityValue = Format.money(snapshot.outstanding)
         applyStats(snapshot)
         applyRecent(snapshot.recent)
+    }
+
+    /// Someone who has not set up a business came to read files, so the card for them leads until they do.
+    private func placeReceivedCard(first isFirst: Bool) {
+        let column = columns.leading
+        guard isFirst != (column.arrangedSubviews.first == receivedCard) else { return }
+        column.removeArrangedSubview(receivedCard)
+        let place = isFirst ? 0 : (column.arrangedSubviews.firstIndex(of: statsRow) ?? -1) + 1
+        column.insertArrangedSubview(receivedCard, at: place)
     }
 
     /// Rebuilds the three tiles only when one of the numbers it shows changed: a

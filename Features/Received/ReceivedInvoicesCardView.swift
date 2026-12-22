@@ -30,7 +30,9 @@ final class ReceivedInvoicesCardView: UIView {
         example.isHidden = !received.isEmpty
         let open = received.filter(\.isOpen)
         guard let first = open.first else {
-            detail.text = String(localized: "Open an XRechnung or ZUGFeRD file to read it, check it and pay it.", comment: "Dashboard card for received e-invoices")
+            detail.text = String(
+                localized: "Opens \(EInvoiceMarket.current.formats) and any other XML or PDF file. Read it, see if it adds up and pay it.",
+                comment: "Dashboard card for received e-invoices; the argument names the file formats of the person's country, such as XRechnung, ZUGFeRD")
             return
         }
         let sum = open.filter { $0.currency == first.currency }.reduce(Money.zero(Currency(first.currency))) { $0 + $1.payable }
@@ -51,8 +53,7 @@ final class ReceivedInvoicesCardView: UIView {
         header.spacing = DesignSystem.Spacing.s
         header.alignment = .center
 
-        let open = DesignSystem.secondaryButton(
-            String(localized: "Open E-Invoice", comment: "Button that picks a received e-invoice file to read"), symbol: "doc.viewfinder")
+        let open = DesignSystem.secondaryButton(ReceivedText.openTitle, symbol: "doc.viewfinder")
         open.accessibilityIdentifier = "received.open"
         open.addAction(UIAction { [weak self] _ in
             Haptics.tap()

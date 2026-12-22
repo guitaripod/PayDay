@@ -46,14 +46,18 @@ actor ReceivedRepository {
         self.dbQueue = dbQueue
     }
 
-    /// Keeps `file`, once however often it is opened.
+    /// Keeps every invoice in `file`, once however often it is opened, and says what that told about the one `file` is at.
     func keep(_ file: EInvoiceFile, now: Date = Date()) throws -> Kept {
         let kept = try dbQueue.write { db in
-            let digest = file.digest
-            var record = try ReceivedRecord.filter(Column("digest") == digest).fetchOne(db)
-                ?? ReceivedRecord(file, digest: digest, addedAt: now)
-            record.addedAt = now
-            try record.save(db)
+            let records = try file.invoices.indices.map { position in
+                let invoice = file.at(position)
+                var record = try ReceivedRecord.filter(Column("digest") == invoice.digest).fetchOne(db)
+                    ?? ReceivedRecord(invoice, addedAt: now)
+                record.addedAt = now
+                try record.save(db)
+                return record
+            }
+            let record = records[file.position]
             return Kept(id: record.id, isPaid: record.paidAt != nil, findings: try Self.history(of: record, in: db))
         }
         announceChange()
@@ -77,9 +81,20 @@ actor ReceivedRepository {
     func file(id: String) throws -> (file: EInvoiceFile, kept: Kept)? {
         try dbQueue.read { db in
             guard let record = try ReceivedRecord.fetchOne(db, key: id) else { return nil }
-            let file = try EInvoiceFile(data: record.file, name: record.fileName)
+            let data = record.file.isEmpty ? try Self.holder(of: record, in: db)?.file : record.file
+            let file = try EInvoiceFile(data: data ?? Data(), name: record.fileName).at(record.position)
             return (file, Kept(id: id, isPaid: record.paidAt != nil, findings: try Self.history(of: record, in: db)))
         }
+    }
+
+    /// A file with several invoices is stored once, with the first of them. This is the record that has it.
+    private static func holder(of record: ReceivedRecord, in db: Database) throws -> ReceivedRecord? {
+        try siblings(of: record).filter(sql: "length(file) > 0").fetchOne(db)
+    }
+
+    /// The other invoices out of the same file.
+    private static func siblings(of record: ReceivedRecord) -> QueryInterfaceRequest<ReceivedRecord> {
+        ReceivedRecord.filter(sql: "substr(digest, 1, 64) = ? AND id != ?", arguments: [String(record.digest.prefix(64)), record.id])
     }
 
     func setPaid(_ isPaid: Bool, id: String, now: Date = Date()) throws {
@@ -89,8 +104,15 @@ actor ReceivedRepository {
         announceChange()
     }
 
+    /// Deletes one invoice. When it held the file for others out of the same one, the next of them takes the file over.
     func delete(id: String) throws {
-        _ = try dbQueue.write { db in try ReceivedRecord.deleteOne(db, key: id) }
+        try dbQueue.write { db in
+            guard let record = try ReceivedRecord.fetchOne(db, key: id) else { return }
+            try record.delete(db)
+            guard !record.file.isEmpty, var heir = try Self.siblings(of: record).order(Column("position")).fetchOne(db) else { return }
+            heir.file = record.file
+            try heir.update(db)
+        }
         announceChange()
     }
 
@@ -134,14 +156,18 @@ struct ReceivedRecord: Codable, FetchableRecord, PersistableRecord, Sendable {
     var fileName: String
     var addedAt: Date
     var paidAt: Date?
+    /// The file as it arrived. Empty for the second and later invoices of a file, which is stored with the first.
     var file: Data
+    /// Which invoice of its file this is.
+    var position: Int
 
     static let databaseTableName = "received"
 
-    init(_ file: EInvoiceFile, digest: String, addedAt: Date) {
+    /// An invoice that says it was paid, or that never asks for money, is settled from the start.
+    init(_ file: EInvoiceFile, addedAt: Date) {
         let invoice = file.invoice
         id = UUID().uuidString
-        self.digest = digest
+        digest = file.digest
         seller = invoice.seller.displayName
         sellerKey = invoice.seller.vatID.isEmpty
             ? invoice.seller.displayName.lowercased()
@@ -155,6 +181,8 @@ struct ReceivedRecord: Codable, FetchableRecord, PersistableRecord, Sendable {
         isRefund = invoice.isRefund
         fileName = file.name
         self.addedAt = addedAt
-        self.file = file.data
+        paidAt = invoice.isPayable || invoice.isRefund ? nil : addedAt
+        self.file = file.position == 0 ? file.data : Data()
+        position = file.position
     }
 }

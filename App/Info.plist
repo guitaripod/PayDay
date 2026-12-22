@@ -34,6 +34,18 @@
 				<string>com.adobe.pdf</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Signed file</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Default</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.guitaripod.payday.signed-file</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
@@ -129,5 +141,37 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Signed file</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.guitaripod.payday.signed-file</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>p7m</string>
+					<string>m7m</string>
+					<string>tsd</string>
+					<string>p7s</string>
+					<string>p7x</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/pkcs7-mime</string>
+					<string>application/x-pkcs7-mime</string>
+					<string>application/timestamped-data</string>
+					<string>application/pkcs7-signature</string>
+					<string>application/x-pkcs7-signature</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

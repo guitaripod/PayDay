@@ -141,10 +141,10 @@ enum MandateCopy {
         case "PT":
             return String(localized: "Portugal has no B2B mandate yet. From 1 January 2027 a PDF invoice needs a qualified electronic signature, while a structured e-invoice does not. EU-wide cross-border e-invoicing becomes mandatory on 1 July 2030.")
         case "PL":
-            return String(localized: "Poland's KSeF platform is mandatory for B2B invoices since 2026. Pay Day produces EN 16931 e-invoices but does not submit to KSeF.",
+            return String(localized: "Poland's KSeF platform is mandatory for B2B invoices since 2026. Pay Day opens the invoices you download from it and checks them with KSeF, but does not submit yours.",
                           comment: "Dashboard card for Poland")
         case "IT":
-            return String(localized: "Italy's SDI platform has been mandatory for B2B invoices since 2019. Pay Day produces EN 16931 e-invoices but does not submit to SDI.",
+            return String(localized: "Italy's SDI platform has been mandatory for B2B invoices since 2019. Pay Day opens the invoices it delivers, signed (P7M) or not, but does not submit yours.",
                           comment: "Dashboard card for Italy")
         case "ES":
             return String(localized: "Spain phases in mandatory B2B e-invoicing from 1 October 2027 (turnover above €8 million) and 1 October 2028 (everyone else), through the public solution or a private platform. Pay Day produces EN 16931 e-invoices but does not yet connect to the Spanish platform.")

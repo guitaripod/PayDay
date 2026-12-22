@@ -35,7 +35,7 @@ final class ReceivedListViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = DesignSystem.Color.background
         let add = UIBarButtonItem(systemItem: .add, primaryAction: UIAction { [weak self] _ in EInvoiceOpener.shared.pick(from: self) })
-        add.accessibilityLabel = String(localized: "Open E-Invoice", comment: "Button that picks a received e-invoice file to read")
+        add.accessibilityLabel = ReceivedText.openTitle
         navigationItem.rightBarButtonItem = add
         tableView.delegate = self
         tableView.register(InvoiceCell.self, forCellReuseIdentifier: InvoiceCell.reuseID)
@@ -77,7 +77,7 @@ final class ReceivedListViewController: UIViewController {
         configuration.text = String(localized: "No e-invoices yet", comment: "Title of the empty list of received e-invoices")
         configuration.secondaryText = String(localized: "Open one here, or share it to Pay Day from Mail or Files.", comment: "Text of the empty list of received e-invoices")
         configuration.button = .prominentGlassCompat()
-        configuration.button.title = String(localized: "Open E-Invoice", comment: "Button that picks a received e-invoice file to read")
+        configuration.button.title = ReceivedText.openTitle
         configuration.button.baseBackgroundColor = DesignSystem.Color.accent
         configuration.button.baseForegroundColor = .black
         configuration.buttonProperties.primaryAction = UIAction { [weak self] _ in EInvoiceOpener.shared.pick(from: self) }

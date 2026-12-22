@@ -100,6 +100,11 @@ final class DatabaseManager: @unchecked Sendable {
                 t.column("file", .blob).notNull()
             }
         }
+        migrator.registerMigration("v3") { db in
+            try db.alter(table: "received") { t in
+                t.add(column: "position", .integer).notNull().defaults(to: 0)
+            }
+        }
         try migrator.migrate(db)
     }
 }

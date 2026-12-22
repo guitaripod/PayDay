@@ -2,12 +2,16 @@ import Foundation
 import UniformTypeIdentifiers
 import MidgarCore
 
-/// The one file being previewed or shared right now. Each write clears the one before, so nothing piles up between the
-/// system's own cleanings of the temporary folder.
+/// The one file being shared and the one being previewed right now. Each write clears the one before, so nothing piles
+/// up between the system's own cleanings of the temporary folder.
 enum TemporaryFile {
-    private static let folder = FileManager.default.temporaryDirectory.appendingPathComponent("received", isDirectory: true)
+    /// Two places, because a file can be shared out of its own preview, which goes on reading from the disk.
+    enum Purpose: String {
+        case sharing = "received", previewing = "received-preview"
+    }
 
-    static func write(_ data: Data, named name: String, mimeType: String) -> URL? {
+    static func write(_ data: Data, named name: String, mimeType: String, for purpose: Purpose) -> URL? {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(purpose.rawValue, isDirectory: true)
         let url = folder.appendingPathComponent(fileName(name, mimeType: mimeType))
         do {
             try? FileManager.default.removeItem(at: folder)
