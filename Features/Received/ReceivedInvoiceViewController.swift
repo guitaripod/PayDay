@@ -1,4 +1,3 @@
-import CoreImage.CIFilterBuiltins
 import QuickLook
 import UIKit
 import PayDayCore
@@ -201,7 +200,7 @@ final class ReceivedInvoiceViewController: UIViewController {
         if !transfer.bic.isEmpty { card.add(copyRow("BIC", transfer.bic)) }
         for row in amountRows() { card.add(row) }
         card.add(copyRow(String(localized: "Reference", comment: "Bank transfer field: the text the recipient sees (Verwendungszweck)"), reference))
-        if invoice.installments.isEmpty, let payload = GiroCode.payload(for: invoice), let code = Self.qrCode(payload) {
+        if invoice.installments.isEmpty, let payload = GiroCode.payload(for: invoice), let code = QRCode(payload)?.picture() {
             card.addSeparator()
             card.add(giroCodeRow(code))
         }
@@ -279,28 +278,6 @@ final class ReceivedInvoiceViewController: UIViewController {
         row.spacing = DesignSystem.Spacing.m
         row.alignment = .center
         return row
-    }
-
-    /// The code with the white margin scanners need, at a size a shared picture stays sharp in.
-    private static func qrCode(_ payload: String) -> UIImage? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(payload.utf8)
-        filter.correctionLevel = "M"
-        guard let output = filter.outputImage else { return nil }
-        let scale: CGFloat = 12
-        let margin: CGFloat = 4 * scale
-        let scaled = output.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-        guard let code = CIContext().createCGImage(scaled, from: scaled.extent) else { return nil }
-        let size = CGSize(width: scaled.extent.width + margin * 2, height: scaled.extent.height + margin * 2)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        return UIGraphicsImageRenderer(size: size, format: format).image { context in
-            UIColor.white.setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-            context.cgContext.interpolationQuality = .none
-            UIImage(cgImage: code).draw(in: CGRect(origin: CGPoint(x: margin, y: margin), size: scaled.extent.size))
-        }
     }
 
     private func paidButtonRow() -> UIView {

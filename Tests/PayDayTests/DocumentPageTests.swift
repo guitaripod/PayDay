@@ -44,7 +44,10 @@ struct DocumentPageTests {
     /// The text of every QR code on the first page.
     private func codes(on invoice: Invoice) throws -> [String] {
         let document = try #require(PDFPicture.document(in: InvoicePDFRenderer().render(invoice)))
-        let image = try #require(PDFPicture.page(1, of: document, width: 1654))
+        return try codes(in: try #require(PDFPicture.page(1, of: document, width: 1654)))
+    }
+
+    private func codes(in image: CGImage) throws -> [String] {
         let detector = try #require(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]))
         return detector.features(in: CIImage(cgImage: image)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
     }
@@ -73,6 +76,14 @@ struct DocumentPageTests {
         let brazil = quote("BR", .invoice), germany = quote("DE", .invoice)
         #expect(try codes(on: brazil) == [try #require(PixCode.payload(for: brazil))])
         #expect(try codes(on: germany) == [try #require(GiroCode.payload(for: germany))])
+    }
+
+    @Test("The code of a received invoice, shared as a picture, still pays the same transfer")
+    func sharedCode() throws {
+        let payload = try #require(GiroCode.payload(for: quote("DE", .invoice)))
+        let picture = try #require(QRCode(payload)?.picture().cgImage)
+        #expect(picture.width == picture.height && picture.width > 500)
+        #expect(try codes(in: picture) == [payload])
     }
 
     @Test("A quote, a receipt and a settled invoice carry no code to pay with")

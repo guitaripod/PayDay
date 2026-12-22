@@ -19,6 +19,24 @@ struct QRCode {
         isDark = stride(from: 0, to: pixels.count, by: 4).map { pixels[$0] < 128 }
     }
 
+    /// The code on white with the margin scanners need, at a size a shared picture stays sharp in.
+    func picture() -> UIImage {
+        let unit: CGFloat = 12
+        let margin = 4 * unit
+        let edge = CGFloat(side) * unit
+        let paper = CGRect(x: 0, y: 0, width: edge + margin * 2, height: edge + margin * 2)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: paper.size, format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(paper)
+            context.cgContext.setShouldAntialias(false)
+            UIColor.black.setFill()
+            path(in: paper.insetBy(dx: margin, dy: margin)).fill()
+        }
+    }
+
     /// The dark squares inside `frame`, neighbours in a row joined so no seam shows between them.
     func path(in frame: CGRect) -> UIBezierPath {
         let unit = frame.width / CGFloat(side)
