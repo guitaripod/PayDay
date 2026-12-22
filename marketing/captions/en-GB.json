@@ -1,29 +1,41 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "E-invoices for Germany",
-    "subtitle": "ZUGFeRD PDF and XRechnung, checked against the official rules."
+  "01-mail": {
+    "headline": "Open EML files\nas emails",
+    "kicker": "The words, the date and every attachment",
+    "screen": "mail",
+    "source": "mail"
   },
-  "editor": {
-    "title": "A compliant invoice in a minute",
-    "subtitle": "Date of supply, tax number and a full EN 16931 VAT engine."
+  "02-signed": {
+    "headline": "See who signed\na P7M file",
+    "kicker": "And whether it has changed since",
+    "screen": "signers"
   },
-  "dashboard": {
-    "title": "Ready for 2027 and 2028",
-    "subtitle": "Germany's e-invoice mandate: what applies to you, and when."
+  "03-xml": {
+    "headline": "Read XML\nwithout the code",
+    "kicker": "Every field in plain sight, with search",
+    "screen": "order",
+    "source": "order"
   },
-  "preview-ic": {
-    "title": "Reverse charge, done right",
-    "subtitle": "Invoice EU clients with live VIES VAT checks."
+  "04-received": {
+    "headline": "E-invoices\nin plain words",
+    "kicker": "What to pay, to whom and by when",
+    "screen": "received"
   },
-  "list": {
-    "title": "Free and unlimited",
-    "subtitle": "Invoices, estimates, clients, your logo. Pro adds e-invoices."
+  "05-account": {
+    "headline": "Warns about\na new account",
+    "kicker": "Before you pay the wrong people",
+    "screen": "changed"
+  },
+  "06-quote": {
+    "headline": "Estimates\nin a minute",
+    "kicker": "With your logo, ready to sign",
+    "screen": "quote-form",
+    "page": "quote"
+  },
+  "07-receipt": {
+    "headline": "Receipts\non the spot",
+    "kicker": "Who paid, how much and what for",
+    "screen": "receipt-form",
+    "page": "receipt"
   }
 }

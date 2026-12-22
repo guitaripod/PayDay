@@ -1,29 +1,40 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "E-faktury dla Niemiec",
-    "subtitle": "PDF ZUGFeRD i XRechnung, sprawdzone według oficjalnych zasad."
+  "01-received": {
+    "headline": "Faktury z KSeF\nbez kodu XML",
+    "kicker": "Kto, ile, do kiedy i na jakie konto",
+    "screen": "received",
+    "source": "received"
   },
-  "editor": {
-    "title": "Zgodna faktura w minutę",
-    "subtitle": "Data dostawy, numer podatkowy i silnik VAT EN 16931."
+  "02-pay": {
+    "headline": "Od razu wiesz,\nco zapłacić",
+    "kicker": "Kwota, konto i tytuł gotowe do skopiowania",
+    "screen": "pay"
   },
-  "dashboard": {
-    "title": "Gotowe na 2027 i 2028",
-    "subtitle": "Obowiązek e-faktur w Niemczech: co dotyczy Ciebie i kiedy."
+  "03-account": {
+    "headline": "Ostrzega przed\nnowym kontem",
+    "kicker": "Zanim pieniądze trafią do oszusta",
+    "screen": "changed"
   },
-  "preview-ic": {
-    "title": "Odwrotne obciążenie, poprawnie",
-    "subtitle": "Fakturuj klientów z UE z weryfikacją VIES na żywo."
+  "04-quote": {
+    "headline": "Oferta gotowa\nw minutę",
+    "kicker": "Z Twoim logo, do podpisu przez klienta",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "list": {
-    "title": "Za darmo i bez limitów",
-    "subtitle": "Faktury, oferty, klienci, twoje logo. Pro dodaje e-faktury."
+  "05-receipt": {
+    "headline": "Pokwitowanie\nod ręki",
+    "kicker": "Kto zapłacił, ile i za co",
+    "screen": "receipt-form",
+    "page": "receipt"
+  },
+  "06-list": {
+    "headline": "Kto jeszcze\nnie zapłacił?",
+    "kicker": "Wysłane, opłacone i po terminie",
+    "screen": "list"
+  },
+  "07-mail": {
+    "headline": "Otwiera też\npliki EML",
+    "kicker": "Wiadomości ze wszystkimi załącznikami",
+    "screen": "mail"
   }
 }

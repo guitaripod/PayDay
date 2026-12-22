@@ -1,29 +1,35 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "德国电子发票",
-    "subtitle": "ZUGFeRD PDF 与 XRechnung，符合官方规则。"
+  "01-quote": {
+    "headline": "一分钟\n开好报价单",
+    "kicker": "放上标志，存成 PDF 或图片",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "editor": {
-    "title": "一分钟开出合规发票",
-    "subtitle": "供应日期、税号，以及完整的 EN 16931 增值税引擎。"
+  "02-invoice": {
+    "headline": "报价单直接\n变发票",
+    "kicker": "点一下就好，不用重输",
+    "screen": "invoice-form",
+    "page": "invoice"
   },
-  "dashboard": {
-    "title": "为 2027 和 2028 做好准备",
-    "subtitle": "德国电子发票强制令：哪些适用于你，何时生效。"
+  "03-receipt": {
+    "headline": "收据\n当场开好",
+    "kicker": "谁付的、付了多少、为了什么",
+    "screen": "receipt-form",
+    "page": "receipt"
   },
-  "preview-ic": {
-    "title": "正确处理反向征税",
-    "subtitle": "开具发票给欧盟客户，实时核查 VIES 增值税号。"
+  "04-business": {
+    "headline": "放上标志\n和印章",
+    "kicker": "印章和签名是 Pro 功能",
+    "screen": "business"
   },
-  "list": {
-    "title": "免费且无限制",
-    "subtitle": "发票、报价、客户、你的标志。Pro 支持电子发票。"
+  "05-list": {
+    "headline": "谁还没付款\n一看就知道",
+    "kicker": "已发送、已付款、已逾期",
+    "screen": "list"
+  },
+  "06-files": {
+    "headline": "收到的文件\n也能打开",
+    "kicker": "EML 邮件、XML、P7M 签名文件",
+    "screen": "mail"
   }
 }

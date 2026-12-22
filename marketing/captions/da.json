@@ -1,29 +1,40 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "E-fakturaer til Tyskland",
-    "subtitle": "ZUGFeRD-PDF og XRechnung, tjekket mod de officielle regler."
+  "01-invoice": {
+    "headline": "Fakturaen klar\npå et minut",
+    "kicker": "Med dit logo, som PDF eller billede",
+    "screen": "invoice-form",
+    "page": "invoice"
   },
-  "editor": {
-    "title": "En korrekt faktura på et minut",
-    "subtitle": "Leveringsdato, skatte-ID og en fuld EN 16931-momsmotor."
+  "02-quote": {
+    "headline": "Fra tilbud\ntil faktura",
+    "kicker": "Ét tryk, intet skal skrives igen",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "dashboard": {
-    "title": "Klar til 2027 og 2028",
-    "subtitle": "Tysklands e-fakturakrav: hvad der gælder for dig, og hvornår."
+  "03-receipt": {
+    "headline": "Kvittering\npå stedet",
+    "kicker": "Hvem der betalte, hvor meget og for hvad",
+    "screen": "receipt-form",
+    "page": "receipt"
   },
-  "preview-ic": {
-    "title": "Omvendt betalingspligt, korrekt",
-    "subtitle": "Fakturer EU-kunder med live VIES-momstjek."
+  "04-business": {
+    "headline": "Dit logo,\ndin underskrift",
+    "kicker": "På hver side. Underskriften følger med Pro.",
+    "screen": "business"
   },
-  "list": {
-    "title": "Gratis og uden grænser",
-    "subtitle": "Fakturaer, tilbud, kunder, dit logo. Pro tilføjer e-fakturaer."
+  "05-list": {
+    "headline": "Se, hvem der\nikke har betalt",
+    "kicker": "Sendt, betalt og forfaldent på én liste",
+    "screen": "list"
+  },
+  "06-received": {
+    "headline": "Læs fakturaer\nfra Peppol",
+    "kicker": "Hvad du skal betale, til hvem og hvornår",
+    "screen": "received"
+  },
+  "07-mail": {
+    "headline": "Åbn EML-filer\nsom e-mails",
+    "kicker": "Med alle vedhæftede filer",
+    "screen": "mail"
   }
 }

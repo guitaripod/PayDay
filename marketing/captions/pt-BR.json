@@ -1,29 +1,34 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "Notas eletrônicas para a Alemanha",
-    "subtitle": "PDF ZUGFeRD e XRechnung, verificados com as regras oficiais."
+  "01-quote": {
+    "headline": "Orçamentos\nem um minuto",
+    "kicker": "Com o seu logo, prontos para assinar",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "editor": {
-    "title": "Fatura em conformidade em 1 minuto",
-    "subtitle": "Data da operação, número fiscal e motor de IVA EN 16931 completo."
+  "02-pix": {
+    "headline": "Receba\npor Pix",
+    "kicker": "O QR Code já vai na fatura",
+    "screen": "invoice"
   },
-  "dashboard": {
-    "title": "Pronto para 2027 e 2028",
-    "subtitle": "Obrigatoriedade da nota eletrônica na Alemanha: o que vale para você."
+  "03-receipt": {
+    "headline": "Recibo\nna hora",
+    "kicker": "Quem pagou, quanto e por quê",
+    "screen": "receipt-form",
+    "page": "receipt"
   },
-  "preview-ic": {
-    "title": "Reverse charge feito certo",
-    "subtitle": "Fature clientes da UE com verificação VIES de IVA em tempo real."
+  "04-business": {
+    "headline": "Seu logo,\nsua assinatura",
+    "kicker": "Em todas as páginas. A assinatura vem com o Pro.",
+    "screen": "business"
   },
-  "list": {
-    "title": "Grátis e sem limites",
-    "subtitle": "Faturas, orçamentos, clientes, seu logo. Pro adiciona e-faturas."
+  "05-list": {
+    "headline": "Veja quem\nainda não pagou",
+    "kicker": "Enviadas, pagas e vencidas num só lugar",
+    "screen": "list"
+  },
+  "06-files": {
+    "headline": "Abra os arquivos\nque você recebe",
+    "kicker": "E-mails EML, XML e P7M",
+    "screen": "mail"
   }
 }

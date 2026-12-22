@@ -1,29 +1,40 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "E-facturen voor Duitsland",
-    "subtitle": "ZUGFeRD-PDF en XRechnung, gecontroleerd op de officiële regels."
+  "01-received": {
+    "headline": "Peppol-facturen\ngewoon lezen",
+    "kicker": "Wat je betaalt, aan wie en wanneer",
+    "screen": "received",
+    "source": "received"
   },
-  "editor": {
-    "title": "Een conforme factuur in een minuut",
-    "subtitle": "Leverdatum, btw-nummer en een volledige EN 16931 btw-engine."
+  "02-pay": {
+    "headline": "Scan de code\nen betaal",
+    "kicker": "Bedrag, IBAN en omschrijving staan klaar",
+    "screen": "pay"
   },
-  "dashboard": {
-    "title": "Klaar voor 2027 en 2028",
-    "subtitle": "De Duitse e-factureringsplicht: wat voor jou geldt, en wanneer."
+  "03-account": {
+    "headline": "Waarschuwt bij\neen nieuw IBAN",
+    "kicker": "Voordat je de verkeerde betaalt",
+    "screen": "changed"
   },
-  "preview-ic": {
-    "title": "Verlegging goed geregeld",
-    "subtitle": "Factureer EU-klanten met live VIES-btw-controles."
+  "04-quote": {
+    "headline": "Offerte klaar\nin een minuut",
+    "kicker": "Met je logo, klaar om te tekenen",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "list": {
-    "title": "Gratis en onbeperkt",
-    "subtitle": "Facturen, offertes, klanten, je logo. Pro voegt e-facturen toe."
+  "05-receipt": {
+    "headline": "Kwitantie\nter plekke",
+    "kicker": "Wie betaalde, hoeveel en waarvoor",
+    "screen": "receipt-form",
+    "page": "receipt"
+  },
+  "06-list": {
+    "headline": "Zie wie nog\nmoet betalen",
+    "kicker": "Verzonden, betaald en te laat op een rij",
+    "screen": "list"
+  },
+  "07-mail": {
+    "headline": "Opent ook\nEML-bestanden",
+    "kicker": "E-mails met alle bijlagen",
+    "screen": "mail"
   }
 }

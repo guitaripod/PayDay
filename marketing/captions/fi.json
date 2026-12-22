@@ -1,29 +1,40 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "Sähkölaskut Saksaan",
-    "subtitle": "ZUGFeRD-PDF ja XRechnung, tarkistettu virallisten sääntöjen mukaan."
+  "01-invoice": {
+    "headline": "Lasku valmis\nminuutissa",
+    "kicker": "Omalla logolla, PDF:nä tai kuvana",
+    "screen": "invoice-form",
+    "page": "invoice"
   },
-  "editor": {
-    "title": "Oikea lasku minuutissa",
-    "subtitle": "Toimituspäivä, verotunnus ja täysi EN 16931 ALV-moottori."
+  "02-quote": {
+    "headline": "Tarjouksesta\nlaskuksi",
+    "kicker": "Yhdellä painalluksella, mitään toistamatta",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "dashboard": {
-    "title": "Valmis vuosiin 2027 ja 2028",
-    "subtitle": "Saksan sähkölaskuvelvoite: mikä koskee sinua ja milloin."
+  "03-receipt": {
+    "headline": "Kuitti heti\npaikan päällä",
+    "kicker": "Kuka maksoi, kuinka paljon ja mistä",
+    "screen": "receipt-form",
+    "page": "receipt"
   },
-  "preview-ic": {
-    "title": "Käännetty verovelvollisuus oikein",
-    "subtitle": "Laskuta EU-asiakkaita reaaliaikaisilla VIES-ALV-tarkistuksilla."
+  "04-business": {
+    "headline": "Oma logo ja\nallekirjoitus",
+    "kicker": "Joka sivulla. Allekirjoitus kuuluu Prohon.",
+    "screen": "business"
   },
-  "list": {
-    "title": "Ilmainen ja rajoittamaton",
-    "subtitle": "Laskut, tarjoukset, asiakkaat, logosi. Pro lisää sähkölaskut."
+  "05-list": {
+    "headline": "Näe, kuka ei\nole maksanut",
+    "kicker": "Lähetetyt, maksetut ja erääntyneet",
+    "screen": "list"
+  },
+  "06-received": {
+    "headline": "Lue laskut\nPeppolista",
+    "kicker": "Mitä maksat, kenelle ja milloin",
+    "screen": "received"
+  },
+  "07-mail": {
+    "headline": "Avaa EML-\nsähköpostit",
+    "kicker": "Kaikkine liitteineen",
+    "screen": "mail"
   }
 }

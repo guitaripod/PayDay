@@ -1,29 +1,34 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "ドイツの電子インボイス",
-    "subtitle": "ZUGFeRDのPDFとXRechnung、公式ルールに準拠。"
+  "01-receipt": {
+    "headline": "領収書を\n1分で作成",
+    "kicker": "宛名も但し書きも、ロゴ入りで",
+    "screen": "receipt-form",
+    "page": "receipt"
   },
-  "editor": {
-    "title": "1分で準拠した請求書",
-    "subtitle": "納品日、税番号、EN 16931準拠の消費税エンジン搭載。"
+  "02-quote": {
+    "headline": "見積書から\n請求書へ",
+    "kicker": "ボタンひとつで、打ち直しなし",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "dashboard": {
-    "title": "2027年と2028年に備える",
-    "subtitle": "ドイツの電子請求義務：あなたに適用される内容と時期。"
+  "03-invoice": {
+    "headline": "登録番号と\n税率別の消費税",
+    "kicker": "インボイス制度の記載事項に対応",
+    "screen": "invoice"
   },
-  "preview-ic": {
-    "title": "リバースチャージを正しく処理",
-    "subtitle": "ライブのVIES付加価値税チェックでEU顧客に請求。"
+  "04-business": {
+    "headline": "ロゴと印影を\n書類に",
+    "kicker": "印影と署名はProで使えます",
+    "screen": "business"
   },
-  "list": {
-    "title": "無料・無制限",
-    "subtitle": "請求書、見積書、顧客、ロゴ。Proで電子インボイスに対応。"
+  "05-list": {
+    "headline": "未入金が\nひと目で",
+    "kicker": "送信済み・支払済み・期限超過",
+    "screen": "list"
+  },
+  "06-files": {
+    "headline": "届いた書類も\nそのまま開く",
+    "kicker": "EMLメール、XML、署名付きファイル",
+    "screen": "mail"
   }
 }

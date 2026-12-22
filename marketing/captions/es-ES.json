@@ -1,29 +1,35 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "E-facturas para Alemania",
-    "subtitle": "PDF ZUGFeRD y XRechnung, validados con las normas oficiales."
+  "01-quote": {
+    "headline": "Presupuestos\nen un minuto",
+    "kicker": "Con tu logo, listos para firmar",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "editor": {
-    "title": "Factura conforme en un minuto",
-    "subtitle": "Fecha de entrega, número fiscal y motor de IVA EN 16931 completo."
+  "02-invoice": {
+    "headline": "De presupuesto\na factura",
+    "kicker": "Con un toque, sin volver a escribir nada",
+    "screen": "invoice-form",
+    "page": "invoice"
   },
-  "dashboard": {
-    "title": "Listo para 2027 y 2028",
-    "subtitle": "Factura electrónica obligatoria en Alemania: qué te afecta y cuándo."
+  "03-receipt": {
+    "headline": "Recibos\nal momento",
+    "kicker": "Quién pagó, cuánto y por qué",
+    "screen": "receipt-form",
+    "page": "receipt"
   },
-  "preview-ic": {
-    "title": "Inversión del sujeto pasivo",
-    "subtitle": "Factura a clientes de la UE con comprobaciones VIES en vivo."
+  "04-business": {
+    "headline": "Tu logo\ny tu firma",
+    "kicker": "En cada página. La firma viene con Pro.",
+    "screen": "business"
   },
-  "list": {
-    "title": "Gratis y sin límites",
-    "subtitle": "Facturas, presupuestos, clientes, tu logo. Pro añade e-facturas."
+  "05-list": {
+    "headline": "Mira quién\nte debe dinero",
+    "kicker": "Enviadas, pagadas y vencidas de un vistazo",
+    "screen": "list"
+  },
+  "06-files": {
+    "headline": "Abre los archivos\nque te mandan",
+    "kicker": "Correos EML, facturas XML y P7M",
+    "screen": "mail"
   }
 }

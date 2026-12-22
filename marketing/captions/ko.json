@@ -1,29 +1,35 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "독일 전자 송장",
-    "subtitle": "ZUGFeRD PDF와 XRechnung, 공식 규정에 맞게 검증."
+  "01-quote": {
+    "headline": "견적서를\n1분 만에",
+    "kicker": "로고를 넣어 PDF나 이미지로",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "editor": {
-    "title": "1분 만에 규정 준수 송장",
-    "subtitle": "공급일, 세금 번호, 완전한 EN 16931 부가세 엔진."
+  "02-invoice": {
+    "headline": "거래명세서로\n바로 전환",
+    "kicker": "견적서를 다시 입력할 필요 없이",
+    "screen": "invoice-form",
+    "page": "invoice"
   },
-  "dashboard": {
-    "title": "2027년과 2028년 준비 완료",
-    "subtitle": "독일 전자 송장 의무: 내게 적용되는 내용과 시기."
+  "03-receipt": {
+    "headline": "영수증도\n그 자리에서",
+    "kicker": "누가 얼마를 무엇 때문에 냈는지",
+    "screen": "receipt-form",
+    "page": "receipt"
   },
-  "preview-ic": {
-    "title": "역부과 과세, 바르게 처리",
-    "subtitle": "실시간 VIES 부가세 확인으로 EU 고객에게 청구."
+  "04-business": {
+    "headline": "로고와 도장을\n문서마다",
+    "kicker": "도장과 서명은 Pro에서 제공",
+    "screen": "business"
   },
-  "list": {
-    "title": "무료, 무제한",
-    "subtitle": "송장, 견적서, 고객, 로고. Pro에서 전자 송장 추가."
+  "05-list": {
+    "headline": "미수금을\n한눈에",
+    "kicker": "발송, 결제 완료, 연체를 한 목록에서",
+    "screen": "list"
+  },
+  "06-files": {
+    "headline": "받은 파일도\n바로 열기",
+    "kicker": "EML 이메일, XML, 전자서명 파일",
+    "screen": "mail"
   }
 }

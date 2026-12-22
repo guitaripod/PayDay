@@ -1,29 +1,40 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "E-Rechnungen für Deutschland",
-    "subtitle": "ZUGFeRD-PDF und XRechnung, geprüft nach den offiziellen Regeln."
+  "01-received": {
+    "headline": "E-Rechnungen\neinfach lesen",
+    "kicker": "XRechnung, ZUGFeRD und Peppol im Klartext",
+    "screen": "received",
+    "source": "received"
   },
-  "editor": {
-    "title": "Korrekte Rechnung in einer Minute",
-    "subtitle": "Leistungsdatum, Steuernummer und volle EN-16931-Steuerlogik."
+  "02-pay": {
+    "headline": "Mit GiroCode\nbezahlen",
+    "kicker": "Betrag, IBAN und Zweck sind schon drin",
+    "screen": "pay"
   },
-  "dashboard": {
-    "title": "Bereit für 2027 und 2028",
-    "subtitle": "Die E-Rechnungspflicht: was für Sie gilt und ab wann."
+  "03-account": {
+    "headline": "Warnt vor\nneuer IBAN",
+    "kicker": "Bevor Geld an die Falschen geht",
+    "screen": "changed"
   },
-  "preview-ic": {
-    "title": "Reverse Charge, richtig gemacht",
-    "subtitle": "EU-Kunden mit Live-Prüfung der USt-IdNr. über VIES."
+  "04-write": {
+    "headline": "E-Rechnungen\nselbst schreiben",
+    "kicker": "ZUGFeRD und XRechnung mit Pro, geprüft",
+    "screen": "invoice"
   },
-  "list": {
-    "title": "Kostenlos und unbegrenzt",
-    "subtitle": "Rechnungen, Angebote, Kunden, Ihr Logo. Pro bringt E-Rechnungen."
+  "05-quote": {
+    "headline": "Angebote\nin einer Minute",
+    "kicker": "Ein Tipp macht daraus eine Rechnung",
+    "screen": "quote-form",
+    "page": "quote"
+  },
+  "06-receipt": {
+    "headline": "Quittungen\nsofort zur Hand",
+    "kicker": "Wer bezahlt hat, wie viel und wofür",
+    "screen": "receipt-form",
+    "page": "receipt"
+  },
+  "07-mail": {
+    "headline": "Öffnet auch\nEML-Dateien",
+    "kicker": "E-Mails mit allen Anhängen, auch P7M",
+    "screen": "mail"
   }
 }

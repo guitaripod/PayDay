@@ -1,29 +1,40 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "E-fatture per la Germania",
-    "subtitle": "PDF ZUGFeRD e XRechnung, verificati secondo le regole ufficiali."
+  "01-received": {
+    "headline": "Apri file P7M\ne fatture XML",
+    "kicker": "Quello che c’è dentro, in chiaro",
+    "screen": "received",
+    "source": "received"
   },
-  "editor": {
-    "title": "Fattura conforme in un minuto",
-    "subtitle": "Data di fornitura, numero fiscale e motore IVA EN 16931 completo."
+  "02-signed": {
+    "headline": "Vedi chi\nha firmato",
+    "kicker": "E se il file è cambiato dopo la firma",
+    "screen": "signers"
   },
-  "dashboard": {
-    "title": "Pronto per il 2027 e il 2028",
-    "subtitle": "L'obbligo di e-fattura in Germania: cosa ti riguarda e quando."
+  "03-mail": {
+    "headline": "Leggi la PEC\ne i file EML",
+    "kicker": "Testo, data e allegati, anche firmati",
+    "screen": "mail"
   },
-  "preview-ic": {
-    "title": "Reverse charge fatto bene",
-    "subtitle": "Fattura i clienti UE con verifiche VIES IVA in tempo reale."
+  "04-account": {
+    "headline": "Avvisa se\nl’IBAN è nuovo",
+    "kicker": "Prima che paghi la persona sbagliata",
+    "screen": "changed"
   },
-  "list": {
-    "title": "Gratis e senza limiti",
-    "subtitle": "Fatture, preventivi, clienti, il tuo logo. Pro aggiunge le e-fatture."
+  "05-quote": {
+    "headline": "Preventivi\nin un minuto",
+    "kicker": "Con il tuo logo, pronti da firmare",
+    "screen": "quote-form",
+    "page": "quote"
+  },
+  "06-receipt": {
+    "headline": "Una ricevuta\nin un attimo",
+    "kicker": "Chi ha pagato, quanto e per cosa",
+    "screen": "receipt-form",
+    "page": "receipt"
+  },
+  "07-xml": {
+    "headline": "Ogni altro XML\nvoce per voce",
+    "kicker": "Con la ricerca, senza codice",
+    "screen": "order"
   }
 }

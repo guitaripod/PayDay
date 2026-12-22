@@ -1,29 +1,34 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "E-invoices for Germany",
-    "subtitle": "ZUGFeRD PDF and XRechnung, checked against the official rules."
+  "01-receipt": {
+    "headline": "Receipts\nin a minute",
+    "kicker": "With your logo, what was paid and how",
+    "screen": "receipt-form",
+    "page": "receipt"
   },
-  "editor": {
-    "title": "A compliant invoice in a minute",
-    "subtitle": "Date of supply, tax number and a full EN 16931 VAT engine."
+  "02-quote": {
+    "headline": "Estimates\nclients can sign",
+    "kicker": "One press turns them into an invoice",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "dashboard": {
-    "title": "Ready for 2027 and 2028",
-    "subtitle": "Germany's e-invoice mandate: what applies to you, and when."
+  "03-business": {
+    "headline": "Your logo,\nyour signature",
+    "kicker": "On every page. The signature comes with Pro.",
+    "screen": "business"
   },
-  "preview-ic": {
-    "title": "Reverse charge, done right",
-    "subtitle": "Invoice EU clients with live VIES VAT checks."
+  "04-list": {
+    "headline": "See who\nstill owes you",
+    "kicker": "Sent, paid and overdue at a glance",
+    "screen": "list"
   },
-  "list": {
-    "title": "Free and unlimited",
-    "subtitle": "Invoices, estimates, clients, your logo. Pro adds e-invoices."
+  "05-deposit": {
+    "headline": "Deposit paid?\nIt does the math",
+    "kicker": "The invoice shows what is left to pay",
+    "screen": "invoice"
+  },
+  "06-files": {
+    "headline": "Opens the files\nyou are sent",
+    "kicker": "Emails, e-invoices and signed files",
+    "screen": "mail"
   }
 }

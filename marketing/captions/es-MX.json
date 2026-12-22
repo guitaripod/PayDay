@@ -1,0 +1,35 @@
+{
+  "01-quote": {
+    "headline": "Cotizaciones\nen un minuto",
+    "kicker": "Con tu logo, listas para firmar",
+    "screen": "quote-form",
+    "page": "quote"
+  },
+  "02-receipt": {
+    "headline": "Recibos de pago\nal momento",
+    "kicker": "Quién pagó, cuánto y por qué",
+    "screen": "receipt-form",
+    "page": "receipt"
+  },
+  "03-business": {
+    "headline": "Tu logo\ny tu firma",
+    "kicker": "En cada página. La firma viene con Pro.",
+    "screen": "business"
+  },
+  "04-received": {
+    "headline": "Lee el XML\nde tus facturas",
+    "kicker": "El CFDI, claro como una factura en papel",
+    "screen": "received",
+    "source": "received"
+  },
+  "05-list": {
+    "headline": "Mira quién\nte debe dinero",
+    "kicker": "Enviadas, pagadas y vencidas de un vistazo",
+    "screen": "list"
+  },
+  "06-mail": {
+    "headline": "Abre los correos\nque guardaste",
+    "kicker": "Archivos EML con todos sus adjuntos",
+    "screen": "mail"
+  }
+}

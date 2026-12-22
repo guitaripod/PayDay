@@ -1,29 +1,40 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "E-fakturaer for Tyskland",
-    "subtitle": "ZUGFeRD-PDF og XRechnung, kontrollert mot de offisielle reglene."
+  "01-invoice": {
+    "headline": "Fakturaen klar\npå ett minutt",
+    "kicker": "Med logoen din, som PDF eller bilde",
+    "screen": "invoice-form",
+    "page": "invoice"
   },
-  "editor": {
-    "title": "En korrekt faktura på ett minutt",
-    "subtitle": "Leveringsdato, MVA-nummer og en komplett EN 16931-MVA-motor."
+  "02-quote": {
+    "headline": "Fra tilbud\ntil faktura",
+    "kicker": "Ett trykk, ingenting å skrive på nytt",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "dashboard": {
-    "title": "Klar for 2027 og 2028",
-    "subtitle": "Tysklands e-fakturakrav: hva som gjelder for deg, og når."
+  "03-receipt": {
+    "headline": "Kvittering\npå stedet",
+    "kicker": "Hvem som betalte, hvor mye og for hva",
+    "screen": "receipt-form",
+    "page": "receipt"
   },
-  "preview-ic": {
-    "title": "Omvendt avgiftsplikt, riktig gjort",
-    "subtitle": "Fakturer EU-kunder med live VIES-MVA-kontroller."
+  "04-business": {
+    "headline": "Din logo,\ndin signatur",
+    "kicker": "På hver side. Signaturen følger med Pro.",
+    "screen": "business"
   },
-  "list": {
-    "title": "Gratis og uten grenser",
-    "subtitle": "Fakturaer, tilbud, kunder, logoen din. Pro legger til e-fakturaer."
+  "05-list": {
+    "headline": "Se hvem som\nikke har betalt",
+    "kicker": "Sendt, betalt og forfalt i én liste",
+    "screen": "list"
+  },
+  "06-received": {
+    "headline": "Les fakturaer\nfra Peppol",
+    "kicker": "Hva du skal betale, til hvem og når",
+    "screen": "received"
+  },
+  "07-mail": {
+    "headline": "Åpne EML-filer\nsom e-post",
+    "kicker": "Med alle vedlegg",
+    "screen": "mail"
   }
 }

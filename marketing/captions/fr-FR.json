@@ -1,29 +1,40 @@
 {
-  "order": [
-    "preview",
-    "editor",
-    "dashboard",
-    "preview-ic",
-    "list"
-  ],
-  "preview": {
-    "title": "E-factures pour l'Allemagne",
-    "subtitle": "PDF ZUGFeRD et XRechnung, conformes aux règles officielles."
+  "01-quote": {
+    "headline": "Un devis prêt\nen une minute",
+    "kicker": "Avec votre logo, à signer par le client",
+    "screen": "quote-form",
+    "page": "quote"
   },
-  "editor": {
-    "title": "Une facture conforme en une minute",
-    "subtitle": "Date de livraison, numéro fiscal et moteur TVA EN 16931 complet."
+  "02-invoice": {
+    "headline": "Du devis\nà la facture",
+    "kicker": "En un geste, sans rien ressaisir",
+    "screen": "invoice-form",
+    "page": "invoice"
   },
-  "dashboard": {
-    "title": "Prêt pour 2027 et 2028",
-    "subtitle": "E-facturation en Allemagne : ce qui vous concerne, et quand."
+  "03-receipt": {
+    "headline": "Un reçu\nsur-le-champ",
+    "kicker": "Qui a payé, combien et pour quoi",
+    "screen": "receipt-form",
+    "page": "receipt"
   },
-  "preview-ic": {
-    "title": "Autoliquidation, bien gérée",
-    "subtitle": "Facturez vos clients UE avec vérification VIES en direct."
+  "04-business": {
+    "headline": "Votre logo,\nvotre signature",
+    "kicker": "Sur chaque page. La signature avec Pro.",
+    "screen": "business"
   },
-  "list": {
-    "title": "Gratuit et illimité",
-    "subtitle": "Factures, devis, clients, votre logo. Pro ajoute la e-facturation."
+  "05-list": {
+    "headline": "Voyez qui doit\nencore payer",
+    "kicker": "Envoyées, payées ou en retard",
+    "screen": "list"
+  },
+  "06-received": {
+    "headline": "Lisez les factures\nFactur-X reçues",
+    "kicker": "Le montant, l’IBAN et les contrôles",
+    "screen": "received"
+  },
+  "07-mail": {
+    "headline": "Ouvrez aussi\nles fichiers EML",
+    "kicker": "Les e-mails avec leurs pièces jointes",
+    "screen": "mail"
   }
 }
