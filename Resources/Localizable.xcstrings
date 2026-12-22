@@ -14639,108 +14639,108 @@
         }
       }
     },
-    "Every business in Germany must be able to receive e-invoices since 1 January 2025. Companies above €800,000 turnover must issue them from 1 January 2027, everyone else from 1 January 2028. ZUGFeRD / Factur-X and XRechnung are the accepted formats." : {
+    "Every business in Germany must be able to receive e-invoices since 1 January 2025. Companies above €800,000 turnover must issue them from 1 January 2027, everyone else from 1 January 2028. Small businesses under § 19 UStG do not have to issue them. ZUGFeRD / Factur-X and XRechnung are the accepted formats." : {
       "localizations" : {
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enhver virksomhed i Tyskland skal kunne modtage e-fakturaer fra 1. januar 2025. Virksomheder med en omsætning over 800.000 € skal udstede dem fra 1. januar 2027, alle andre fra 1. januar 2028. ZUGFeRD / Factur-X og XRechnung er de godkendte formater."
+            "value" : "Enhver virksomhed i Tyskland skal kunne modtage e-fakturaer fra 1. januar 2025. Virksomheder med en omsætning over 800.000 € skal udstede dem fra 1. januar 2027, alle andre fra 1. januar 2028. Små virksomheder efter § 19 UStG er fritaget for at udstede dem. ZUGFeRD / Factur-X og XRechnung er de godkendte formater."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jedes Unternehmen in Deutschland muss seit dem 1. Januar 2025 E-Rechnungen empfangen können. Unternehmen mit einem Umsatz über 800.000 € müssen sie ab 1. Januar 2027 ausstellen, alle anderen ab 1. Januar 2028. ZUGFeRD / Factur-X und XRechnung sind die zulässigen Formate."
+            "value" : "Jedes Unternehmen in Deutschland muss seit dem 1. Januar 2025 E-Rechnungen empfangen können. Unternehmen mit einem Umsatz über 800.000 € müssen sie ab 1. Januar 2027 ausstellen, alle anderen ab 1. Januar 2028. Kleinunternehmer nach § 19 UStG sind vom Ausstellen ausgenommen. ZUGFeRD / Factur-X und XRechnung sind die zulässigen Formate."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toda empresa en Alemania debe poder recibir facturas electrónicas desde el 1 de enero de 2025. Las empresas con una facturación superior a 800.000 € deben emitirlas a partir del 1 de enero de 2027, y el resto desde el 1 de enero de 2028. ZUGFeRD / Factur-X y XRechnung son los formatos aceptados."
+            "value" : "Toda empresa en Alemania debe poder recibir facturas electrónicas desde el 1 de enero de 2025. Las empresas con una facturación superior a 800.000 € deben emitirlas a partir del 1 de enero de 2027, y el resto desde el 1 de enero de 2028. Las pequeñas empresas del § 19 UStG están exentas de emitirlas. ZUGFeRD / Factur-X y XRechnung son los formatos aceptados."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toda empresa en Alemania debe poder recibir facturas electrónicas desde el 1 de enero de 2025. Las empresas con una facturación superior a 800.000 € deben emitirlas a partir del 1 de enero de 2027, y el resto desde el 1 de enero de 2028. ZUGFeRD / Factur-X y XRechnung son los formatos aceptados."
+            "value" : "Toda empresa en Alemania debe poder recibir facturas electrónicas desde el 1 de enero de 2025. Las empresas con una facturación superior a 800.000 € deben emitirlas a partir del 1 de enero de 2027, y el resto desde el 1 de enero de 2028. Las pequeñas empresas del § 19 UStG están exentas de emitirlas. ZUGFeRD / Factur-X y XRechnung son los formatos aceptados."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jokaisen yrityksen Saksassa on kyettävä vastaanottamaan verkkolaskuja 1.1.2025 alkaen. Yli 800 000 euron liikevaihdon yritysten on laadittava niitä 1.1.2027 alkaen, muiden 1.1.2028 alkaen. ZUGFeRD / Factur-X ja XRechnung ovat hyväksytyt muodot."
+            "value" : "Jokaisen yrityksen Saksassa on kyettävä vastaanottamaan verkkolaskuja 1.1.2025 alkaen. Yli 800 000 euron liikevaihdon yritysten on laadittava niitä 1.1.2027 alkaen, muiden 1.1.2028 alkaen. UStG-lain 19 §:n mukaisten pienyritysten ei tarvitse laatia niitä. ZUGFeRD / Factur-X ja XRechnung ovat hyväksytyt muodot."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Depuis le 1er janvier 2025, toute entreprise en Allemagne doit pouvoir recevoir des factures électroniques. Les entreprises dont le chiffre d'affaires dépasse 800 000 € doivent les émettre à partir du 1er janvier 2027, les autres à partir du 1er janvier 2028. ZUGFeRD / Factur-X et XRechnung sont les formats acceptés."
+            "value" : "Depuis le 1er janvier 2025, toute entreprise en Allemagne doit pouvoir recevoir des factures électroniques. Les entreprises dont le chiffre d'affaires dépasse 800 000 € doivent les émettre à partir du 1er janvier 2027, les autres à partir du 1er janvier 2028. Les petites entreprises relevant du § 19 UStG sont dispensées d'en émettre. ZUGFeRD / Factur-X et XRechnung sont les formats acceptés."
           }
         },
         "is" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sérhvert fyrirtæki í Þýskalandi verður að geta tekið við rafrænum reikningum frá 1. janúar 2025. Fyrirtæki með veltu yfir 800.000 € verða að gefa þá út frá 1. janúar 2027, öll önnur frá 1. janúar 2028. ZUGFeRD / Factur-X og XRechnung eru viðurkennd snið."
+            "value" : "Sérhvert fyrirtæki í Þýskalandi verður að geta tekið við rafrænum reikningum frá 1. janúar 2025. Fyrirtæki með veltu yfir 800.000 € verða að gefa þá út frá 1. janúar 2027, öll önnur frá 1. janúar 2028. Lítil fyrirtæki samkvæmt § 19 UStG eru undanþegin því að gefa þá út. ZUGFeRD / Factur-X og XRechnung eru viðurkennd snið."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dal 1° gennaio 2025 ogni impresa in Germania deve poter ricevere fatture elettroniche. Le imprese con fatturato superiore a 800.000 € devono emetterle dal 1° gennaio 2027, tutte le altre dal 1° gennaio 2028. ZUGFeRD / Factur-X e XRechnung sono i formati accettati."
+            "value" : "Dal 1° gennaio 2025 ogni impresa in Germania deve poter ricevere fatture elettroniche. Le imprese con fatturato superiore a 800.000 € devono emetterle dal 1° gennaio 2027, tutte le altre dal 1° gennaio 2028. Le piccole imprese secondo il § 19 UStG sono esonerate dall'emissione. ZUGFeRD / Factur-X e XRechnung sono i formati accettati."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ドイツではすべての事業者が2025年1月1日以降、電子インボイスを受信できる必要があります。年商80万ユーロを超える企業は2027年1月1日から、それ以外は2028年1月1日から発行が義務付けられます。ZUGFeRD / Factur-X と XRechnung が採用形式です。"
+            "value" : "ドイツではすべての事業者が2025年1月1日以降、電子インボイスを受信できる必要があります。年商80万ユーロを超える企業は2027年1月1日から、それ以外は2028年1月1日から発行が義務付けられます。§ 19 UStG の小規模事業者は発行義務の対象外です。ZUGFeRD / Factur-X と XRechnung が採用形式です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "독일에서는 모든 사업자가 2025년 1월 1일부터 전자 인보이스를 수신할 수 있어야 합니다. 매출 80만 유로를 초과하는 기업은 2027년 1월 1일부터, 그 외 기업은 2028년 1월 1일부터 발행해야 합니다. ZUGFeRD / Factur-X와 XRechnung이 인정되는 형식입니다."
+            "value" : "독일에서는 모든 사업자가 2025년 1월 1일부터 전자 인보이스를 수신할 수 있어야 합니다. 매출 80만 유로를 초과하는 기업은 2027년 1월 1일부터, 그 외 기업은 2028년 1월 1일부터 발행해야 합니다. § 19 UStG에 해당하는 소규모 사업자는 발행 의무가 없습니다. ZUGFeRD / Factur-X와 XRechnung이 인정되는 형식입니다."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle bedrifter i Tyskland må kunne motta e-fakturaer fra 1. januar 2025. Bedrifter med en omsetning over 800 000 € må utstede dem fra 1. januar 2027, alle andre fra 1. januar 2028. ZUGFeRD / Factur-X og XRechnung er de godkjente formatene."
+            "value" : "Alle bedrifter i Tyskland må kunne motta e-fakturaer fra 1. januar 2025. Bedrifter med en omsetning over 800 000 € må utstede dem fra 1. januar 2027, alle andre fra 1. januar 2028. Små bedrifter etter § 19 UStG er fritatt for å utstede dem. ZUGFeRD / Factur-X og XRechnung er de godkjente formatene."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elk bedrijf in Duitsland moet sinds 1 januari 2025 e-facturen kunnen ontvangen. Bedrijven met een omzet boven 800.000 € moeten ze vanaf 1 januari 2027 uitreiken, alle andere vanaf 1 januari 2028. ZUGFeRD / Factur-X en XRechnung zijn de geaccepteerde formaten."
+            "value" : "Elk bedrijf in Duitsland moet sinds 1 januari 2025 e-facturen kunnen ontvangen. Bedrijven met een omzet boven 800.000 € moeten ze vanaf 1 januari 2027 uitreiken, alle andere vanaf 1 januari 2028. Kleine ondernemers volgens § 19 UStG hoeven ze niet uit te reiken. ZUGFeRD / Factur-X en XRechnung zijn de geaccepteerde formaten."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Każda firma w Niemczech musi od 1 stycznia 2025 r. potrafić odbierać e-faktury. Firmy o obrotach powyżej 800 000 € muszą je wystawiać od 1 stycznia 2027 r., pozostałe od 1 stycznia 2028 r. ZUGFeRD / Factur-X oraz XRechnung to akceptowane formaty."
+            "value" : "Każda firma w Niemczech musi od 1 stycznia 2025 r. potrafić odbierać e-faktury. Firmy o obrotach powyżej 800 000 € muszą je wystawiać od 1 stycznia 2027 r., pozostałe od 1 stycznia 2028 r. Mali przedsiębiorcy według § 19 UStG są zwolnieni z ich wystawiania. ZUGFeRD / Factur-X oraz XRechnung to akceptowane formaty."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toda empresa na Alemanha deve conseguir receber faturas eletrônicas desde 1º de janeiro de 2025. Empresas com faturamento acima de 800.000 € devem emiti-las a partir de 1º de janeiro de 2027, e as demais a partir de 1º de janeiro de 2028. ZUGFeRD / Factur-X e XRechnung são os formatos aceitos."
+            "value" : "Toda empresa na Alemanha deve conseguir receber faturas eletrônicas desde 1º de janeiro de 2025. Empresas com faturamento acima de 800.000 € devem emiti-las a partir de 1º de janeiro de 2027, e as demais a partir de 1º de janeiro de 2028. Pequenas empresas nos termos do § 19 UStG estão dispensadas de emiti-las. ZUGFeRD / Factur-X e XRechnung são os formatos aceitos."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Varje företag i Tyskland ska kunna ta emot e-fakturor sedan 1 januari 2025. Företag med en omsättning över 800 000 € måste utfärda dem från 1 januari 2027, alla andra från 1 januari 2028. ZUGFeRD / Factur-X och XRechnung är godkända format."
+            "value" : "Varje företag i Tyskland ska kunna ta emot e-fakturor sedan 1 januari 2025. Företag med en omsättning över 800 000 € måste utfärda dem från 1 januari 2027, alla andra från 1 januari 2028. Småföretagare enligt § 19 UStG är undantagna från att utfärda dem. ZUGFeRD / Factur-X och XRechnung är godkända format."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自 2025 年 1 月 1 日起，德国所有企业都必须能够接收电子发票。营业额超过 80 万欧元的企业须从 2027 年 1 月 1 日起开具电子发票，其余企业则从 2028 年 1 月 1 日起。ZUGFeRD / Factur-X 与 XRechnung 均为认可格式。"
+            "value" : "自 2025 年 1 月 1 日起，德国所有企业都必须能够接收电子发票。营业额超过 80 万欧元的企业须从 2027 年 1 月 1 日起开具电子发票，其余企业则从 2028 年 1 月 1 日起。适用 § 19 UStG 的小规模企业无须开具。ZUGFeRD / Factur-X 与 XRechnung 均为认可格式。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自 2025 年 1 月 1 日起，德國所有企業都必須能夠接收電子發票。營業額超過 80 萬歐元的企業須自 2027 年 1 月 1 日起開立電子發票，其餘企業則自 2028 年 1 月 1 日起。ZUGFeRD / Factur-X 與 XRechnung 均為認可格式。"
+            "value" : "自 2025 年 1 月 1 日起，德國所有企業都必須能夠接收電子發票。營業額超過 80 萬歐元的企業須自 2027 年 1 月 1 日起開立電子發票，其餘企業則自 2028 年 1 月 1 日起。適用 § 19 UStG 的小規模企業無須開立。ZUGFeRD / Factur-X 與 XRechnung 均為認可格式。"
           }
         }
       }

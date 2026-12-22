@@ -114,7 +114,7 @@ enum MandateCopy {
             return String(localized: "Every business in France must be able to receive e-invoices since 1 September 2026. Large and mid-sized companies already issue them; small businesses and micro-entrepreneurs must from 1 September 2027, through an accredited platform (PA). Pay Day isn't one.",
                           comment: "Dashboard card for France")
         case "DE":
-            return String(localized: "Every business in Germany must be able to receive e-invoices since 1 January 2025. Companies above €800,000 turnover must issue them from 1 January 2027, everyone else from 1 January 2028. ZUGFeRD / Factur-X and XRechnung are the accepted formats.")
+            return String(localized: "Every business in Germany must be able to receive e-invoices since 1 January 2025. Companies above €800,000 turnover must issue them from 1 January 2027, everyone else from 1 January 2028. Small businesses under § 19 UStG do not have to issue them. ZUGFeRD / Factur-X and XRechnung are the accepted formats.")
         case "NL":
             return String(localized: "The Netherlands has no B2B mandate yet, but Peppol is the national standard and mandatory for government suppliers. EU-wide cross-border e-invoicing becomes mandatory on 1 July 2030.")
         case "FI":
