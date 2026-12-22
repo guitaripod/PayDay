@@ -62,6 +62,12 @@ enum Format {
             ?? "\(money.currency.code) \(money.canonicalString)"
     }
 
+    /// A sentence whose last word is an amount. Danish and Icelandic write the crown as "kr.", and that stop ends the
+    /// sentence too, also when the amount is wrapped in the marks that isolate its reading direction.
+    static func sentence(_ text: String) -> String {
+        text.hasSuffix("..") || text.hasSuffix(".\u{2069}.") ? String(text.dropLast()) : text
+    }
+
     /// The price of one unit, with up to four decimals where it has them.
     static func unitPrice(_ price: Decimal, currency: Currency, locale: Locale = .current) -> String {
         let digits = currency.minorUnitDigits

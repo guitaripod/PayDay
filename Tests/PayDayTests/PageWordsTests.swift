@@ -87,6 +87,22 @@ struct PageWordsTests {
         #expect(visible(ReceiptPurpose.text(subject, in: try bundle(language))) == line)
     }
 
+    @Test("A sentence that ends in an amount has one full stop, also where the currency is written with one", arguments: [
+        ("da", "DKK"), ("is", "ISK"), ("nb", "NOK"), ("sv", "SEK"), ("de", "EUR"), ("en", "USD"),
+    ])
+    func oneFullStop(language: String, currency: String) throws {
+        let bundle = try bundle(language)
+        let amount = Format.money(Money(minorUnits: 3_580_000, currency: Currency(currency)), locale: Locale(identifier: language))
+        for key in ["Received from %@ the amount of %@.", "The items add up to %@, but the invoice says %@."] {
+            let format = bundle.localizedString(forKey: key, value: nil, table: nil)
+            for argument in [amount, "\u{2068}\(amount)\u{2069}"] {
+                let sentence = visible(Format.sentence(String(format: format, "Friis", argument)))
+                #expect(!sentence.hasSuffix(".."), "\(sentence)")
+                #expect(sentence.hasSuffix(".") || !format.hasSuffix("."), "\(sentence)")
+            }
+        }
+    }
+
     @Test("A fraction takes the plural of the number it is nearest to in speech")
     func pluralCount() {
         #expect(Localized.pluralCount(1) == 1)

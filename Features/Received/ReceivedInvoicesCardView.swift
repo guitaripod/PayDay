@@ -36,7 +36,7 @@ final class ReceivedInvoicesCardView: UIView {
             return
         }
         let sum = open.filter { $0.currency == first.currency }.reduce(Money.zero(Currency(first.currency))) { $0 + $1.payable }
-        detail.text = String(localized: "\(open.count) to pay, \(Format.money(sum)) in all.", comment: "Dashboard card for received e-invoices; the arguments are a number of invoices and an amount of money")
+        detail.text = Format.sentence(String(localized: "\(open.count) to pay, \(Format.money(sum)) in all.", comment: "Dashboard card for received e-invoices; the arguments are a number of invoices and an amount of money"))
     }
 
     private func build() {

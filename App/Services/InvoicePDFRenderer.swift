@@ -236,7 +236,7 @@ private struct DocumentPage {
         let sentence = String(
             localized: "Received from \(Addressee.bareName(of: invoice.buyer)) the amount of \(amount).",
             comment: "The sentence on a receipt; the arguments are the client's name and the sum of money")
-        sheet.flow(sentence, Pen(12), x: sheet.left, width: sheet.width)
+        sheet.flow(Format.sentence(sentence), Pen(12), x: sheet.left, width: sheet.width)
         gap(14)
     }
 

@@ -67,15 +67,15 @@ enum ReceivedText {
     static func finding(_ finding: ReceivedInvoiceFinding) -> String {
         switch finding {
         case .linesDoNotAddUp(let stated, let expected):
-            return String(localized: "The items add up to \(Format.money(expected)), but the invoice says \(Format.money(stated)).", comment: "Warning on a received invoice; both arguments are amounts of money")
+            return Format.sentence(String(localized: "The items add up to \(Format.money(expected)), but the invoice says \(Format.money(stated)).", comment: "Warning on a received invoice; both arguments are amounts of money"))
         case .netDoesNotAddUp(let stated, let expected):
-            return String(localized: "After discounts and charges the net amount should be \(Format.money(expected)), but the invoice says \(Format.money(stated)).", comment: "Warning on a received invoice; both arguments are amounts of money")
+            return Format.sentence(String(localized: "After discounts and charges the net amount should be \(Format.money(expected)), but the invoice says \(Format.money(stated)).", comment: "Warning on a received invoice; both arguments are amounts of money"))
         case .vatDoesNotAddUp(let rate, let stated, let expected):
-            return String(localized: "VAT at \(percent(rate)) should be \(Format.money(expected)), but the invoice says \(Format.money(stated)).", comment: "Warning on a received invoice; the arguments are a percentage and two amounts of money")
+            return Format.sentence(String(localized: "VAT at \(percent(rate)) should be \(Format.money(expected)), but the invoice says \(Format.money(stated)).", comment: "Warning on a received invoice; the arguments are a percentage and two amounts of money"))
         case .totalDoesNotAddUp(let stated, let expected):
-            return String(localized: "Net and VAT make \(Format.money(expected)), but the invoice says \(Format.money(stated)).", comment: "Warning on a received invoice; both arguments are amounts of money")
+            return Format.sentence(String(localized: "Net and VAT make \(Format.money(expected)), but the invoice says \(Format.money(stated)).", comment: "Warning on a received invoice; both arguments are amounts of money"))
         case .amountDueDoesNotAddUp(let stated, let expected):
-            return String(localized: "The amount due should be \(Format.money(expected)), but the invoice says \(Format.money(stated)).", comment: "Warning on a received invoice; both arguments are amounts of money")
+            return Format.sentence(String(localized: "The amount due should be \(Format.money(expected)), but the invoice says \(Format.money(stated)).", comment: "Warning on a received invoice; both arguments are amounts of money"))
         case .invalidIBAN:
             return String(localized: "The IBAN has a typing error in it. Ask the sender for the right one before you pay.", comment: "Warning on a received invoice whose bank account number fails its checksum")
         case .otherIBANOnPage(let iban):
