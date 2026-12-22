@@ -7,8 +7,7 @@ import MidgarCore
 final class DashboardViewModel {
     struct Snapshot {
         let outstanding: Money
-        let invoiceCount: Int
-        let estimateCount: Int
+        let counts: [DocumentType: Int]
         let overdueCount: Int
         let recent: [Invoice]
         let sellerConfigured: Bool
@@ -38,8 +37,7 @@ final class DashboardViewModel {
                 let ownSeller = profile?.isDemo == true && !Self.showsDemoAsOwn ? nil : profile?.seller
                 let snapshot = Snapshot(
                     outstanding: outstanding,
-                    invoiceCount: all.filter { $0.type == .invoice }.count,
-                    estimateCount: all.filter { $0.type == .estimate }.count,
+                    counts: Dictionary(grouping: all, by: \.type).mapValues(\.count),
                     overdueCount: all.filter { $0.status == .overdue }.count,
                     recent: Array(all.prefix(8)),
                     sellerConfigured: sellerConfigured,

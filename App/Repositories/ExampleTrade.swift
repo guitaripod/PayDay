@@ -2,34 +2,36 @@ import Foundation
 import PayDayCore
 
 /// The work of a small renovation business, in the person's own language and at the prices of their country: the example
-/// quote the app starts with where people come to write one.
+/// document the app starts with where people come to write one.
 enum ExampleTrade {
     enum Job: CaseIterable { case kitchen, bathroom, painting, floor }
 
-    /// A finished quote to look at before writing the first one. It names no seller, so it can't be sent as it is, and
-    /// its number says what it is.
-    static func quote(in country: SellerCountry, today: CalendarDate) -> Invoice {
+    /// A finished document to look at before writing the first one, of the kind people there come for. It names no
+    /// seller, so it can't be sent as it is, and its number says what it is.
+    static func document(in country: SellerCountry, today: CalendarDate) -> Invoice {
         let currency = Currency(country.defaults?.currencyCode ?? AppSettings.defaultCurrencyCode)
         let rate = country.defaults?.standardVATRatePercent ?? 0
+        let isReceipt = country.kinds[0] == .receipt
         return Invoice(
-            id: "example-quote", type: .estimate, status: .draft, number: number,
-            issueDate: today, dueDate: today.adding(days: 14), currency: currency,
+            id: isReceipt ? "example-receipt" : "example-quote", type: country.kinds[0], status: isReceipt ? .paid : .draft, number: number,
+            issueDate: today, dueDate: isReceipt ? today : today.adding(days: 14), currency: currency,
             seller: Party(id: "example-seller", legalName: "", address: PostalAddress(line1: "", city: "", postalCode: "", countryCode: country.code)),
             buyer: Party(
                 id: "example-client",
-                legalName: String(localized: "trade.client", defaultValue: "Jane Doe", comment: "The client on the example quote: the name your country uses for a person who stands for anybody, like Erika Mustermann in Germany"),
+                legalName: String(localized: "trade.client", defaultValue: "Jane Doe", comment: "The client on the example document: the name your country uses for a person who stands for anybody, like Erika Mustermann in Germany"),
                 address: PostalAddress(line1: "", city: "", postalCode: "", countryCode: country.code)),
-            lines: lines(for: .kitchen, in: country, currency: currency, taxRate: rate), subject: subject(of: .kitchen), paymentTerms: terms, note: note)
+            lines: lines(for: .kitchen, in: country, currency: currency, taxRate: rate), paymentMeans: PaymentMeans(method: isReceipt ? .card : .creditTransfer),
+            subject: subject(of: .kitchen), paymentTerms: isReceipt ? "" : terms, note: isReceipt ? "" : note)
     }
 
-    /// Whether nobody has made this document their own yet: it is the example quote, or one by the example business.
+    /// Whether nobody has made this document their own yet: it is the example, or one by the example business.
     static func isExample(_ document: Invoice) -> Bool {
         document.number == number || DemoData.isSampleSeller(document.seller)
     }
 
-    /// What the example quote has in place of a number, until it goes out under one of the person's own.
+    /// What the example has in place of a number, until it goes out under one of the person's own.
     static var number: String {
-        String(localized: "trade.number", defaultValue: "Example", comment: "Shown as the number of the example quote a new user finds in the app")
+        String(localized: "trade.number", defaultValue: "Example", comment: "Shown as the number of the example document a new user finds in the app")
     }
 
     static func subject(of job: Job) -> String {

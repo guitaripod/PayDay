@@ -31,8 +31,7 @@ final class DashboardViewController: UIViewController {
     private var isPremium = false
 
     private struct Counts: Equatable {
-        let invoices: Int
-        let estimates: Int
+        let documents: [DocumentType: Int]
         let overdue: Int
     }
 
@@ -142,7 +141,7 @@ final class DashboardViewController: UIViewController {
     /// files, so the card for them leads until they do; elsewhere people come to write.
     private func arrangeSummary(isSetUp: Bool) {
         let cards: [UIView]
-        if country.leadsWithQuotes {
+        if country.leadsWithWriting {
             cards = [setupBanner, writeButtons, outstandingCard, statsRow, receivedCard, mandateCard]
         } else if isSetUp {
             cards = [setupBanner, outstandingCard, statsRow, receivedCard, mandateCard, writeButtons]
@@ -251,14 +250,12 @@ final class DashboardViewController: UIViewController {
     /// tab return re-runs the load, and tearing down three cards to write the same
     /// three values costs a layout pass on every appearance.
     private func applyStats(_ snapshot: DashboardViewModel.Snapshot) {
-        let counts = Counts(
-            invoices: snapshot.invoiceCount, estimates: snapshot.estimateCount, overdue: snapshot.overdueCount)
+        let counts = Counts(documents: snapshot.counts, overdue: snapshot.overdueCount)
         guard counts != lastCounts else { return }
         lastCounts = counts
         statsRow.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for kind in country.kinds.prefix(2) {
-            let count = kind == .estimate ? snapshot.estimateCount : snapshot.invoiceCount
-            statsRow.addArrangedSubview(statTile("\(count)", Localized.plural(kind)) { [weak self] in self?.showList(of: kind) })
+            statsRow.addArrangedSubview(statTile("\(snapshot.counts[kind] ?? 0)", Localized.plural(kind)) { [weak self] in self?.showList(of: kind) })
         }
         statsRow.addArrangedSubview(statTile(
             "\(snapshot.overdueCount)", String(localized: "Overdue"),

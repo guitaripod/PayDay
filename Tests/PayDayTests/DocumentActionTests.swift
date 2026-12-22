@@ -85,7 +85,7 @@ struct DocumentActionTests {
         let desk = try Desk()
         try await desk.invoices.save(Desk.document(.invoice, "I1", work: ["Painting", "Tiling"], day: 1))
         try await desk.invoices.save(Desk.document(.estimate, "E1", work: ["  ", "painting ", "New floor"], day: 5))
-        try await desk.invoices.save(ExampleTrade.quote(in: SellerCountry("US"), today: desk.today))
+        try await desk.invoices.save(ExampleTrade.document(in: SellerCountry("BR"), today: desk.today))
         try await desk.invoices.save(DemoData.sampleInvoice())
         let lines = try await desk.invoices.earlierLines()
         #expect(lines.map(\.name) == ["painting ", "New floor", "Tiling"])

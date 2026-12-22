@@ -355,7 +355,7 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
             case .delivered: config.text = String(localized: "Date of supply", comment: "Row label for the date of supply (Leistungsdatum)"); config.secondaryText = Format.date(invoice.supplyDate)
             case .due: config.text = Localized.dueTitle(invoice.type); config.secondaryText = Format.date(invoice.dueDate)
             case .subject:
-                config.text = String(localized: "Subject", comment: "Row label: what a quote or an invoice is about, e.g. Bathroom renovation")
+                config.text = Localized.subjectTitle(invoice.type)
                 config.secondaryText = invoice.subject.isEmpty ? String(localized: "None") : invoice.subject
             case .currency:
                 config.text = String(localized: "Currency")
@@ -510,7 +510,7 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
         switch detailRows[row] {
         case .number: promptText(title: String(localized: "Number"), value: invoice?.number ?? "") { [weak self] in self?.viewModel.setNumber($0) }
         case .subject:
-            promptText(title: String(localized: "Subject", comment: "Row label: what a quote or an invoice is about, e.g. Bathroom renovation"), value: invoice?.subject ?? "", capitalization: .sentences) { [weak self] in
+            promptText(title: Localized.subjectTitle(viewModel.invoice.type), value: invoice?.subject ?? "", capitalization: .sentences) { [weak self] in
                 self?.viewModel.setSubject($0)
             }
         case .currency:

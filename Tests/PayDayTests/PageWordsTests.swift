@@ -51,6 +51,42 @@ struct PageWordsTests {
         #expect(try words("ja", "lumpSum", 1) == "1式")
     }
 
+    private func bundle(_ language: String) throws -> Bundle {
+        try #require(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init))
+    }
+
+    /// `text` without the invisible marks that keep an argument's direction apart from the sentence around it.
+    private func visible(_ text: String) -> String {
+        String(text.unicodeScalars.filter { !(0x2066...0x2069).contains($0.value) })
+    }
+
+    @Test("A page in Japanese or Korean puts the right title after the client's name, and never a second one", arguments: [
+        ("ja", "みどり歯科", "みどり歯科 御中"), ("ja", "株式会社アオバ", "株式会社アオバ 御中"), ("ja", "Apple Japan, Inc.", "Apple Japan, Inc. 御中"),
+        ("ja", "山田 花子", "山田 花子 様"), ("ja", "小室", "小室 様"), ("ja", "山田様", "山田様"),
+        ("ko", "(주)미래상사", "(주)미래상사 귀중"), ("ko", "김민지", "김민지 귀하"), ("ko", "김민지 귀하", "김민지 귀하"),
+        ("pt-BR", "Juliana Martins", "Juliana Martins"), ("en", "Bayview Dental", "Bayview Dental"),
+    ])
+    func addressee(language: String, name: String, addressed: String) throws {
+        #expect(visible(Addressee.name(of: Party(id: "c", legalName: name), in: try bundle(language))) == addressed)
+    }
+
+    @Test("A client with a tax number is an organisation, and a title typed with the name stays out of a sentence")
+    func organisation() {
+        #expect(Addressee.isOrganisation(Party(id: "c", legalName: "山田", taxNumber: "T1234567890123")))
+        #expect(!Addressee.isOrganisation(Party(id: "c", legalName: "山田")))
+        #expect(Addressee.bareName(of: Party(id: "c", legalName: "山田 様")) == "山田")
+        #expect(Addressee.bareName(of: Party(id: "c", legalName: "김민지 선생님")) == "김민지")
+        #expect(Addressee.bareName(of: Party(id: "c", legalName: "Jane Doe")) == "Jane Doe")
+    }
+
+    @Test("A receipt says what the money was for in the words of its language", arguments: [
+        ("ja", "浴室リフォーム", "但し、浴室リフォーム代として"), ("ja", "お品代", "但し、お品代として"), ("ja", "会費", "但し、会費として"),
+        ("pt-BR", "Pintura", "Referente a: Pintura"), ("en", "Deposit", "For: Deposit"), ("en", "  ", ""),
+    ])
+    func purpose(language: String, subject: String, line: String) throws {
+        #expect(visible(ReceiptPurpose.text(subject, in: try bundle(language))) == line)
+    }
+
     @Test("A fraction takes the plural of the number it is nearest to in speech")
     func pluralCount() {
         #expect(Localized.pluralCount(1) == 1)

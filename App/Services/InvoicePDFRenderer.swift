@@ -145,20 +145,22 @@ private struct DocumentPage {
         let column = sheet.width / 2 - 12
         let seal = country.usesSeals ? style.signature : nil
         let sellerWidth = seal == nil ? column : column - 66
-        let from = write(invoice.seller, under: Localized.sellerTitle, x: sheet.left, width: sellerWidth)
+        let from = write(
+            invoice.seller, named: hasSeller ? invoice.seller.legalName : sellerName, in: hasSeller ? Ink.primary : Ink.tertiary,
+            under: Localized.sellerTitle, x: sheet.left, width: sellerWidth)
         if let seal {
             sheet.picture(seal, in: CGRect(x: sheet.left + sellerWidth + 8, y: sheet.y + 14, width: 58, height: 58))
         }
-        let to = write(invoice.buyer, under: Localized.buyerTitle(invoice.type), x: sheet.right - column, width: column)
+        let to = write(
+            invoice.buyer, named: Addressee.name(of: invoice.buyer), in: Ink.primary,
+            under: Localized.buyerTitle(invoice.type), x: sheet.right - column, width: column)
         sheet.skip(max(from, to))
         gap(18)
     }
 
-    private func write(_ party: Party, under title: String, x: CGFloat, width: CGFloat) -> CGFloat {
+    private func write(_ party: Party, named name: String, in ink: UIColor, under title: String, x: CGFloat, width: CGFloat) -> CGFloat {
         var down = sheet.write(title.localizedUppercase, caption, x: x, width: width) + 4
-        let isMissingSeller = party.id == invoice.seller.id && !hasSeller
-        down += sheet.write(
-            isMissingSeller ? sellerName : party.legalName, Pen(14, .semibold, isMissingSeller ? Ink.tertiary : Ink.primary), x: x, width: width, down: down) + 2
+        down += sheet.write(name, Pen(14, .semibold, ink), x: x, width: width, down: down) + 2
         for line in details(of: party) {
             down += sheet.write(line, Pen(10.5, .regular, Ink.secondary), x: x, width: width, down: down) + 1.5
         }
@@ -232,7 +234,7 @@ private struct DocumentPage {
         guard invoice.type == .receipt else { return }
         let amount = [money(totals.summary.payableAmount), words.map { "(\($0))" }].compactMap(\.self).joined(separator: " ")
         let sentence = String(
-            localized: "Received from \(invoice.buyer.legalName) the amount of \(amount).",
+            localized: "Received from \(Addressee.bareName(of: invoice.buyer)) the amount of \(amount).",
             comment: "The sentence on a receipt; the arguments are the client's name and the sum of money")
         sheet.flow(sentence, Pen(12), x: sheet.left, width: sheet.width)
         gap(14)
@@ -241,8 +243,9 @@ private struct DocumentPage {
     private var words: String? { AmountInWords.text(totals.summary.payableAmount, on: invoice.type) }
 
     private func writeSubject() {
-        guard !invoice.subject.trimmed.isEmpty else { return }
-        sheet.flow(invoice.subject, Pen(14, .bold), x: sheet.left, width: sheet.width)
+        let subject = invoice.type == .receipt ? ReceiptPurpose.text(invoice.subject) : invoice.subject.trimmed
+        guard !subject.isEmpty else { return }
+        sheet.flow(subject, Pen(14, .bold), x: sheet.left, width: sheet.width)
         gap(12)
     }
 
@@ -376,17 +379,21 @@ private struct DocumentPage {
         return "\(country.taxName) \(percent(rate))"
     }
 
+    /// The tax at each rate, for a document with more than one of them or with something that is not taxed. In Europe it
+    /// stands under a heading of its own, elsewhere each line already begins with the country's word for the tax.
     private func writeTaxBreakdown() {
         guard totals.breakdowns.count > 1 || totals.breakdowns.contains(where: { $0.category != .standard }) else { return }
         let small = Pen(10, .regular, Ink.secondary)
         sheet.makeRoom(for: CGFloat(totals.breakdowns.count) * 28 + 16)
-        sheet.write(
-            String(localized: "VAT BREAKDOWN", comment: "Invoice PDF section header for the EN 16931 VAT breakdown, rendered in capitals"),
-            caption, x: sheet.left, width: sheet.width)
-        sheet.skip(15)
+        if country.isEuropean {
+            sheet.write(
+                String(localized: "VAT BREAKDOWN", comment: "Invoice PDF section header for the EN 16931 VAT breakdown, rendered in capitals"),
+                caption, x: sheet.left, width: sheet.width)
+            sheet.skip(15)
+        }
         for part in totals.breakdowns {
             let label = String(
-                localized: "\(Localized.name(part.category)) \(percent(part.ratePercent)) on \(money(part.taxableBase))",
+                localized: "\(part.category == .standard ? country.taxName : Localized.name(part.category)) \(percent(part.ratePercent)) on \(money(part.taxableBase))",
                 comment: "Invoice PDF VAT breakdown line: category, rate, taxable base amount")
             let height = sheet.write(label, small, x: sheet.left, width: sheet.width * 0.6)
             sheet.writeRight(money(part.taxAmount), Pen(10, .medium), edge: sheet.left + sheet.width * 0.8, width: sheet.width * 0.2)

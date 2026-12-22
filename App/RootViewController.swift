@@ -34,7 +34,7 @@ final class RootViewController: UITabBarController {
 
     /// The room for documents is named after invoices where those are what people write, and after no kind elsewhere.
     private var documentsTitle: String {
-        SellerCountry.ofDevice.leadsWithQuotes
+        SellerCountry.ofDevice.leadsWithWriting
             ? String(localized: "Documents", comment: "Tab with the quotes, invoices and receipts a business wrote") : Localized.plural(.invoice)
     }
 

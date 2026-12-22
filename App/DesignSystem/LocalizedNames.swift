@@ -57,6 +57,13 @@ enum Localized {
         }
     }
 
+    /// What the row is called that says what the document is about.
+    static func subjectTitle(_ type: DocumentType) -> String {
+        type == .receipt
+            ? String(localized: "Paid for", comment: "Row label on a receipt, above Paid by: what the money was for, e.g. Bathroom renovation")
+            : String(localized: "Subject", comment: "Row label: what a quote or an invoice is about, e.g. Bathroom renovation")
+    }
+
     /// What the document's second date means.
     static func dueTitle(_ type: DocumentType) -> String {
         type == .estimate

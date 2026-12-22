@@ -108,7 +108,18 @@ struct DocumentPageTests {
         receipt.precedingInvoiceNumber = "INV-2026-0053"
         receipt.paymentMeans.method = .cash
         let text = try #require(pages(receipt).string)
-        for words in ["Juliana Martins", "INV-2026-0053", "Cash", Format.money(Money(minorUnits: 102000, currency: Currency("USD")))] { #expect(text.contains(words), "\(words)") }
+        for words in ["Juliana Martins", "INV-2026-0053", "Cash", "For:", "Kitchen renovation", Format.money(Money(minorUnits: 102000, currency: Currency("USD")))] { #expect(text.contains(words), "\(words)") }
+    }
+
+    @Test("Two tax rates are told apart by the country's word for the tax, each with the sum it is charged on", arguments: [("JP", "Consumption tax"), ("KR", "VAT"), ("DE", "VAT")])
+    func taxRates(country: String, tax: String) throws {
+        var receipt = quote(country, .receipt, lines: 2)
+        receipt.lines[1].vatRatePercent = 8
+        let page = try #require(pages(receipt).string)
+        let text = String(page.unicodeScalars.filter { !(0x2066...0x2069).contains($0.value) })
+        #expect(text.contains("\(tax) 8% on"), "\(text)")
+        #expect(!text.contains("Standard rate"))
+        #expect(text.contains("VAT BREAKDOWN") == SellerCountry(country).isEuropean)
     }
 
     @Test("A document becomes one picture per page, in its order")

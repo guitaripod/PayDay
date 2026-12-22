@@ -18,11 +18,18 @@ struct SellerCountry: Equatable {
 
     var isEuropean: Bool { RegionalDefaults.isEuropean(code) }
 
-    /// Where the European e-invoice rules do not reach, a quote is what people come to write.
-    var leadsWithQuotes: Bool { !isEuropean }
+    /// Where the European e-invoice rules do not reach, people come to write a document of their own, not to read one.
+    var leadsWithWriting: Bool { !isEuropean }
 
     /// The kinds of document a person writes here, the one they come for first.
-    var kinds: [DocumentType] { leadsWithQuotes ? [.estimate, .invoice, .receipt] : [.invoice, .estimate, .receipt] }
+    var kinds: [DocumentType] {
+        guard leadsWithWriting else { return [.invoice, .estimate, .receipt] }
+        return Self.receiptsFirst.contains(code) ? [.receipt, .invoice, .estimate] : [.estimate, .invoice, .receipt]
+    }
+
+    /// Where more people look for a receipt than for a quote: the English-speaking countries outside Europe that say
+    /// "receipt maker", and Japan with its 領収書.
+    private static let receiptsFirst: Set = ["AU", "CA", "JP", "NZ", "PH", "US", "ZA"]
 
     /// The country in the interface language.
     var name: String { MandateCopy.countryName(code, locale: .current) }

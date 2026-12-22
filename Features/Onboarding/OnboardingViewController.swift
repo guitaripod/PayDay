@@ -7,7 +7,7 @@ import MidgarCore
 /// details a first document needs (or lets the user defer them), then drops the
 /// user into a pre-seeded app (demo invoice + clients), so there is no empty
 /// cold start. In Europe it leads with the files a business is sent, elsewhere
-/// with the quote it has to write.
+/// with the document it has to write.
 final class OnboardingViewController: UIViewController {
     /// Where the welcome leaves off: in the app, in the app with the file picker open for someone who came to read
     /// a file they were sent, or in a first document of the kind they came to write.
@@ -72,7 +72,7 @@ final class OnboardingViewController: UIViewController {
 
     private func finish(savedBusiness: Bool) {
         MidgarLog.info("onboarding finished, business \(savedBusiness ? "saved" : "deferred")", category: .ui)
-        onFinish?(savedBusiness && country.leadsWithQuotes ? .write(.estimate) : .home)
+        onFinish?(savedBusiness && country.leadsWithWriting ? .write(country.kinds[0]) : .home)
     }
 
     private func finishToOpenFile() {
@@ -88,11 +88,7 @@ final class OnboardingViewController: UIViewController {
 
         let title = DesignSystem.label(String(localized: "Pay Day", comment: "App name shown on the welcome screen"), font: DesignSystem.Typography.largeTitle())
         title.textAlignment = .center
-        let subtitle = DesignSystem.label(
-            country.leadsWithQuotes
-                ? String(localized: "Write estimates, invoices and receipts, and send them as a PDF or a picture.", comment: "Welcome screen subtitle outside Europe")
-                : String(localized: "Open the e-invoices you get, check them and write your own.", comment: "Welcome screen subtitle"),
-            font: DesignSystem.Typography.body(), color: DesignSystem.Color.secondary)
+        let subtitle = DesignSystem.label(subtitle, font: DesignSystem.Typography.body(), color: DesignSystem.Color.secondary)
         subtitle.textAlignment = .center
 
         let mandateLine = makeMandateLine()
@@ -100,11 +96,11 @@ final class OnboardingViewController: UIViewController {
         let lineDrafting = feature("sparkles", String(localized: "Draft line items from a photo or a sentence"))
         lineDrafting.isHidden = !ModelFeatures.current.showsLineItemDrafting
         lineDraftingRow = lineDrafting
-        let features = UIStackView(arrangedSubviews: (country.leadsWithQuotes ? writingFeatures() : readingFeatures()) + [lineDrafting])
+        let features = UIStackView(arrangedSubviews: (country.leadsWithWriting ? writingFeatures() : readingFeatures()) + [lineDrafting])
         features.axis = .vertical
         features.spacing = DesignSystem.Spacing.m
 
-        let buttons = UIStackView(arrangedSubviews: country.leadsWithQuotes
+        let buttons = UIStackView(arrangedSubviews: country.leadsWithWriting
             ? [writeButton(isPrimary: true), openButton(isPrimary: false)] : [openButton(isPrimary: true), writeButton(isPrimary: false)])
         buttons.axis = .vertical
         buttons.spacing = DesignSystem.Spacing.s
@@ -152,6 +148,16 @@ final class OnboardingViewController: UIViewController {
         ])
     }
 
+    /// What the app is for, the kind of document people there come for named first.
+    private var subtitle: String {
+        guard country.leadsWithWriting else {
+            return String(localized: "Open the e-invoices you get, check them and write your own.", comment: "Welcome screen subtitle")
+        }
+        return country.kinds[0] == .receipt
+            ? String(localized: "Write receipts, invoices and estimates, and send them as a PDF or a picture.", comment: "Welcome screen subtitle where most people come to write a receipt")
+            : String(localized: "Write estimates, invoices and receipts, and send them as a PDF or a picture.", comment: "Welcome screen subtitle outside Europe")
+    }
+
     private func openButton(isPrimary: Bool) -> UIButton {
         let button = isPrimary
             ? DesignSystem.primaryButton(ReceivedText.openTitle, symbol: "doc.viewfinder")
@@ -163,13 +169,18 @@ final class OnboardingViewController: UIViewController {
 
     private func writeButton(isPrimary: Bool) -> UIButton {
         let button = isPrimary
-            ? DesignSystem.primaryButton(
-                String(localized: "Write an Estimate", comment: "Welcome screen button outside Europe: sets up the business and starts a quote"), symbol: "square.and.pencil")
-            : DesignSystem.secondaryButton(
-                String(localized: "Write an Invoice", comment: "Welcome screen button for someone who came to write invoices, not to read one"), symbol: "square.and.pencil")
+            ? DesignSystem.primaryButton(writeTitle, symbol: "square.and.pencil") : DesignSystem.secondaryButton(writeTitle, symbol: "square.and.pencil")
         button.accessibilityIdentifier = "onboarding.write"
         button.addAction(UIAction { [weak self] _ in self?.showBusinessSetup() }, for: .touchUpInside)
         return button
+    }
+
+    private var writeTitle: String {
+        switch country.kinds[0] {
+        case .estimate: return String(localized: "Write an Estimate", comment: "Welcome screen button outside Europe: sets up the business and starts a quote")
+        case .receipt: return String(localized: "Write a Receipt", comment: "Welcome screen button where most people come to write a receipt: sets up the business and starts one")
+        case .invoice, .creditNote: return String(localized: "Write an Invoice", comment: "Welcome screen button for someone who came to write invoices, not to read one")
+        }
     }
 
     /// What someone in Europe gets, who has files to read.
@@ -183,14 +194,17 @@ final class OnboardingViewController: UIViewController {
         ]
     }
 
-    /// What someone gets who has a quote to write.
+    /// What someone gets who has a document to write.
     private func writingFeatures() -> [UIView] {
         var features = [
-            feature("doc.text.fill", String(localized: "Unlimited invoices & estimates, your logo, any currency")),
+            feature("doc.text.fill", String(localized: "As many as you need, with your logo, in any currency", comment: "Welcome screen feature line, below a sentence that names estimates, invoices and receipts")),
             feature("arrow.right.circle.fill", String(localized: "Turn an estimate into an invoice or a receipt in one press", comment: "Welcome screen feature line")),
         ]
         if country.code == "BR" {
             features.append(feature("qrcode", String(localized: "A Pix code on your invoices, so clients can pay on the spot", comment: "Welcome screen feature line in Brazil")))
+        }
+        if country.code == "JP" {
+            features.append(feature("number", String(localized: "Your registration number and the tax for each rate, as the invoice system asks", comment: "Welcome screen feature line in Japan; the number is the 登録番号 of the qualified invoice system, インボイス制度")))
         }
         return features
     }
