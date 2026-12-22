@@ -1,0 +1,161 @@
+{
+  "seoTitle": "Pay Day: Receipt, Estimate & Invoice Maker for iPhone",
+  "metaDescription": "Write receipts, estimates and invoices as PDFs with your logo, and open the files you are sent: XRechnung, Peppol, KSeF, CFDI, P7M and EML.",
+  "keywords": [
+    "receipt maker iphone",
+    "estimate maker app",
+    "invoice maker pdf",
+    "p7m viewer iphone",
+    "eml viewer iphone",
+    "xrechnung viewer app",
+    "zugferd invoice app",
+    "peppol invoice viewer",
+    "ksef xml viewer",
+    "cfdi xml viewer"
+  ],
+  "heroHeadline": "Receipts, estimates and invoices from your iPhone",
+  "heroSubhead": "Write one in a minute, with your logo and in your country's currency and tax. And open what others send you: e-invoices in XML, files signed as P7M, emails saved as EML.",
+  "accentColor": "#E5A11B",
+  "highlights": [
+    "As many receipts, estimates and invoices as you need, free",
+    "Reads XRechnung, ZUGFeRD, Peppol, KSeF, CFDI and FatturaPA",
+    "Shows who signed a P7M file and whether it changed since",
+    "Made and read on your iPhone, no account to start"
+  ],
+  "features": [
+    {
+      "title": "Receipts in a Minute",
+      "body": "Who paid, how much, for what and how. With your logo, as a PDF or as a picture that opens in any chat.",
+      "glyph": "◈"
+    },
+    {
+      "title": "Estimates That Become Invoices",
+      "body": "Your client signs the estimate, and one press turns it into an invoice or a receipt. A deposit that was already paid is taken off for you.",
+      "glyph": "⇢"
+    },
+    {
+      "title": "Your Country's Page",
+      "body": "Currency, tax, business number and paper follow your country: the registration number and the tax for each rate in Japan, a Pix code in Brazil, a SEPA payment code in the euro countries.",
+      "glyph": "⊹"
+    },
+    {
+      "title": "Reads the E-Invoices You Get",
+      "body": "XRechnung, ZUGFeRD, Factur-X, Peppol, Italy's FatturaPA, Poland's KSeF and Mexico's CFDI open as a plain page: what to pay, to whom and by when, and whether the amounts add up.",
+      "glyph": "▤"
+    },
+    {
+      "title": "A Word Before You Pay",
+      "body": "When a supplier's bank account is not the one on the last invoice, or an invoice number was used before, Pay Day says so before you transfer anything.",
+      "glyph": "◉"
+    },
+    {
+      "title": "Signed Files and Emails",
+      "body": "A P7M file opens with the names of its signers and whether it changed after they signed. An EML file opens as the email it was, with its attachments.",
+      "glyph": "❖"
+    },
+    {
+      "title": "E-Invoices of Your Own",
+      "body": "With Pro, Pay Day writes ZUGFeRD PDFs and XRechnung files and checks them against the official German rules before you share them.",
+      "glyph": "▰"
+    }
+  ],
+  "howItWorks": [
+    {
+      "step": "Write",
+      "body": "Pick a client, add what you did in hours, square feet or a flat rate, and the totals and the tax are worked out as you go."
+    },
+    {
+      "step": "Look",
+      "body": "See the finished page as your client will get it, with your logo and your business details."
+    },
+    {
+      "step": "Share",
+      "body": "Send the PDF or a picture of it with any app you like. When the money arrives, one press makes the receipt."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Is Pay Day really free?",
+      "a": "Yes. Receipts, estimates, invoices and clients are free without a limit, with your logo on every page, and so is opening the files you are sent. Free pages carry a small line at the foot that names Pay Day."
+    },
+    {
+      "q": "What does Pay Day Pro cost?",
+      "a": "Pro is an auto-renewing subscription, monthly or annual. It puts your signature or seal on what you send, takes the line that names Pay Day off the page, and writes e-invoices as ZUGFeRD and XRechnung. You can cancel anytime in your Apple Account settings."
+    },
+    {
+      "q": "What are credit packs for?",
+      "a": "Credit packs are one-time purchases for the optional AI helpers: drafting line items from a photo or a description, and payment reminders. Documents never need credits."
+    },
+    {
+      "q": "Which e-invoices can Pay Day open?",
+      "a": "XRechnung, ZUGFeRD, Factur-X and other invoices in the European standard EN 16931 (CII and UBL, which Peppol uses), Italy's FatturaPA, Poland's KSeF FA(1) to FA(3) and Mexico's CFDI. Any other XML opens as a tree you can search."
+    },
+    {
+      "q": "Does it send invoices to a tax office or over Peppol?",
+      "a": "No. Pay Day makes files and pages that you share yourself. It does not submit to KSeF, SDI, SAT or any other platform, and does not send over Peppol."
+    },
+    {
+      "q": "What does Pay Day say about a signature?",
+      "a": "Whether the file changed after it was signed, and which name the certificate carries. It checks this on your iPhone and does not ask the issuer whether the certificate was revoked."
+    },
+    {
+      "q": "Where are my documents stored?",
+      "a": "On your iPhone. Your business, your clients and the files you open stay there; my server sees only what you send on purpose, such as a VAT ID to check or a prompt for an AI draft."
+    },
+    {
+      "q": "How do I cancel or get a refund?",
+      "a": "Manage or cancel your subscription anytime in your Apple Account settings; it renews automatically unless cancelled at least 24 hours before the period ends. Refunds are handled by Apple through your purchase history."
+    }
+  ],
+  "screenshotCaptions": {
+    "iphone": [
+      "A receipt and the form it came from",
+      "An estimate the client can sign",
+      "Your logo and your signature",
+      "Who has paid and who has not",
+      "A deposit, taken off by itself",
+      "An email saved as a file, with its attachments"
+    ]
+  },
+  "ctaLine": "Write your first receipt before the client is out the door.",
+  "pricingNote": "Writing and reading are free; Pro is a monthly or annual subscription for your signature, a page of your own and e-invoices, and optional AI runs on one-time credit packs.",
+  "pricing": {
+    "heading": "Writing is free. Pro makes the page yours.",
+    "free": {
+      "title": "Free",
+      "price": "$0",
+      "items": [
+        "Receipts, estimates, invoices and clients without a limit",
+        "Your logo, your currency and your tax",
+        "Opens e-invoices, P7M files and emails",
+        "Works offline, no account to start"
+      ]
+    },
+    "premium": {
+      "title": "Pay Day Pro",
+      "price": "$4.99/mo · $39.99/yr",
+      "items": [
+        "Your signature or seal on every page",
+        "No line that names Pay Day",
+        "ZUGFeRD and XRechnung e-invoices"
+      ]
+    },
+    "tiers": [
+      {
+        "name": "Monthly",
+        "price": "$4.99",
+        "amount": 4.99,
+        "period": "P1M",
+        "note": "per month, auto-renewing"
+      },
+      {
+        "name": "Annual",
+        "price": "$39.99",
+        "amount": 39.99,
+        "period": "P1Y",
+        "note": "per year, auto-renewing"
+      }
+    ],
+    "footnote": "US prices shown; your local price appears in the App Store. Subscriptions renew automatically until you cancel in your Apple Account settings. The optional AI helpers use one-time credit packs of 30, 110, 300 or 650 credits ($2.99, $9.99, $24.99, $49.99)."
+  }
+}
