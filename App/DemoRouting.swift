@@ -1,4 +1,5 @@
 #if DEBUG
+import MidgarBoardUI
 import UIKit
 import PayDayCore
 import MidgarPortal
@@ -143,13 +144,14 @@ enum DemoRouting {
         tabs.present(nav, animated: false)
     }
 
-    /// Opens the business form. Beside it the settings start at the business's own rows, without the card of Midgar's
-    /// other apps, which says nothing about Pay Day in a store picture and would shine through the bar.
+    /// Opens the business form. Beside it the settings start at the business's own rows, without the cards of Midgar's
+    /// other apps and the bug board, which say nothing about Pay Day in a store picture and would shine through the bar.
     private static func showBusiness(in tabs: RootViewController) {
         tabs.settingsSplit.showDetail([BusinessSettingsViewController()])
         guard let settings = tabs.settingsSplit.primaryList, let list = first(UITableView.self, in: settings.view), list.numberOfSections > 1 else { return }
         list.layoutIfNeeded()
         first(MidgarEntryView.self, in: list)?.isHidden = true
+        first(MidgarBugBoardEntryView.self, in: list)?.isHidden = true
         list.setContentOffset(CGPoint(x: 0, y: list.rect(forSection: 1).minY - list.adjustedContentInset.top), animated: false)
     }
 

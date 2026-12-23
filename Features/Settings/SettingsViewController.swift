@@ -1,4 +1,5 @@
 import Combine
+import MidgarBoardUI
 import MidgarPortal
 import MidgarUI
 import UIKit
@@ -21,7 +22,7 @@ final class SettingsViewController: UIViewController {
     private lazy var list = MidgarSettingsViewController(
         title: String(localized: "Settings"),
         sections: makeSections(),
-        portalCardView: MidgarEntryView(config: PayDayMidgar.shared.portalConfig),
+        portalCards: [MidgarEntryView(config: PayDayMidgar.shared.portalConfig), MidgarBugBoardEntryView()],
         theme: .payDay
     )
 
