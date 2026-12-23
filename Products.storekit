@@ -18,7 +18,7 @@
       "internalID": "PD0A0002",
       "localizations": [
         {
-          "description": "30 credits for Peppol sends and AI drafting.",
+          "description": "30 credits for AI drafting.",
           "displayName": "Starter",
           "locale": "en_US"
         }
@@ -33,7 +33,7 @@
       "internalID": "PD0A0003",
       "localizations": [
         {
-          "description": "110 credits for Peppol sends and AI drafting.",
+          "description": "110 credits for AI drafting.",
           "displayName": "Regular",
           "locale": "en_US"
         }
@@ -48,7 +48,7 @@
       "internalID": "PD0A0004",
       "localizations": [
         {
-          "description": "300 credits for Peppol sends and AI drafting.",
+          "description": "300 credits for AI drafting.",
           "displayName": "Pro Pack",
           "locale": "en_US"
         }
@@ -63,7 +63,7 @@
       "internalID": "PD0A0005",
       "localizations": [
         {
-          "description": "650 credits for Peppol sends and AI drafting.",
+          "description": "650 credits for AI drafting.",
           "displayName": "Business",
           "locale": "en_US"
         }
@@ -95,7 +95,7 @@
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "EN 16931 e-invoices, Peppol delivery and branding.",
+              "description": "Signature or seal, your own page, ZUGFeRD, XRechnung",
               "displayName": "Pay Day Pro (Annual)",
               "locale": "en_US"
             }
@@ -116,7 +116,7 @@
           "introductoryOffer": null,
           "localizations": [
             {
-              "description": "EN 16931 e-invoices, Peppol delivery and branding.",
+              "description": "Signature or seal, your own page, ZUGFeRD, XRechnung",
               "displayName": "Pay Day Pro (Monthly)",
               "locale": "en_US"
             }

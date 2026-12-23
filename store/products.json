@@ -7,10 +7,34 @@
         "da": {
           "name": "Pay Day Pro"
         },
+        "de-DE": {
+          "name": "Pay Day Pro"
+        },
         "en-US": {
           "name": "Pay Day Pro"
         },
+        "es-ES": {
+          "name": "Pay Day Pro"
+        },
+        "es-MX": {
+          "name": "Pay Day Pro"
+        },
         "fi": {
+          "name": "Pay Day Pro"
+        },
+        "fr-FR": {
+          "name": "Pay Day Pro"
+        },
+        "it": {
+          "name": "Pay Day Pro"
+        },
+        "ja": {
+          "name": "Pay Day Pro"
+        },
+        "ko": {
+          "name": "Pay Day Pro"
+        },
+        "nl-NL": {
           "name": "Pay Day Pro"
         },
         "no": {
@@ -19,7 +43,16 @@
         "pl": {
           "name": "Pay Day Pro"
         },
+        "pt-BR": {
+          "name": "Pay Day Pro"
+        },
         "sv": {
+          "name": "Pay Day Pro"
+        },
+        "zh-Hans": {
+          "name": "Pay Day Pro"
+        },
+        "zh-Hant": {
           "name": "Pay Day Pro"
         }
       },
@@ -37,27 +70,71 @@
           "localizations": {
             "da": {
               "name": "Pay Day Pro (årligt)",
-              "description": "ZUGFeRD- og XRechnung-e-fakturaer samt branding"
+              "description": "Din underskrift, en side kun din, ZUGFeRD, XRechnung"
+            },
+            "de-DE": {
+              "name": "Pay Day Pro (jährlich)",
+              "description": "Ihre Unterschrift, Ihre Seite, ZUGFeRD, XRechnung"
             },
             "en-US": {
               "name": "Pay Day Pro (Annual)",
-              "description": "ZUGFeRD and XRechnung e-invoices, plus branding"
+              "description": "Signature or seal, your own page, ZUGFeRD, XRechnung"
+            },
+            "es-ES": {
+              "name": "Pay Day Pro (anual)",
+              "description": "Tu firma, una página solo tuya, ZUGFeRD, XRechnung"
+            },
+            "es-MX": {
+              "name": "Pay Day Pro (anual)",
+              "description": "Tu firma, una página solo tuya, ZUGFeRD, XRechnung"
             },
             "fi": {
               "name": "Pay Day Pro (vuosittain)",
-              "description": "ZUGFeRD- ja XRechnung-verkkolaskut sekä brändäys"
+              "description": "Allekirjoituksesi, oma sivusi, ZUGFeRD, XRechnung"
+            },
+            "fr-FR": {
+              "name": "Pay Day Pro (annuel)",
+              "description": "Signature, page rien qu’à vous, Factur-X, XRechnung"
+            },
+            "it": {
+              "name": "Pay Day Pro (annuale)",
+              "description": "La tua firma, pagina tutta tua, ZUGFeRD, XRechnung"
+            },
+            "ja": {
+              "name": "Pay Day Pro（年額）",
+              "description": "署名や印鑑、自社の名前だけの書類、ZUGFeRD、XRechnung"
+            },
+            "ko": {
+              "name": "Pay Day Pro(연간)",
+              "description": "내 서명이나 도장, 내 이름만 있는 문서, ZUGFeRD, XRechnung"
+            },
+            "nl-NL": {
+              "name": "Pay Day Pro (jaarlijks)",
+              "description": "Je handtekening, eigen pagina, ZUGFeRD, XRechnung"
             },
             "no": {
               "name": "Pay Day Pro (årlig)",
-              "description": "ZUGFeRD- og XRechnung-e-fakturaer og branding"
+              "description": "Signaturen din, din egen side, ZUGFeRD, XRechnung"
             },
             "pl": {
               "name": "Pay Day Pro (rocznie)",
-              "description": "E-faktury ZUGFeRD i XRechnung oraz marka"
+              "description": "Twój podpis, strona tylko twoja, ZUGFeRD, XRechnung"
+            },
+            "pt-BR": {
+              "name": "Pay Day Pro (anual)",
+              "description": "Sua assinatura, página só sua, ZUGFeRD, XRechnung"
             },
             "sv": {
               "name": "Pay Day Pro (årsvis)",
-              "description": "ZUGFeRD- och XRechnung-e-fakturor och varumärke"
+              "description": "Din underskrift, en egen sida, ZUGFeRD, XRechnung"
+            },
+            "zh-Hans": {
+              "name": "Pay Day Pro（年付）",
+              "description": "你的签名或印章、只属于你的页面、ZUGFeRD、XRechnung"
+            },
+            "zh-Hant": {
+              "name": "Pay Day Pro（年付）",
+              "description": "你的簽名或印章、只屬於你的頁面、ZUGFeRD、XRechnung"
             }
           },
           "reviewScreenshotMd5": "4cce8aac5fce07867bca693b32c289e5",
@@ -76,27 +153,71 @@
           "localizations": {
             "da": {
               "name": "Pay Day Pro (månedligt)",
-              "description": "ZUGFeRD- og XRechnung-e-fakturaer samt branding"
+              "description": "Din underskrift, en side kun din, ZUGFeRD, XRechnung"
+            },
+            "de-DE": {
+              "name": "Pay Day Pro (monatlich)",
+              "description": "Ihre Unterschrift, Ihre Seite, ZUGFeRD, XRechnung"
             },
             "en-US": {
               "name": "Pay Day Pro (Monthly)",
-              "description": "ZUGFeRD and XRechnung e-invoices, plus branding"
+              "description": "Signature or seal, your own page, ZUGFeRD, XRechnung"
+            },
+            "es-ES": {
+              "name": "Pay Day Pro (mensual)",
+              "description": "Tu firma, una página solo tuya, ZUGFeRD, XRechnung"
+            },
+            "es-MX": {
+              "name": "Pay Day Pro (mensual)",
+              "description": "Tu firma, una página solo tuya, ZUGFeRD, XRechnung"
             },
             "fi": {
               "name": "Pay Day Pro (kuukausittain)",
-              "description": "ZUGFeRD- ja XRechnung-verkkolaskut sekä brändäys"
+              "description": "Allekirjoituksesi, oma sivusi, ZUGFeRD, XRechnung"
+            },
+            "fr-FR": {
+              "name": "Pay Day Pro (mensuel)",
+              "description": "Signature, page rien qu’à vous, Factur-X, XRechnung"
+            },
+            "it": {
+              "name": "Pay Day Pro (mensile)",
+              "description": "La tua firma, pagina tutta tua, ZUGFeRD, XRechnung"
+            },
+            "ja": {
+              "name": "Pay Day Pro（月額）",
+              "description": "署名や印鑑、自社の名前だけの書類、ZUGFeRD、XRechnung"
+            },
+            "ko": {
+              "name": "Pay Day Pro(월간)",
+              "description": "내 서명이나 도장, 내 이름만 있는 문서, ZUGFeRD, XRechnung"
+            },
+            "nl-NL": {
+              "name": "Pay Day Pro (maandelijks)",
+              "description": "Je handtekening, eigen pagina, ZUGFeRD, XRechnung"
             },
             "no": {
               "name": "Pay Day Pro (månedlig)",
-              "description": "ZUGFeRD- og XRechnung-e-fakturaer og branding"
+              "description": "Signaturen din, din egen side, ZUGFeRD, XRechnung"
             },
             "pl": {
               "name": "Pay Day Pro (miesięcznie)",
-              "description": "E-faktury ZUGFeRD i XRechnung oraz marka"
+              "description": "Twój podpis, strona tylko twoja, ZUGFeRD, XRechnung"
+            },
+            "pt-BR": {
+              "name": "Pay Day Pro (mensal)",
+              "description": "Sua assinatura, página só sua, ZUGFeRD, XRechnung"
             },
             "sv": {
               "name": "Pay Day Pro (månadsvis)",
-              "description": "ZUGFeRD- och XRechnung-e-fakturor och varumärke"
+              "description": "Din underskrift, en egen sida, ZUGFeRD, XRechnung"
+            },
+            "zh-Hans": {
+              "name": "Pay Day Pro（月付）",
+              "description": "你的签名或印章、只属于你的页面、ZUGFeRD、XRechnung"
+            },
+            "zh-Hant": {
+              "name": "Pay Day Pro（月付）",
+              "description": "你的簽名或印章、只屬於你的頁面、ZUGFeRD、XRechnung"
             }
           },
           "reviewScreenshotMd5": "4cce8aac5fce07867bca693b32c289e5",
