@@ -220,7 +220,7 @@ final class InvoiceListViewController: UIViewController {
                 ctaAction: { create() })
         case .invoice, .creditNote:
             return DesignSystem.emptyState(
-                symbol: "doc.text.badge.plus", title: String(localized: "No invoices yet"),
+                symbol: "doc.badge.plus", title: String(localized: "No invoices yet"),
                 subtitle: country.isEuropean
                     ? String(localized: "Create your first invoice. It's free, unlimited, and ready for EU e-invoicing.")
                     : String(localized: "Create your first invoice. It's free and unlimited.", comment: "Under No invoices yet, outside Europe"),
