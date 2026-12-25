@@ -60,7 +60,7 @@ WHOLE = {
     "Unlimited invoices & estimates, your logo, any currency": "Facturas y cotizaciones ilimitadas, tu logo, cualquier moneda",
     "Your recent invoices and estimates will show up here.": "Aquí aparecerán tus facturas y cotizaciones recientes.",
     "documentType.estimate": "Cotización",
-    "Pay Day: estimates, invoices and receipts as a PDF, made on iPhone.": "Pay Day: cotizaciones, facturas y recibos en PDF, hechos en el iPhone.",
+    "Pay Day: estimates, invoices and receipts as a PDF, made on iPhone and iPad.": "Pay Day: cotizaciones, facturas y recibos en PDF, hechos en el iPhone y el iPad.",
     "Estimates, invoices and receipts that look as good as your work.": "Cotizaciones, facturas y recibos a la altura de tu trabajo.",
     "Draw it once or take a picture of it. It then stands on every estimate, invoice and receipt.": "Dibújala una vez o tómale una foto. Aparecerá en cada cotización, factura y recibo.",
     "Sign your estimates and invoices with your own signature or seal, and leave out the line that names Pay Day.": "Firma tus cotizaciones y facturas con tu propia firma o sello y quita la línea que menciona Pay Day.",
