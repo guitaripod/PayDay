@@ -87,7 +87,7 @@ extension StoreBacked {
 
             #expect(Set(configuration.productIDs) == Set(PayDayPacks.proProductIDs + PayDayPacks.packProductIDs))
             #expect(configuration.entitlementsByProduct == [
-                "com.guitaripod.payday.pro.lifetime": "pro",
+                "com.guitaripod.payday.pro.once": "pro",
                 "com.guitaripod.payday.pro.annual": "pro",
                 "com.guitaripod.payday.pro.monthly": "pro",
             ])

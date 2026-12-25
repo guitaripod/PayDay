@@ -105,7 +105,6 @@ final class DocumentGalleryViewController: UIViewController {
         let search = UISearchController(searchResultsController: nil)
         search.obscuresBackgroundDuringPresentation = false
         search.searchResultsUpdater = self
-        search.searchBar.placeholder = String(localized: "Client, number or amount", comment: "Placeholder of the search field over the documents")
         navigationItem.searchController = search
         navigationItem.preferredSearchBarPlacement = .automatic
         navigationItem.hidesSearchBarWhenScrolling = false

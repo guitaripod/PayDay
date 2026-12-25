@@ -228,7 +228,7 @@
   ],
   "inAppPurchases": [
     {
-      "productId": "com.guitaripod.payday.pro.lifetime",
+      "productId": "com.guitaripod.payday.pro.once",
       "type": "NON_CONSUMABLE",
       "referenceName": "Pay Day Pro Lifetime",
       "price": {

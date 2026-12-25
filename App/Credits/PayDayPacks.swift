@@ -28,7 +28,7 @@ nonisolated enum PayDayPacks {
 
     static let packProductIDs = all.map(\.productID)
 
-    static let proLifetimeProductID = "com.guitaripod.payday.pro.lifetime"
+    static let proLifetimeProductID = "com.guitaripod.payday.pro.once"
     static let proAnnualProductID = "com.guitaripod.payday.pro.annual"
     static let proMonthlyProductID = "com.guitaripod.payday.pro.monthly"
 

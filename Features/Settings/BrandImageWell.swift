@@ -9,6 +9,7 @@ import MidgarCore
 final class BrandImageWell: UIButton {
     private let kind: BrandImages.Kind
     private weak var host: UIViewController?
+    private let paper = UIView()
     private let picture = UIImageView()
     private let title: String
 
@@ -22,13 +23,15 @@ final class BrandImageWell: UIButton {
         accessibilityIdentifier = "business.\(kind.rawValue)"
         accessibilityLabel = title
         picture.contentMode = .scaleAspectFit
-        picture.isUserInteractionEnabled = false
-        picture.backgroundColor = .white
-        picture.layer.cornerRadius = 8
-        picture.layer.cornerCurve = .continuous
-        picture.clipsToBounds = true
-        addSubview(picture)
-        picture.pinEdges(to: self, insets: UIEdgeInsets(top: 10, left: 10, bottom: 34, right: 10))
+        paper.isUserInteractionEnabled = false
+        paper.backgroundColor = .white
+        paper.layer.cornerRadius = 8
+        paper.layer.cornerCurve = .continuous
+        paper.clipsToBounds = true
+        addSubview(paper)
+        paper.pinEdges(to: self, insets: UIEdgeInsets(top: 10, left: 10, bottom: 34, right: 10))
+        paper.addSubview(picture)
+        picture.pinEdges(to: paper, insets: UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12))
         let height = heightAnchor.constraint(equalToConstant: 124)
         height.priority = .defaultHigh
         height.isActive = true
@@ -42,7 +45,7 @@ final class BrandImageWell: UIButton {
     private func refresh() {
         let image = BrandImages.image(kind)
         picture.image = image
-        picture.isHidden = image == nil
+        paper.isHidden = image == nil
         var config = UIButton.Configuration.plain()
         config.background.backgroundColor = DesignSystem.Color.surface
         config.background.cornerRadius = DesignSystem.Radius.control

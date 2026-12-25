@@ -112,14 +112,17 @@ private final class PadSidebarHeaderView: UIView, UIContentView {
         let country = header?.country ?? .ofDevice
         let first = country.kinds[0]
         let main = DesignSystem.primaryButton(Localized.newTitle(first), symbol: "plus")
-        main.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 11, leading: 14, bottom: 11, trailing: 14)
+        main.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 11, leading: 8, bottom: 11, trailing: 8)
+        main.configuration?.imagePadding = 5
         main.configuration?.titleLineBreakMode = .byTruncatingTail
+        main.titleLabel?.adjustsFontSizeToFitWidth = true
+        main.titleLabel?.minimumScaleFactor = 0.8
         main.accessibilityIdentifier = "sidebar.new"
         main.addAction(UIAction { [weak self] _ in self?.header?.actions.create(first) }, for: .touchUpInside)
 
         let more = DesignSystem.secondaryButton("", symbol: "chevron.down")
         more.configuration?.attributedTitle = nil
-        more.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 11, leading: 13, bottom: 11, trailing: 13)
+        more.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 11, leading: 11, bottom: 11, trailing: 11)
         more.showsMenuAsPrimaryAction = true
         more.accessibilityIdentifier = "sidebar.more"
         more.accessibilityLabel = String(localized: "More to create", comment: "VoiceOver name of the arrow beside New Invoice in the sidebar, which lists the other things to create")

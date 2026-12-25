@@ -68,7 +68,7 @@ extension StoreBacked {
             #expect(file.subscriptionGroups.map(\.name) == ["Pay Day Pro"])
             #expect(plans["com.guitaripod.payday.pro.annual"]?.displayPrice == "4.99")
             #expect(plans["com.guitaripod.payday.pro.monthly"]?.displayPrice == "0.99")
-            let lifetime = try #require(file.products.first { $0.productID == "com.guitaripod.payday.pro.lifetime" })
+            let lifetime = try #require(file.products.first { $0.productID == "com.guitaripod.payday.pro.once" })
             #expect(lifetime.type == "NonConsumable")
             #expect(lifetime.displayPrice == "9.99")
             #expect(plans["com.guitaripod.payday.pro.annual"]?.referenceName == "Pay Day Pro Annual")
