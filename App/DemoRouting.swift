@@ -13,7 +13,8 @@ import MidgarUI
 /// `PAYDAY_DEMO_RECEIVED=none` leaves out the e-invoices from suppliers, and
 /// `changed` adds `4602`, whose bank account is not its sender's last one;
 /// `PAYDAY_DEMO_SHEET=signatures` opens the details of a received file's signatures.
-/// `PAYDAY_DEMO_PRO=1` is someone who has Pro.
+/// `PAYDAY_DEMO_PRO=1` is someone who has Pro, and `PAYDAY_DEMO_POSED=1` leaves the bug report out of the iPad's sidebar
+/// for the App Store's pictures.
 @MainActor
 enum DemoRouting {
     static func root(for screen: String) -> UIViewController? {
@@ -48,7 +49,7 @@ enum DemoRouting {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { preview?.startReminderForDemo(tone: tone) }
             case "line": presentLine(in: tabs)
             case "client": showClient(in: tabs)
-            case "business": showBusiness(in: tabs)
+            case "business": showBusiness(in: tabs.settingsSplit)
             case "paywall": present(PaywallViewController(), over: tabs)
             case "setup": present(BusinessSetupViewController(), over: tabs)
             case "received": showReceived(over: tabs)
@@ -75,7 +76,7 @@ enum DemoRouting {
             case "settings": pad.go(to: .settings)
             case "business":
                 pad.go(to: .settings)
-                pad.settingsSplit.showDetail([BusinessSettingsViewController()])
+                showBusiness(in: pad.settingsSplit)
             case "paywall": present(PaywallViewController(), over: pad)
             case "credits": CreditStorePresenter.present(from: pad)
             case "setup": present(BusinessSetupViewController(), over: pad)
@@ -218,9 +219,9 @@ enum DemoRouting {
 
     /// Opens the business form. Beside it the settings start at the business's own rows, without the cards of Midgar's
     /// other apps and the bug board, which say nothing about Pay Day in a store picture and would shine through the bar.
-    private static func showBusiness(in tabs: RootViewController) {
-        tabs.settingsSplit.showDetail([BusinessSettingsViewController()])
-        guard let settings = tabs.settingsSplit.primaryList, let list = first(UITableView.self, in: settings.view), list.numberOfSections > 1 else { return }
+    private static func showBusiness(in split: ListDetailSplitViewController) {
+        split.showDetail([BusinessSettingsViewController()])
+        guard let settings = split.primaryList, let list = first(UITableView.self, in: settings.view), list.numberOfSections > 1 else { return }
         list.layoutIfNeeded()
         first(MidgarEntryView.self, in: list)?.isHidden = true
         first(MidgarBugBoardEntryView.self, in: list)?.isHidden = true

@@ -196,12 +196,13 @@ extension ClientListViewController: UITableViewDataSource, UITableViewDelegate {
         config.text = party.displayName
         config.secondaryText = Self.whereabouts(of: party)
         cell.contentConfiguration = config
+        cell.automaticallyUpdatesContentConfiguration = false
         cell.configurationUpdateHandler = { cell, state in
             var ground = UIBackgroundConfiguration.listCell().updated(for: state)
             ground.backgroundColor = state.isSelected || state.isHighlighted ? DesignSystem.Color.accentSoft : DesignSystem.Color.surface
             cell.backgroundConfiguration = ground
         }
-        cell.accessoryType = selection == nil ? .detailButton : .none
+        cell.accessoryType = selection == nil && (split?.isCollapsed ?? true) ? .detailButton : .none
         cell.accessibilityCustomActions = accessibilityActions(for: party)
         return cell
     }

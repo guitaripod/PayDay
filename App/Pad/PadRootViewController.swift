@@ -58,7 +58,7 @@ final class PadRootViewController: UITabBarController, AppRoot {
         view.addInteraction(UIDropInteraction(delegate: self))
         refreshHeader()
         refreshFooter()
-        sidebar.bottomBarView = MidgarBugBoard.sidebarFoot()
+        if !isPosing { sidebar.bottomBarView = MidgarBugBoard.sidebarFoot() }
         ledger.changes.sink { [weak self] in self?.apply($0) }.store(in: &cancellables)
         ledger.start()
         ProAccess.shared.$isPro.removeDuplicates()
@@ -196,6 +196,15 @@ final class PadRootViewController: UITabBarController, AppRoot {
         documentsGroup.selectedChild = tab
     }
 
+    /// Whether the App Store's pictures are being taken, whose sidebar shows the documents and clients down to its foot.
+    private var isPosing: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["PAYDAY_DEMO_POSED"] == "1"
+        #else
+        false
+        #endif
+    }
+
     /// The shelf a sidebar row stands for.
     private func shelf(of tab: UITab) -> DocumentShelf? {
         DocumentShelf.all(in: country).first { $0.identifier == tab.identifier }
@@ -229,8 +238,9 @@ extension PadRootViewController {
         afterTurning { $0.gallery.create(kind) }
     }
 
-    /// A narrow window rebuilds a room's stack once the turn to it is over, which takes away what was put on it in the
-    /// same pass, so whatever opens in the room waits for that.
+    /// A narrow window rebuilds a room's stack once the turn to it is over, and a room seen for the first time sets its
+    /// columns side by side only then. Either takes away what was put there in the same pass, so whatever opens in the
+    /// room waits for that.
     private func afterTurning(_ work: @escaping @MainActor (PadRootViewController) -> Void) {
         view.layoutIfNeeded()
         DispatchQueue.main.async { [weak self] in self.map(work) }
@@ -249,7 +259,7 @@ extension PadRootViewController {
     /// Brings a file that was just kept forward beside the others.
     func showReceived(_ file: EInvoiceFile, kept: ReceivedRepository.Kept) {
         selectedTab = receivedTab
-        (receivedSplit.primaryList as? ReceivedListViewController)?.show(file, kept: kept)
+        afterTurning { ($0.receivedSplit.primaryList as? ReceivedListViewController)?.show(file, kept: kept) }
     }
 
     func openFile() {
@@ -258,7 +268,7 @@ extension PadRootViewController {
 
     func addClient() {
         selectedTab = clientsTab
-        (clientsSplit.primaryList as? ClientListViewController)?.edit(nil)
+        afterTurning { ($0.clientsSplit.primaryList as? ClientListViewController)?.edit(nil) }
     }
 
     func searchDocuments() {
@@ -268,7 +278,7 @@ extension PadRootViewController {
 
     private func showBusiness() {
         selectedTab = settingsTab
-        settingsSplit.showDetail([BusinessSettingsViewController()])
+        afterTurning { $0.settingsSplit.showDetail([BusinessSettingsViewController()]) }
     }
 
     private func presentPaywall() {

@@ -71,7 +71,7 @@ final class ReceivedListViewController: UIViewController {
         snapshot.reconfigureItems(all.filter { previous[$0.id] != nil && previous[$0.id] != $0 }.map(\.id))
         dataSource.apply(snapshot, animatingDifferences: tableView.window != nil)
         contentUnavailableConfiguration = all.isEmpty ? emptyConfiguration() : nil
-        if let shownID, received[shownID] == nil { forgetShown() }
+        if let shownID, previous[shownID] != nil, received[shownID] == nil { forgetShown() }
         syncWithDetail()
     }
 
@@ -113,6 +113,7 @@ final class ReceivedListViewController: UIViewController {
     func show(_ file: EInvoiceFile, kept: ReceivedRepository.Kept) {
         shownID = kept.id
         listDetailSplit?.showDetail([ReceivedInvoiceViewController(file: file, kept: kept, isSheet: false)])
+        if isViewLoaded { syncWithDetail() }
     }
 
     private func emptyConfiguration() -> UIContentUnavailableConfiguration {
