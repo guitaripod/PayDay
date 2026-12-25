@@ -8,6 +8,7 @@ struct ProPlanSavingsTests {
     }
 
     @Test func theAnnualPlanSavesAgainstTwelveMonthsRoundedDown() {
+        #expect(ProPlan.annualSavingsPercent(in: [plan(.lifetime, 9.99), plan(.annual, 4.99), plan(.monthly, 0.99)]) == 57)
         #expect(ProPlan.annualSavingsPercent(in: [plan(.annual, 39.99), plan(.monthly, 4.99)]) == 33)
         #expect(ProPlan.annualSavingsPercent(in: [plan(.monthly, 9.99), plan(.annual, 59.99)]) == 49)
     }

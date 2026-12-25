@@ -1,12 +1,14 @@
 import Foundation
 import StoreKit
 
-/// One Pro plan as the paywall shows it, read from the StoreKit product: the localized price, the billing period and the
+/// One Pro plan as the paywall shows it, read from the StoreKit product: the localized price, how it is paid for and the
 /// free trial the customer may still use. Nothing here is a price or a term the code decided.
 struct ProPlan: Equatable, Identifiable, Sendable {
     enum Period: Sendable {
         case monthly
         case annual
+        /// Paid for once, and Pro for good.
+        case lifetime
     }
 
     /// The product id.
@@ -20,8 +22,12 @@ struct ProPlan: Equatable, Identifiable, Sendable {
     /// Whether the customer's group is still eligible for the introductory offer.
     let trialEligible: Bool
 
-    /// Nil for a product that is not a one month or one year auto-renewable subscription.
+    /// Nil for a product that is neither bought for good nor a one month or one year auto-renewable subscription.
     init?(product: Product, trialEligible: Bool) {
+        if product.type == .nonConsumable {
+            self.init(id: product.id, localizedPrice: product.displayPrice, price: product.price, period: .lifetime, trialDays: nil, trialEligible: false)
+            return
+        }
         guard let subscription = product.subscription, let period = Self.period(of: subscription.subscriptionPeriod) else {
             return nil
         }

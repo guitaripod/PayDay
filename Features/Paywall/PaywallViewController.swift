@@ -5,8 +5,8 @@ import MidgarStage
 import UIKit
 
 /// Pay Day Pro paywall. Says what Pro is in the person's country (``PaywallPitch``) with the post-3.1.2 pattern:
-/// selectable plan cards where the billed price + full term dominate, a
-/// trial badged on the annual card only (no toggle), a single dynamic CTA, and
+/// selectable plan cards where the billed price + full term dominate, the plan
+/// that is paid for once first and chosen (D76), a single dynamic CTA, and
 /// Terms/Privacy/Restore in the first screenful. Real prices come from StoreKit
 /// through `ProAccess`; a DEBUG fallback renders the decided prices so the page is
 /// complete for screenshots before StoreKit products resolve.
@@ -15,10 +15,16 @@ final class PaywallViewController: UIViewController {
         let id: String
         let title: String
         let price: String
-        let term: String
+        /// The billing term after the price, or nil for the plan that is paid for once.
+        let term: String?
         let badge: String?
         let footnote: String?
         let cta: String
+
+        var headline: String {
+            guard let term else { return price }
+            return String(localized: "\(price) / \(term)", comment: "Plan card headline: localized price then the billing term, e.g. €39.99 / year")
+        }
     }
 
     private let reason: String?
@@ -27,6 +33,8 @@ final class PaywallViewController: UIViewController {
     private let access = ProAccess.shared
     private var cancellables = Set<AnyCancellable>()
     private let cardsStack = UIStackView()
+    private let disclosure = DesignSystem.label(
+        font: DesignSystem.Typography.scaledSystem(11, .regular, relativeTo: .caption2), color: DesignSystem.Color.secondary)
     private let ctaButton = DesignSystem.primaryButton(String(localized: "Continue"))
     private var plans: [PlanVM] = []
     private var selectedIndex = 0
@@ -68,6 +76,7 @@ final class PaywallViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = DesignSystem.Color.background
         title = String(localized: "Pay Day Pro")
+        preferredContentSize = Self.sheet
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: String(localized: "Restore"), primaryAction: UIAction { [weak self] _ in self?.restore() })
         build()
@@ -114,6 +123,9 @@ final class PaywallViewController: UIViewController {
         view.setNeedsLayout()
     }
 
+    /// The iPad's sheet, tall enough for the three plans and every reason above the button. A smaller window shortens it.
+    private static let sheet = CGSize(width: 600, height: 860)
+
     private static var isOfflineDemo: Bool {
         #if DEBUG
         return DemoWorld.isActive
@@ -123,6 +135,7 @@ final class PaywallViewController: UIViewController {
     }
 
     private func loadPlans() async {
+        guard !Self.isOfflineDemo else { return }
         if plans.isEmpty { renderCards() }
         await access.loadPlans()
         if access.plans.isEmpty && plans.isEmpty { renderPlansLoadFailure() }
@@ -192,14 +205,18 @@ final class PaywallViewController: UIViewController {
     /// not. The button, the renewal words and the legal links stay pinned above
     /// the home indicator, so a short outer display never hides the way to buy.
     private func purchaseFooter() -> UIView {
+        disclosure.textAlignment = .center
         let footer = UIView()
         footer.translatesAutoresizingMaskIntoConstraints = false
         footer.backgroundColor = DesignSystem.Color.background
-        let stack = UIStackView(arrangedSubviews: [ctaButton, autoRenewDisclosure(), legalFooter()])
+        let stack = UIStackView(arrangedSubviews: [ctaButton, disclosure, legalFooter()])
         stack.axis = .vertical
         stack.spacing = DesignSystem.Spacing.s
         stack.translatesAutoresizingMaskIntoConstraints = false
         footer.addSubview(stack)
+        let wide = stack.widthAnchor.constraint(equalTo: footer.widthAnchor, constant: -2 * DesignSystem.Spacing.m)
+        wide.priority = .defaultHigh
+        wide.isActive = true
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: footer.topAnchor, constant: DesignSystem.Spacing.s),
             stack.bottomAnchor.constraint(equalTo: footer.bottomAnchor, constant: -DesignSystem.Spacing.s),
@@ -218,7 +235,7 @@ final class PaywallViewController: UIViewController {
                 guard let self, !storePlans.isEmpty else { return }
                 let savings = ProPlan.annualSavingsPercent(in: storePlans)
                 self.plans = storePlans.map { Self.map($0, annualSavingsPercent: savings) }
-                self.selectedIndex = self.plans.firstIndex { $0.id.contains("annual") } ?? 0
+                self.selectedIndex = 0
                 self.renderCards()
             }
             .store(in: &cancellables)
@@ -311,6 +328,7 @@ final class PaywallViewController: UIViewController {
 
     private func updateCTA() {
         guard plans.indices.contains(selectedIndex) else { return }
+        showTerms(of: plans[selectedIndex])
         ctaButton.configuration?.attributedTitle = AttributedString(
             plans[selectedIndex].cta,
             attributes: AttributeContainer([.font: DesignSystem.Typography.scaledSystem(17, .semibold)]))
@@ -329,8 +347,7 @@ final class PaywallViewController: UIViewController {
         }
 
         let priceLabel = DesignSystem.label(
-            String(localized: "\(plan.price) / \(plan.term)",
-                   comment: "Plan card headline: localized price then the billing term, e.g. €39.99 / year"),
+            plan.headline,
             font: DesignSystem.Typography.scaledSystem(20, .bold, relativeTo: .title3))
         let titleLabel = DesignSystem.label(plan.title, font: DesignSystem.Typography.scaledSystem(13, .medium, relativeTo: .footnote), color: DesignSystem.Color.secondary)
         let left = UIStackView(arrangedSubviews: [priceLabel, titleLabel])
@@ -372,19 +389,19 @@ final class PaywallViewController: UIViewController {
     }
 
     private func accessibilityLabel(for plan: PlanVM) -> String {
-        var parts = [String(localized: "\(plan.title), \(plan.price) per \(plan.term)",
-                            comment: "VoiceOver label for a plan card: plan title, price, billing term")]
+        var parts = [plan.term.map {
+            String(localized: "\(plan.title), \(plan.price) per \($0)", comment: "VoiceOver label for a plan card: plan title, price, billing term")
+        } ?? "\(plan.price), \(plan.title)"]
         if let footnote = plan.footnote { parts.append(footnote) }
         return parts.joined(separator: ". ")
     }
 
-    private func autoRenewDisclosure() -> UIView {
-        let disclosure = DesignSystem.label(
-            String(localized: "Subscriptions auto-renew unless cancelled at least 24h before the period ends. Manage in Apple ID settings."),
-            font: DesignSystem.Typography.scaledSystem(11, .regular, relativeTo: .caption2),
-            color: DesignSystem.Color.tertiary)
-        disclosure.textAlignment = .center
-        return disclosure
+    /// What the chosen plan means for later: a subscription renews, the other one never asks again.
+    private func showTerms(of plan: PlanVM) {
+        disclosure.text = plan.term == nil
+            ? String(localized: "One payment, no subscription. It works on your iPhone and your iPad.",
+                     comment: "Small line under the paywall's button while the plan that is paid for once is chosen")
+            : String(localized: "Subscriptions auto-renew unless cancelled at least 24h before the period ends. Manage in Apple ID settings.")
     }
 
     private func legalFooter() -> UIView {
@@ -475,7 +492,7 @@ final class PaywallViewController: UIViewController {
             case .nothingToRestore:
                 self.presentAlert(
                     String(localized: "No Purchases to Restore"),
-                    message: String(localized: "No active Pay Day Pro subscription was found for this Apple ID."))
+                    message: String(localized: "This Apple Account has not bought Pay Day Pro.", comment: "Alert message after Restore Purchases found nothing"))
             case .failed(let message):
                 self.presentAlert(String(localized: "Purchase Failed"), message: message)
             }
@@ -502,41 +519,53 @@ final class PaywallViewController: UIViewController {
 
     private static func map(_ plan: ProPlan, annualSavingsPercent: Int?) -> PlanVM {
         let term = planTerm(plan.period)
-        let trial = (plan.trialEligible && (plan.trialDays ?? 0) > 0)
-            ? String(localized: "\(plan.trialDays!) days free, then \(plan.localizedPrice)/\(term). Auto-renews. Cancel anytime.")
-            : nil
+        let trialDays = plan.trialEligible ? plan.trialDays.flatMap { $0 > 0 ? $0 : nil } : nil
+        let trial = trialDays.flatMap { days in
+            term.map { String(localized: "\(days) days free, then \(plan.localizedPrice)/\($0). Auto-renews. Cancel anytime.") }
+        }
         return PlanVM(id: plan.id, title: planTitle(plan.period), price: plan.localizedPrice, term: term,
-                      badge: plan.period == .annual ? annualSavingsPercent.map { String(localized: "Save \($0)%") } : nil,
-                      footnote: trial,
-                      cta: plan.period == .annual && trial != nil
-                          ? String(localized: "Start \(plan.trialDays ?? 7)-day free trial")
-                          : String(localized: "Upgrade to Pro"))
+                      badge: badge(of: plan.period, annualSavingsPercent: annualSavingsPercent), footnote: trial,
+                      cta: callToAction(plan, trialDays: trialDays))
+    }
+
+    private static func badge(of period: ProPlan.Period, annualSavingsPercent: Int?) -> String? {
+        switch period {
+        case .lifetime: return String(localized: "Pay once", comment: "Badge on the paywall's plan that is not a subscription; keep it short")
+        case .annual: return annualSavingsPercent.map { String(localized: "Save \($0)%") }
+        case .monthly: return nil
+        }
+    }
+
+    private static func callToAction(_ plan: ProPlan, trialDays: Int?) -> String {
+        if plan.period == .lifetime {
+            return String(localized: "Buy Pro for \(plan.localizedPrice)", comment: "Paywall button for the plan that is paid for once; the argument is the localized price")
+        }
+        guard plan.period == .annual, let trialDays else { return String(localized: "Upgrade to Pro") }
+        return String(localized: "Start \(trialDays)-day free trial")
     }
 
     private static func planTitle(_ period: ProPlan.Period) -> String {
         switch period {
         case .monthly: return String(localized: "Billed monthly")
         case .annual: return String(localized: "Billed annually")
+        case .lifetime: return String(localized: "Yours for good", comment: "Under the price of the paywall's plan that is paid for once")
         }
     }
 
-    private static let fallbackPlans: [PlanVM] = [
-        PlanVM(id: "com.guitaripod.payday.pro.annual", title: planTitle(.annual), price: "€39.99",
-               term: planTerm(.annual), badge: String(localized: "Save \(33)%"),
-               footnote: String(
-                   localized: "Billed \("€39.99") every \(planTerm(.annual)). Auto-renews. Cancel anytime."),
-               cta: String(localized: "Upgrade to Pro")),
-        PlanVM(id: "com.guitaripod.payday.pro.monthly", title: planTitle(.monthly), price: "€4.99",
-               term: planTerm(.monthly), badge: nil,
-               footnote: String(
-                   localized: "Billed \("€4.99") every \(planTerm(.monthly)). Auto-renews. Cancel anytime."),
-               cta: String(localized: "Upgrade to Pro")),
-    ]
+    private static let fallbackPlans: [PlanVM] = {
+        let plans = [
+            ProPlan(id: PayDayPacks.proLifetimeProductID, localizedPrice: "$9.99", price: 9.99, period: .lifetime, trialDays: nil, trialEligible: false),
+            ProPlan(id: PayDayPacks.proAnnualProductID, localizedPrice: "$4.99", price: 4.99, period: .annual, trialDays: nil, trialEligible: false),
+            ProPlan(id: PayDayPacks.proMonthlyProductID, localizedPrice: "$0.99", price: 0.99, period: .monthly, trialDays: nil, trialEligible: false),
+        ]
+        return plans.map { map($0, annualSavingsPercent: ProPlan.annualSavingsPercent(in: plans)) }
+    }()
 
-    private static func planTerm(_ period: ProPlan.Period) -> String {
+    private static func planTerm(_ period: ProPlan.Period) -> String? {
         switch period {
         case .annual: return String(localized: "year", comment: "Billing term shown after a price, e.g. €39.99 / year")
         case .monthly: return String(localized: "month", comment: "Billing term shown after a price, e.g. €4.99 / month")
+        case .lifetime: return nil
         }
     }
 }

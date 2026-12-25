@@ -4,8 +4,8 @@ import MidgarCredits
 
 /// What Pay Day sells, in one place: the store configuration, the credits configuration and the tests all read this
 /// table. The pack ids and amounts are mako's catalog for the `payday` tenant, and mako requires each product id to be
-/// its `rc_product_prefix` (`com.guitaripod.payday.credits.`) plus the pack id. The Pro subscriptions grant the registry's
-/// `pro` entitlement. Prices are StoreKit's, from the App Store records and `Products.storekit`. Changing an id, an
+/// its `rc_product_prefix` (`com.guitaripod.payday.credits.`) plus the pack id. Pro, bought once or as a subscription,
+/// grants the registry's `pro` entitlement. Prices are StoreKit's, from the App Store records and `Products.storekit`. Changing an id, an
 /// amount or a price is the founder's decision.
 nonisolated enum PayDayPacks {
     static let starter = MidgarCreditsPack(id: "starter", productID: "com.guitaripod.payday.credits.starter", credits: 30)
@@ -28,16 +28,17 @@ nonisolated enum PayDayPacks {
 
     static let packProductIDs = all.map(\.productID)
 
+    static let proLifetimeProductID = "com.guitaripod.payday.pro.lifetime"
     static let proAnnualProductID = "com.guitaripod.payday.pro.annual"
     static let proMonthlyProductID = "com.guitaripod.payday.pro.monthly"
 
-    /// The Pro plans in the order the paywall lists them.
-    static let proProductIDs = [proAnnualProductID, proMonthlyProductID]
+    /// The Pro plans in the order the paywall lists them. The first one is chosen when it opens.
+    static let proProductIDs = [proLifetimeProductID, proAnnualProductID, proMonthlyProductID]
 
     /// The entitlement every Pro plan grants, as the registry's `[commerce]` table names it.
     static let proEntitlement = "pro"
 
-    /// The store sells the two Pro plans, which grant `pro`, and the four consumable packs, which grant nothing.
+    /// The store sells the three Pro plans, which grant `pro`, and the four consumable packs, which grant nothing.
     static func storeConfiguration(directory: URL? = nil) -> MidgarStoreConfiguration {
         MidgarStoreConfiguration(
             appID: PayDayMidgar.appID,

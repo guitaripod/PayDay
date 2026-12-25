@@ -65,7 +65,7 @@
           "familySharable": false,
           "price": {
             "territory": "USA",
-            "amount": "39.99"
+            "amount": "4.99"
           },
           "localizations": {
             "da": {
@@ -148,7 +148,7 @@
           "familySharable": false,
           "price": {
             "territory": "USA",
-            "amount": "4.99"
+            "amount": "0.99"
           },
           "localizations": {
             "da": {
@@ -227,6 +227,86 @@
     }
   ],
   "inAppPurchases": [
+    {
+      "productId": "com.guitaripod.payday.pro.lifetime",
+      "type": "NON_CONSUMABLE",
+      "referenceName": "Pay Day Pro Lifetime",
+      "price": {
+        "territory": "USA",
+        "amount": "9.99"
+      },
+      "localizations": {
+        "da": {
+          "name": "Pay Day Pro (for altid)",
+          "description": "Din underskrift, en side kun din, ZUGFeRD, XRechnung"
+        },
+        "de-DE": {
+          "name": "Pay Day Pro (dauerhaft)",
+          "description": "Ihre Unterschrift, Ihre Seite, ZUGFeRD, XRechnung"
+        },
+        "en-US": {
+          "name": "Pay Day Pro (Lifetime)",
+          "description": "Signature or seal, your own page, ZUGFeRD, XRechnung"
+        },
+        "es-ES": {
+          "name": "Pay Day Pro (para siempre)",
+          "description": "Tu firma, una página solo tuya, ZUGFeRD, XRechnung"
+        },
+        "es-MX": {
+          "name": "Pay Day Pro (para siempre)",
+          "description": "Tu firma, una página solo tuya, ZUGFeRD, XRechnung"
+        },
+        "fi": {
+          "name": "Pay Day Pro (pysyvä)",
+          "description": "Allekirjoituksesi, oma sivusi, ZUGFeRD, XRechnung"
+        },
+        "fr-FR": {
+          "name": "Pay Day Pro (à vie)",
+          "description": "Signature, page rien qu’à vous, Factur-X, XRechnung"
+        },
+        "it": {
+          "name": "Pay Day Pro (per sempre)",
+          "description": "La tua firma, pagina tutta tua, ZUGFeRD, XRechnung"
+        },
+        "ja": {
+          "name": "Pay Day Pro（買い切り）",
+          "description": "署名や印鑑、自社の名前だけの書類、ZUGFeRD、XRechnung"
+        },
+        "ko": {
+          "name": "Pay Day Pro(평생 이용)",
+          "description": "내 서명이나 도장, 내 이름만 있는 문서, ZUGFeRD, XRechnung"
+        },
+        "nl-NL": {
+          "name": "Pay Day Pro (voor altijd)",
+          "description": "Je handtekening, eigen pagina, ZUGFeRD, XRechnung"
+        },
+        "no": {
+          "name": "Pay Day Pro (for alltid)",
+          "description": "Signaturen din, din egen side, ZUGFeRD, XRechnung"
+        },
+        "pl": {
+          "name": "Pay Day Pro (na zawsze)",
+          "description": "Twój podpis, strona tylko twoja, ZUGFeRD, XRechnung"
+        },
+        "pt-BR": {
+          "name": "Pay Day Pro (vitalício)",
+          "description": "Sua assinatura, página só sua, ZUGFeRD, XRechnung"
+        },
+        "sv": {
+          "name": "Pay Day Pro (för alltid)",
+          "description": "Din underskrift, en egen sida, ZUGFeRD, XRechnung"
+        },
+        "zh-Hans": {
+          "name": "Pay Day Pro（永久）",
+          "description": "你的签名或印章、只属于你的页面、ZUGFeRD、XRechnung"
+        },
+        "zh-Hant": {
+          "name": "Pay Day Pro（永久）",
+          "description": "你的簽名或印章、只屬於你的頁面、ZUGFeRD、XRechnung"
+        }
+      },
+      "reviewScreenshotMd5": "4cce8aac5fce07867bca693b32c289e5"
+    },
     {
       "productId": "com.guitaripod.payday.credits.business",
       "type": "CONSUMABLE",

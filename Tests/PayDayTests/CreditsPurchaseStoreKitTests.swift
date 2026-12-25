@@ -58,12 +58,11 @@ extension StoreBacked {
             return Harness(store: store, credits: credits, model: CreditsModel(source: credits), session: session, directory: directory)
         }
 
-        @Test func theConfigurationFileSellsExactlyTheFourPacksAndTheTwoPlansAtTheirPrices() throws {
+        @Test func theConfigurationFileSellsExactlyTheFourPacksAndTheThreePlansAtTheirPrices() throws {
             let file = try StoreKitFile.load()
-            let consumables = Dictionary(uniqueKeysWithValues: file.products.map { ($0.productID, $0) })
+            let consumables = Dictionary(uniqueKeysWithValues: file.products.filter { $0.type == "Consumable" }.map { ($0.productID, $0) })
 
             #expect(Set(consumables.keys) == Set(PayDayPacks.packProductIDs))
-            #expect(consumables.values.allSatisfy { $0.type == "Consumable" })
             #expect(consumables["com.guitaripod.payday.credits.starter"]?.displayPrice == "2.99")
             #expect(consumables["com.guitaripod.payday.credits.regular"]?.displayPrice == "9.99")
             #expect(consumables["com.guitaripod.payday.credits.propack"]?.displayPrice == "24.99")
@@ -71,7 +70,8 @@ extension StoreBacked {
             #expect(consumables["com.guitaripod.payday.credits.propack"]?.referenceName == "Pro Pack")
             #expect(file.subscriptionGroups.map(\.name) == ["Pay Day Pro"])
             let plans = file.subscriptionGroups.flatMap(\.subscriptions)
-            #expect(Set(plans.map(\.productID)) == Set(PayDayPacks.proProductIDs))
+            let oncePaid = file.products.filter { $0.type == "NonConsumable" }.map(\.productID)
+            #expect(Set(plans.map(\.productID) + oncePaid) == Set(PayDayPacks.proProductIDs))
         }
 
         @Test func thePackTableMatchesMakosCatalog() {
@@ -87,6 +87,7 @@ extension StoreBacked {
 
             #expect(Set(configuration.productIDs) == Set(PayDayPacks.proProductIDs + PayDayPacks.packProductIDs))
             #expect(configuration.entitlementsByProduct == [
+                "com.guitaripod.payday.pro.lifetime": "pro",
                 "com.guitaripod.payday.pro.annual": "pro",
                 "com.guitaripod.payday.pro.monthly": "pro",
             ])

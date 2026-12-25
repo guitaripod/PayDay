@@ -13,6 +13,21 @@
   "nonRenewingSubscriptions": [],
   "products": [
     {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "PD0A0010",
+      "localizations": [
+        {
+          "description": "Signature or seal, your own page, ZUGFeRD, XRechnung",
+          "displayName": "Pay Day Pro (Lifetime)",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.guitaripod.payday.pro.lifetime",
+      "referenceName": "Pay Day Pro Lifetime",
+      "type": "NonConsumable"
+    },
+    {
       "displayPrice": "2.99",
       "familyShareable": false,
       "internalID": "PD0A0002",
@@ -88,7 +103,7 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "39.99",
+          "displayPrice": "4.99",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "PD0A0007",
@@ -109,7 +124,7 @@
         {
           "adHocOffers": [],
           "codeOffers": [],
-          "displayPrice": "4.99",
+          "displayPrice": "0.99",
           "familyShareable": false,
           "groupNumber": 1,
           "internalID": "PD0A0009",

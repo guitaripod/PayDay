@@ -61,30 +61,36 @@ extension StoreBacked {
             return try #require(access.plans.first { $0.id == productID })
         }
 
-        @Test func theConfigurationFileSellsTheTwoPlansInOneGroupAtTheirPrices() throws {
+        @Test func theConfigurationFileSellsProOnceOrAsOneOfTwoPlansAtTheirPrices() throws {
             let file = try StoreKitFile.load()
             let plans = Dictionary(uniqueKeysWithValues: file.subscriptionGroups.flatMap(\.subscriptions).map { ($0.productID, $0) })
 
             #expect(file.subscriptionGroups.map(\.name) == ["Pay Day Pro"])
-            #expect(plans["com.guitaripod.payday.pro.annual"]?.displayPrice == "39.99")
-            #expect(plans["com.guitaripod.payday.pro.monthly"]?.displayPrice == "4.99")
+            #expect(plans["com.guitaripod.payday.pro.annual"]?.displayPrice == "4.99")
+            #expect(plans["com.guitaripod.payday.pro.monthly"]?.displayPrice == "0.99")
+            let lifetime = try #require(file.products.first { $0.productID == "com.guitaripod.payday.pro.lifetime" })
+            #expect(lifetime.type == "NonConsumable")
+            #expect(lifetime.displayPrice == "9.99")
             #expect(plans["com.guitaripod.payday.pro.annual"]?.referenceName == "Pay Day Pro Annual")
             #expect(plans["com.guitaripod.payday.pro.monthly"]?.referenceName == "Pay Day Pro Monthly")
         }
 
-        @Test func thePaywallPlansAreAnnualThenMonthlyWithNoTrial() async throws {
+        @Test func thePaywallLeadsWithTheOnePaymentThenAnnualThenMonthlyWithNoTrial() async throws {
             let harness = try makeHarness()
 
             await harness.access.loadPlans()
 
             #expect(harness.access.plans.map(\.id) == PayDayPacks.proProductIDs)
-            let annual = try #require(harness.access.plans.first)
-            let monthly = try #require(harness.access.plans.last)
+            try #require(harness.access.plans.count == 3)
+            let lifetime = harness.access.plans[0], annual = harness.access.plans[1], monthly = harness.access.plans[2]
+            #expect(lifetime.period == .lifetime)
+            #expect(lifetime.localizedPrice == "$9.99")
+            #expect(lifetime.trialDays == nil)
             #expect(annual.period == .annual)
-            #expect(annual.localizedPrice == "$39.99")
+            #expect(annual.localizedPrice == "$4.99")
             #expect(annual.trialDays == nil)
             #expect(monthly.period == .monthly)
-            #expect(monthly.localizedPrice == "$4.99")
+            #expect(monthly.localizedPrice == "$0.99")
             #expect(monthly.trialDays == nil)
             await harness.stop()
         }
@@ -104,6 +110,32 @@ extension StoreBacked {
             #expect(UInt(transaction.id) == UInt(bought.identifier))
             #expect(transaction.appAccountToken == UUID(uuidString: StubIdentity.midgarID))
             #expect(CreditsGatewayStub.requests(method: "POST", pathSuffix: "/v1/ledger/transactions").isEmpty)
+            await harness.stop()
+        }
+
+        @Test func oneProPaymentGrantsProForGoodAndCarriesTheMidgarID() async throws {
+            let harness = try makeHarness()
+            let lifetime = try await plan(PayDayPacks.proLifetimeProductID, in: harness.access)
+
+            let outcome = await harness.access.purchase(lifetime)
+
+            #expect(outcome == .purchased)
+            #expect(harness.access.isPro)
+            #expect(await harness.store.isEntitled(to: PayDayPacks.proEntitlement))
+            let transaction = try #require(await currentEntitlement(for: lifetime.id))
+            #expect(transaction.appAccountToken == UUID(uuidString: StubIdentity.midgarID))
+            #expect(transaction.expirationDate == nil)
+            await harness.stop()
+        }
+
+        @Test func aRestoreFindsTheOnePayment() async throws {
+            let harness = try makeHarness()
+            try harness.session.buyProduct(productIdentifier: PayDayPacks.proLifetimeProductID)
+
+            let outcome = await harness.access.restore()
+
+            #expect(outcome == .restored)
+            #expect(harness.access.isPro)
             await harness.stop()
         }
 
