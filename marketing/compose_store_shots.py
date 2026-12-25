@@ -259,8 +259,9 @@ def pad_panel(raw, locale, caption, sizes):
     head, kick = sizes
     canvas = ground(PAD_SIZE, [200, 500, PAD_SIZE[0] - 200, 2000])
     draw = ImageDraw.Draw(canvas)
-    draw.text((PAD_SIZE[0] / 2, 118), caption["headline"], font=faces(locale, head)[0], fill=INK, anchor="ma")
-    draw.text((PAD_SIZE[0] / 2, 118 + round(head * 1.24)), caption["kicker"], font=kicker_face(locale, kick), fill=ACCENT, anchor="ma")
+    baseline = 114 + round(head * 0.96)
+    draw.text((PAD_SIZE[0] / 2, baseline), caption["headline"], font=faces(locale, head)[0], fill=INK, anchor="ms")
+    draw.text((PAD_SIZE[0] / 2, baseline + round(head * (0.36 if locale.startswith("zh") else 0.3)) + kick), caption["kicker"], font=kicker_face(locale, kick), fill=ACCENT, anchor="ms")
     place(canvas, framed(os.path.join(raw, caption["screen"] + ".png")), PAD_DEVICE, PAD_TOP, 54, 0.45)
     return canvas.convert("RGB")
 
