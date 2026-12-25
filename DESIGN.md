@@ -143,7 +143,7 @@ as **integer minor units** (cents) + ISO-4217 currency code — never `Double` c
 
 - StoreKit 2 through **MidgarStore** (MidgarKit), with the Midgar ID as `appAccountToken`; RevenueCat left the app
   in the P2.09 move. Entitlement `pro`. Subscription group "Pay Day Pro": monthly
-  €4.99, annual €39.99 (7-day trial). (Lifetime was cut before 1.0 — an unreachable IAP is an App Review risk; the paywall sells annual + monthly only.)
+  €4.99, annual €39.99 (7-day trial). (Lifetime was cut before 1.0 — an unreachable IAP is an App Review risk; the paywall sells annual + monthly only.) Since 1.6.0 (D76) the prices are $0.99 and $4.99, and `pro.once` sells Pro for good at $9.99.
 - Credits packs (consumable IAP) sold through **MidgarCredits** and validated server-side by mako from the signed
   transaction (`/v1/credits/purchase/validate`, product↔pack bound). AI action = N credits. Free tier never needs credits for local PDF export.
 

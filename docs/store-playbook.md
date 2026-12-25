@@ -47,9 +47,13 @@ another country's picture. From a Debug simulator build (`scripts/ios-build.sh`,
    simulators. Add `--only receipt-list` (en-US, ja), `quote-list` or `list` for the search picture.
 3. `marketing/compose_store_shots.py RAW FILES LOCALE…` frames and captions them into
    `store/shots/iphone/`. Words, order and screens are in `marketing/captions/<locale>.json`.
-4. `tools/demo/capture_duo_raws.py APP WORK --files FILES --on UDID…` takes the ten iPhone Duo pictures per
+4. For iPad, run steps 2 and 3 with `--pad` on 13-inch iPad simulators set to Full Screen Apps. The iPad is put
+   in each country's language, because its status bar writes the date out. The panels have the words of
+   `captions/`, on one line, plus the overview of `marketing/ipad-overview.json` as the second picture, and go to
+   `store/shots/ipad/`.
+5. `tools/demo/capture_duo_raws.py APP WORK --files FILES --on UDID…` takes the ten iPhone Duo pictures per
    language into `store/shots/duo/`, unframed.
-5. `marketing/compose_creative.py RAW FILES LOCALE…` makes the iOS 27 search picture and header per
+6. `marketing/compose_creative.py RAW FILES LOCALE…` makes the iOS 27 search picture and header per
    country into `store/creative/`, and `tools/store/place_creative.py` puts them on the version.
 
 en-CA and en-AU have no pictures of their own and show those of en-US.
@@ -67,10 +71,11 @@ en-CA and en-AU have no pictures of their own and show those of en-US.
 ## Monetization
 
 Plans, packs, prices and the store engine: `CLAUDE.md`, "Commerce engine". RevenueCat left the app in
-the P2.09 move and there is no lifetime unlock.
+the P2.09 move. Since 1.6.0 Pro is also sold once, for good, and the paywall leads with that (D76).
 
 ## App Review gates
 
+- **iPad:** a universal app cannot take iPad support back once a version with it is on sale.
 - **4.3 spam:** no other invoice maker also opens P7M, EML and e-invoice files; the review notes walk
   through both halves.
 - **3.1.1 IAP:** all unlocks are StoreKit; no external purchase links.
