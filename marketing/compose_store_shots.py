@@ -1,13 +1,16 @@
 #!/opt/homebrew/bin/python3
 """Compose Pay Day's App Store screenshots from raw simulator captures.
 
-Usage: marketing/compose_store_shots.py RAW_DIR FILES LOCALE [LOCALE ...] [--out DIR]
+Usage: marketing/compose_store_shots.py RAW_DIR FILES LOCALE [LOCALE ...] [--pad] [--out DIR]
 
 RAW_DIR holds <locale>/<screen>.png from tools/demo/capture_store_raws.py and FILES what tools/demo/make_files.py wrote.
 The panels of a language, their order and their words are in marketing/captions/<locale>.json: a key such as 02-quote
 names the picture and its place and `screen` the capture inside the phone. A panel may let a sheet of paper rise out of
 the phone: `page` is the capture whose document that is, `source` the file whose code it shows. The phone is framed with
 the `frames` CLI. Output goes to store/shots/iphone/<locale>/NN-name.png, 8-bit RGB with no alpha.
+
+--pad makes the 13-inch iPad's landscape panels from captures taken with --pad: the same words on one line, the iPad
+below them, and the overview of marketing/ipad-overview.json as the second picture. They go to store/shots/ipad.
 """
 import argparse
 import glob
@@ -31,6 +34,11 @@ HEADLINE = 156
 HEADLINE_SMALLEST = 112
 KICKER = 54
 LEADING = 1.12
+PAD_SIZE = 2752, 2064
+PAD_MARGIN = 150
+PAD_DEVICE = 2330
+PAD_TOP = 486
+UNSPACED = ("ja", "zh-Hans", "zh-Hant")
 GROUND = ((255, 252, 245), (250, 226, 168))
 GLOW = (246, 178, 44)
 ACCENT = (150, 92, 0)
@@ -108,7 +116,7 @@ def ground(size, glowing):
 
 
 def framed(path):
-    """The capture inside its iPhone, cut to the phone's own edges."""
+    """The capture inside its device, cut to the device's own edges."""
     with tempfile.TemporaryDirectory() as folder:
         done = subprocess.run(["/usr/bin/python3", FRAMES, "--json", "-c", "Silver", "-o", folder, path],
                               capture_output=True, text=True, check=True)
@@ -206,17 +214,74 @@ def panel(raw, files, locale, caption, size):
     return canvas.convert("RGB")
 
 
+def on_one_line(locale, headline):
+    """A headline broken over two lines for a phone, as the one line an iPad has room for."""
+    return headline.replace("\n", "" if locale in UNSPACED else " ")
+
+
+def pad_captions(locale, captions):
+    """The iPad's panels in order: the language's first, then the overview, then its others."""
+    with open(os.path.join(ROOT, "ipad-overview.json"), encoding="utf8") as file:
+        overview = json.load(file)[locale]
+    (first, opening), *others = captions.items()
+    ordered = [(first[3:], opening), ("overview", overview), *((key[3:], caption) for key, caption in others)]
+    return {f"{number:02}-{name}": {**caption, "headline": on_one_line(locale, caption["headline"])}
+            for number, (name, caption) in enumerate(ordered, 1)}
+
+
+def pad_font_sizes(locale, captions):
+    """The largest headline and kicker at which every line of a language stays inside the iPad panel's margins."""
+    def largest(sizes, face, words):
+        for size in sizes:
+            if all(face(size).getlength(line) <= PAD_SIZE[0] - 2 * PAD_MARGIN for line in words):
+                return size
+        raise SystemExit(f"{locale}: a line is too long: {max(words, key=face(sizes[-1]).getlength)}")
+
+    head = largest(range(176, 119, -2), lambda size: faces(locale, size)[0], [caption["headline"] for caption in captions])
+    return head, largest(range(76, 59, -2), lambda size: kicker_face(locale, size), [caption["kicker"] for caption in captions])
+
+
+def kicker_face(locale, size):
+    face = faces(locale, HEADLINE)[1].font_variant(size=size)
+    if locale not in ("ja", "ko", "zh-Hans", "zh-Hant"):
+        face.set_variation_by_name("Semibold")
+    return face
+
+
+def pad_panel(raw, locale, caption, sizes):
+    """One iPad picture: a line of words on top, a smaller one under it, and the iPad running off the lower edge."""
+    head, kick = sizes
+    canvas = ground(PAD_SIZE, [200, 500, PAD_SIZE[0] - 200, 2000])
+    draw = ImageDraw.Draw(canvas)
+    draw.text((PAD_SIZE[0] / 2, 118), caption["headline"], font=faces(locale, head)[0], fill=INK, anchor="ma")
+    draw.text((PAD_SIZE[0] / 2, 118 + round(head * 1.24)), caption["kicker"], font=kicker_face(locale, kick), fill=ACCENT, anchor="ma")
+    place(canvas, framed(os.path.join(raw, caption["screen"] + ".png")), PAD_DEVICE, PAD_TOP, 54, 0.45)
+    return canvas.convert("RGB")
+
+
+def compose_pad(raw, _, out, locale):
+    with open(os.path.join(ROOT, "captions", f"{locale}.json"), encoding="utf8") as file:
+        captions = pad_captions(locale, json.load(file))
+    sizes = pad_font_sizes(locale, captions.values())
+    save(os.path.join(out, locale), {key: pad_panel(os.path.join(raw, locale), locale, caption, sizes) for key, caption in captions.items()})
+    return f"{locale}: {len(captions)} at {sizes}"
+
+
+def save(folder, pictures):
+    """Writes a language's panels in place of the ones before."""
+    os.makedirs(folder, exist_ok=True)
+    for old in glob.glob(os.path.join(folder, "*.png")):
+        os.remove(old)
+    for key, picture in pictures.items():
+        picture.save(os.path.join(folder, f"{key}.png"), optimize=True)
+
+
 def compose(raw, files, out, locale):
     with open(os.path.join(ROOT, "captions", f"{locale}.json"), encoding="utf8") as file:
         captions = json.load(file)
     size = headline_size(locale, captions.values())
-    folder = os.path.join(out, locale)
-    os.makedirs(folder, exist_ok=True)
-    for old in glob.glob(os.path.join(folder, "*.png")):
-        os.remove(old)
-    for key, caption in captions.items():
-        picture = panel(os.path.join(raw, locale), os.path.join(files, locale), locale, caption, size)
-        picture.save(os.path.join(folder, f"{key}.png"), optimize=True)
+    save(os.path.join(out, locale), {
+        key: panel(os.path.join(raw, locale), os.path.join(files, locale), locale, caption, size) for key, caption in captions.items()})
     return f"{locale}: {len(captions)} at {size}"
 
 
@@ -225,10 +290,13 @@ def main():
     parser.add_argument("raw")
     parser.add_argument("files")
     parser.add_argument("locales", nargs="+", metavar="locale")
-    parser.add_argument("--out", default=os.path.join(APP, "store", "shots", "iphone"))
+    parser.add_argument("--pad", action="store_true")
+    parser.add_argument("--out")
     arguments = parser.parse_args()
+    make = compose_pad if arguments.pad else compose
+    out = arguments.out or os.path.join(APP, "store", "shots", "ipad" if arguments.pad else "iphone")
     with ProcessPoolExecutor(6) as pool:
-        jobs = [pool.submit(compose, arguments.raw, arguments.files, arguments.out, locale) for locale in arguments.locales]
+        jobs = [pool.submit(make, arguments.raw, arguments.files, out, locale) for locale in arguments.locales]
         for job in jobs:
             print(job.result())
 

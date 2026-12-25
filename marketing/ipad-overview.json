@@ -1,0 +1,92 @@
+{
+  "da": {
+    "headline": "Hele firmaet samlet ét sted",
+    "kicker": "Dokumenter, kunder og ubetalte beløb, lavet til iPad",
+    "screen": "dashboard"
+  },
+  "de-DE": {
+    "headline": "Alles Wichtige im Blick",
+    "kicker": "Dokumente, Kunden und offene Beträge, fürs iPad gemacht",
+    "screen": "dashboard"
+  },
+  "en-GB": {
+    "headline": "Your whole business at hand",
+    "kicker": "Every page, client and open amount, made for iPad",
+    "screen": "dashboard"
+  },
+  "en-US": {
+    "headline": "Your whole business at hand",
+    "kicker": "Every page, client and open amount, made for iPad",
+    "screen": "dashboard"
+  },
+  "es-ES": {
+    "headline": "Todo tu negocio a la vista",
+    "kicker": "Documentos, clientes e importes pendientes, hecho para iPad",
+    "screen": "dashboard"
+  },
+  "es-MX": {
+    "headline": "Todo tu negocio a la vista",
+    "kicker": "Documentos, clientes y montos pendientes, hecho para iPad",
+    "screen": "dashboard"
+  },
+  "fi": {
+    "headline": "Koko yritys näkyvillä",
+    "kicker": "Asiakirjat, asiakkaat ja avoimet summat, tehty iPadille",
+    "screen": "dashboard"
+  },
+  "fr-FR": {
+    "headline": "Toute votre activité en vue",
+    "kicker": "Documents, clients et sommes dues, pensé pour l’iPad",
+    "screen": "dashboard"
+  },
+  "it": {
+    "headline": "Tutta l’attività in vista",
+    "kicker": "Documenti, clienti e importi da incassare, pensato per iPad",
+    "screen": "dashboard"
+  },
+  "ja": {
+    "headline": "仕事のすべてをひと目で",
+    "kicker": "書類も取引先も未入金も、iPadの大きな画面で",
+    "screen": "dashboard"
+  },
+  "ko": {
+    "headline": "사업 전체를 한눈에",
+    "kicker": "문서, 거래처, 받을 금액까지 iPad 화면 하나로",
+    "screen": "dashboard"
+  },
+  "nl-NL": {
+    "headline": "Je hele zaak in beeld",
+    "kicker": "Documenten, klanten en open bedragen, gemaakt voor iPad",
+    "screen": "dashboard"
+  },
+  "no": {
+    "headline": "Hele firmaet på ett sted",
+    "kicker": "Dokumenter, kunder og ubetalte beløp, laget for iPad",
+    "screen": "dashboard"
+  },
+  "pl": {
+    "headline": "Cała firma pod ręką",
+    "kicker": "Dokumenty, klienci i należności, stworzone na iPada",
+    "screen": "dashboard"
+  },
+  "pt-BR": {
+    "headline": "Todo o seu negócio à vista",
+    "kicker": "Documentos, clientes e valores em aberto, feito para o iPad",
+    "screen": "dashboard"
+  },
+  "sv": {
+    "headline": "Hela firman i överblick",
+    "kicker": "Dokument, kunder och obetalda belopp, gjort för iPad",
+    "screen": "dashboard"
+  },
+  "zh-Hans": {
+    "headline": "生意全貌，一目了然",
+    "kicker": "文稿、客户和未收款项，专为 iPad 设计",
+    "screen": "dashboard"
+  },
+  "zh-Hant": {
+    "headline": "生意全貌，一目了然",
+    "kicker": "文件、客戶和未收款項，專為 iPad 設計",
+    "screen": "dashboard"
+  }
+}

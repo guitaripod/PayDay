@@ -32,10 +32,19 @@ SCREENS = {
     "order": {"PAYDAY_DEMO": "received", "PAYDAY_DEMO_FILE": "order"},
 }
 
+PAD_SCREENS = {
+    "dashboard": SCREENS["dashboard"],
+    "invoice": SCREENS["invoice-form"],
+    "list": {"PAYDAY_DEMO": "gallery", "PAYDAY_DEMO_KIND": "invoice"},
+}
 
-def variables(screen, locale, files):
-    """The launch variables that show `screen`; a file is named by what it is and found in `files`, from make_files.py."""
+
+def variables(screen, locale, files, pad=False):
+    """The launch variables that show `screen`; a file is named by what it is and found in `files`, from make_files.py.
+    On an iPad the form has its page beside it, and the list is a wall of pages."""
     chosen = {"PAYDAY_DEMO_APPEARANCE": "light", **SCREENS[screen]}
+    if pad:
+        chosen = {"PAYDAY_DEMO_APPEARANCE": "light", "PAYDAY_DEMO_POSED": "1", **PAD_SCREENS.get(screen, SCREENS[screen])}
     if "PAYDAY_DEMO_FILE" in chosen:
         folder = os.path.join(files, locale)
         with open(os.path.join(folder, "names.json"), encoding="utf8") as names:
@@ -48,8 +57,10 @@ def launch_arguments(locale):
     return ["-AppleLanguages", f"({language})", "-AppleLocale", f"{language.split('-')[0]}_{region}"]
 
 
-def screens_of(locale):
-    """Every capture the captions of a language ask for."""
+def screens_of(locale, pad=False):
+    """Every capture the captions of a language ask for. An iPad needs no page of its own, and adds the overview."""
     with open(os.path.join(APP, "marketing", "captions", f"{locale}.json"), encoding="utf8") as file:
         captions = json.load(file)
+    if pad:
+        return ["dashboard", *sorted({caption["screen"] for caption in captions.values()})]
     return sorted({caption[place] for caption in captions.values() for place in ("screen", "page") if place in caption})
