@@ -220,6 +220,14 @@ final class InvoiceEditorViewModel {
             : (.standard, Decimal(AppSettings.defaultVATRatePercent))
     }
 
+    /// Saves a document whose form is already gone, unless it was deleted meanwhile.
+    func keepIfStillThere() {
+        Task {
+            if !isNew, (try? await invoices.fetch(id: invoice.id)) == nil { return }
+            save()
+        }
+    }
+
     func save(completion: ((Invoice?) -> Void)? = nil) {
         Task {
             do {

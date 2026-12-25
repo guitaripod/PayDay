@@ -117,6 +117,8 @@
 	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Pay Day saves the picture of your document to your photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pay Day lets you pick a logo for your invoices and import a photo of a receipt to draft line items.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -29,8 +29,15 @@ final class ClientEditorViewController: UIViewController {
         font: DesignSystem.Typography.scaledSystem(12, .medium, relativeTo: .caption1), color: DesignSystem.Color.secondary)
     private var country = SellerCountry("")
     private let barFoot = BarFoot()
+    private var opened: Party?
+    private var isSaving = false
+    private let isNew: Bool
+    private lazy var unsaved = UnsavedWork(
+        on: self, isUnsaved: { [weak self] in self?.hasChanges ?? false }, save: { [weak self] in self?.commit() },
+        keep: { [weak self] in self?.keep() })
 
     init(party: Party?, onSave: @escaping (Party) -> Void) {
+        isNew = party == nil
         self.party = party ?? Party(id: UUID().uuidString, legalName: "")
         self.onSave = onSave
         super.init(nibName: nil, bundle: nil)
@@ -66,6 +73,7 @@ final class ClientEditorViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         refreshBarFoot()
+        unsaved.formAppears()
     }
 
     override func viewDidLoad() {
@@ -78,6 +86,12 @@ final class ClientEditorViewController: UIViewController {
         build()
         populate()
         configureFieldChaining()
+        opened = written
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        unsaved.formDisappeared()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -131,7 +145,9 @@ final class ClientEditorViewController: UIViewController {
         Task {
             let home = try? await BusinessRepository.shared.load()
             guard country.code.isEmpty else { return }
+            let isUntouched = !hasChanges
             apply(SellerCountry(home?.editable.seller.address.countryCode ?? SellerCountry.ofDevice.code))
+            if isUntouched { opened = written }
         }
     }
 
@@ -175,8 +191,11 @@ final class ClientEditorViewController: UIViewController {
         vatStatusLabel.isHidden = text == nil
     }
 
-    private func commit() {
-        guard navigationItem.rightBarButtonItem?.isEnabled != false else { return }
+    private var hasChanges: Bool { opened.map { $0 != written } ?? false }
+
+    /// The client as the form describes them now.
+    private var written: Party {
+        var party = party
         party.legalName = nameField.trimmed
         party.contactName = contactField.trimmed
         party.email = emailField.trimmed.normalizedEmail
@@ -187,24 +206,57 @@ final class ClientEditorViewController: UIViewController {
         party.vatID = country.isEuropean ? numberField.trimmed.normalizedVATID : ""
         party.taxNumber = country.isEuropean ? "" : numberField.trimmed
         party.buyerReference = referenceField.trimmed
+        return party
+    }
+
+    /// Stores a client whose form is already gone, unless it has no name or was deleted meanwhile.
+    private func keep() {
+        let kept = written
+        guard !kept.legalName.isEmpty else { return }
+        Task { [onSave, isNew] in
+            do {
+                if !isNew, try await ClientRepository.shared.fetch(id: kept.id) == nil { return }
+                try await ClientRepository.shared.save(kept)
+                onSave(kept)
+            } catch {
+                MidgarLog.error("client save failed: \(error)", category: .db)
+            }
+        }
+    }
+
+    private func commit() {
+        guard !isSaving else { return }
+        isSaving = true
+        party = written
         let saved = party
         navigationItem.rightBarButtonItem?.isEnabled = false
         Task { @MainActor [weak self] in
             guard let self else { return }
             do {
                 try await ClientRepository.shared.save(saved)
-                self.onSave(saved)
+                self.opened = saved
+                self.isSaving = false
                 self.navigationItem.rightBarButtonItem?.isEnabled = true
+                self.onSave(saved)
                 Haptics.success()
-                self.navigationController?.popViewController(animated: true)
+                self.leaveAfterSaving()
             } catch {
                 MidgarLog.error("client save failed: \(error)", category: .db)
+                self.isSaving = false
                 self.navigationItem.rightBarButtonItem?.isEnabled = true
                 let alert = UIAlertController(title: String(localized: "Couldn't Save"), message: error.localizedDescription, preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 self.present(alert, animated: true)
             }
         }
+    }
+}
+
+private extension ClientEditorViewController {
+    /// Back to the list. Beside it there is nothing to go back to, so the button itself says that the client is safe.
+    func leaveAfterSaving() {
+        guard navigationController?.viewControllers.first !== self else { return confirmSavedInBar() }
+        navigationController?.popViewController(animated: true)
     }
 }
 

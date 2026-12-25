@@ -16,6 +16,10 @@ final class BusinessSettingsViewController: UIViewController {
     private let smallBusinessSwitch = UISwitch()
     private lazy var smallBusinessRow = makeSmallBusinessRow()
     private let barFoot = BarFoot()
+    private var opened: BusinessProfile?
+    private lazy var unsaved = UnsavedWork(
+        on: self, isUnsaved: { [weak self] in self?.hasChanges ?? false }, save: { [weak self] in self?.commit() },
+        keep: { [weak self] in self?.keep() })
 
     init(opening part: Part = .brand) {
         self.part = part
@@ -36,9 +40,15 @@ final class BusinessSettingsViewController: UIViewController {
         load()
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        unsaved.formDisappeared()
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         refreshBarFoot()
+        unsaved.formAppears()
     }
 
     private func build() {
@@ -75,6 +85,7 @@ final class BusinessSettingsViewController: UIViewController {
             fields.show(profile)
             smallBusinessSwitch.isOn = profile.seller.usesSmallBusinessScheme
             refreshSmallBusinessRow()
+            opened = written
             if part != .brand, let heading = headings[part] { form?.scroll(to: heading) }
         }
     }
@@ -102,14 +113,37 @@ final class BusinessSettingsViewController: UIViewController {
         navigationItem.rightBarButtonItem = nil
     }
 
-    private func commit() {
+    private var hasChanges: Bool { opened.map { $0 != written } ?? false }
+
+    /// The business as the form describes it now.
+    private var written: BusinessProfile {
+        var profile = profile
         fields.read(into: &profile)
         profile.seller.usesSmallBusinessScheme = smallBusinessSwitch.isOn && isGerman
+        return profile
+    }
+
+    /// Stores the business of a form that is already gone.
+    private func keep() {
+        let kept = written
+        Task { await kept.keep(from: nil) }
+    }
+
+    /// Back to the settings. Beside them there is nothing to go back to, so the button itself says that it is saved.
+    private func leaveAfterSaving() {
+        guard navigationController?.viewControllers.first !== self else { return confirmSavedInBar() }
+        navigationController?.popViewController(animated: true)
+    }
+
+    private func commit() {
+        profile = written
         navigationItem.rightBarButtonItem?.isEnabled = false
         Task {
             let isSaved = await profile.keep(from: self)
             navigationItem.rightBarButtonItem?.isEnabled = true
-            if isSaved { navigationController?.popViewController(animated: true) }
+            guard isSaved else { return }
+            opened = profile
+            leaveAfterSaving()
         }
     }
 
@@ -143,14 +177,14 @@ extension BusinessProfile {
     }
 
     /// Stores the business and what new documents start from, or says on `host` why it could not.
-    @MainActor func keep(from host: UIViewController) async -> Bool {
+    @MainActor @discardableResult func keep(from host: UIViewController?) async -> Bool {
         do {
             try await BusinessRepository.shared.save(self)
         } catch {
             MidgarLog.error("business profile save failed: \(error)", category: .db)
             let alert = UIAlertController(title: String(localized: "Couldn't Save"), message: error.localizedDescription, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-            host.present(alert, animated: true)
+            host?.present(alert, animated: true)
             return false
         }
         AppSettings.defaultVATRatePercent = defaultVATRatePercent

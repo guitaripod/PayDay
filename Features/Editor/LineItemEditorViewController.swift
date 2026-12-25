@@ -46,6 +46,7 @@ final class LineItemEditorViewController: UIViewController {
         refreshBarFoot()
         build()
         show()
+        holdSheetOnceTyped()
         loadEarlier()
     }
 

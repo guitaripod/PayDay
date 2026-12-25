@@ -32,6 +32,7 @@ final class TextEditorSheetViewController: UIViewController {
         textView.backgroundColor = .clear
         textView.textContainerInset = UIEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
         textView.translatesAutoresizingMaskIntoConstraints = false
+        textView.delegate = self
         view.addSubview(textView)
         NSLayoutConstraint.activate([
             textView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
@@ -66,3 +67,8 @@ final class TextEditorSheetViewController: UIViewController {
         VerticalBar.rank(save, .keep)
         barFoot.update([save])
     }}
+
+extension TextEditorSheetViewController: UITextViewDelegate {
+    /// A press beside the sheet no longer closes it once there is something to lose.
+    func textViewDidChange(_ textView: UITextView) { isModalInPresentation = textView.text != initialText }
+}

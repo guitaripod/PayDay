@@ -75,9 +75,19 @@ final class InvoiceEditorViewController: UIViewController {
         viewModel.start()
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        unsaved.formDisappeared()
+    }
+
+    private lazy var unsaved = UnsavedWork(
+        on: self, isUnsaved: { [weak self] in self?.viewModel.hasUnsavedChanges ?? false }, save: { [weak self] in self?.saveAndClose() },
+        keep: { [weak self] in self?.viewModel.keepIfStillThere() })
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         refreshBarFoot()
+        unsaved.formAppears()
     }
 
     override func viewDidLayoutSubviews() {
