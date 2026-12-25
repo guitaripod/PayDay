@@ -215,8 +215,14 @@ def panel(raw, files, locale, caption, size):
 
 
 def on_one_line(locale, headline):
-    """A headline broken over two lines for a phone, as the one line an iPad has room for."""
-    return headline.replace("\n", "" if locale in UNSPACED else " ")
+    """A headline broken over two lines for a phone, as the one line an iPad has room for. Chinese puts a space only
+    beside Latin letters, and a compound broken at its hyphen closes up again."""
+    first, *rest = headline.split("\n")
+    for line in rest:
+        beside_latin = first[-1].isascii() or line[0].isascii()
+        spaced = not first.endswith("-") and (locale not in UNSPACED or (locale != "ja" and beside_latin))
+        first += (" " if spaced else "") + line
+    return first
 
 
 def pad_captions(locale, captions):

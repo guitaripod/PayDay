@@ -199,7 +199,7 @@ final class PadRootViewController: UITabBarController, AppRoot {
     /// Whether the App Store's pictures are being taken, whose sidebar shows the documents and clients down to its foot.
     private var isPosing: Bool {
         #if DEBUG
-        ProcessInfo.processInfo.environment["PAYDAY_DEMO_POSED"] == "1"
+        DemoWorld.isPosing
         #else
         false
         #endif

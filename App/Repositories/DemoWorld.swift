@@ -14,6 +14,9 @@ import MidgarCore
 enum DemoWorld {
     nonisolated static var isActive: Bool { launchValue("PAYDAY_DEMO") != nil }
 
+    /// Whether the App Store's iPad pictures are being taken, which show no card of Midgar's other apps or the bug board.
+    nonisolated static var isPosing: Bool { launchValue("PAYDAY_DEMO_POSED") == "1" }
+
     nonisolated static func launchValue(_ key: String) -> String? {
         ProcessInfo.processInfo.environment[key].flatMap { $0.isEmpty ? nil : $0 }
     }

@@ -22,9 +22,16 @@ final class SettingsViewController: UIViewController {
     private(set) lazy var list = MidgarSettingsViewController(
         title: String(localized: "Settings"),
         sections: makeSections(),
-        portalCards: [MidgarEntryView(config: PayDayMidgar.shared.portalConfig), MidgarBugBoardEntryView()],
+        portalCards: Self.makePortalCards(),
         theme: .payDay
     )
+
+    private static func makePortalCards() -> [UIView] {
+        #if DEBUG
+        if DemoWorld.isPosing { return [] }
+        #endif
+        return [MidgarEntryView(config: PayDayMidgar.shared.portalConfig), MidgarBugBoardEntryView()]
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()

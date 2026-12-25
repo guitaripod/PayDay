@@ -221,7 +221,7 @@ enum DemoRouting {
     /// other apps and the bug board, which say nothing about Pay Day in a store picture and would shine through the bar.
     private static func showBusiness(in split: ListDetailSplitViewController) {
         split.showDetail([BusinessSettingsViewController()])
-        guard let settings = split.primaryList, let list = first(UITableView.self, in: settings.view), list.numberOfSections > 1 else { return }
+        guard !DemoWorld.isPosing, let settings = split.primaryList, let list = first(UITableView.self, in: settings.view), list.numberOfSections > 1 else { return }
         list.layoutIfNeeded()
         first(MidgarEntryView.self, in: list)?.isHidden = true
         first(MidgarBugBoardEntryView.self, in: list)?.isHidden = true

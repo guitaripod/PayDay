@@ -51,7 +51,7 @@ def speak(simulator, locale):
     simctl(*settings, "AppleLanguages", "-array", f"{language}-{region}", check=True)
     simctl(*settings, "AppleLocale", f"{language.split('-')[0]}_{region}", check=True)
     simctl("spawn", simulator, "launchctl", "stop", "com.apple.SpringBoard", check=True)
-    time.sleep(10)
+    time.sleep(14)
     dress_status_bar(simulator)
     turn_sideways(simulator)
 
