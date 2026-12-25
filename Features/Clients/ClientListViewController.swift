@@ -27,11 +27,15 @@ final class ClientListViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = selection == nil ? String(localized: "Clients") : String(localized: "Choose client")
+        if selection != nil, navigationController?.viewControllers.first === self {
+            navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+        }
         view.backgroundColor = DesignSystem.Color.background
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.dataSource = self
         tableView.delegate = self
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
+        tableView.backgroundColor = DesignSystem.Color.background
         view.addSubview(tableView)
         tableView.pinEdges(to: view)
 
@@ -67,7 +71,7 @@ final class ClientListViewController: UIViewController {
             return
         }
         let invoices = UIBarButtonItem.foot(String(localized: "Invoices"), "doc.text") { [weak self] in
-            self?.tabBarController?.selectedIndex = RootViewController.Tab.invoices.rawValue
+            self?.appRoot?.open(.kind(.invoice))
         }
         VerticalBar.rank(add, .keep)
         barFoot.update([invoices, add])
@@ -190,11 +194,22 @@ extension ClientListViewController: UITableViewDataSource, UITableViewDelegate {
         let party = clients[indexPath.row]
         var config = cell.defaultContentConfiguration()
         config.text = party.displayName
-        config.secondaryText = [party.address.countryCode, party.hasVATID ? party.vatID : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        config.secondaryText = Self.whereabouts(of: party)
         cell.contentConfiguration = config
+        cell.configurationUpdateHandler = { cell, state in
+            var ground = UIBackgroundConfiguration.listCell().updated(for: state)
+            ground.backgroundColor = state.isSelected || state.isHighlighted ? DesignSystem.Color.accentSoft : DesignSystem.Color.surface
+            cell.backgroundConfiguration = ground
+        }
         cell.accessoryType = selection == nil ? .detailButton : .none
         cell.accessibilityCustomActions = accessibilityActions(for: party)
         return cell
+    }
+
+    /// The line under a client's name: town, country and VAT ID, whichever are known.
+    private static func whereabouts(of party: Party) -> String {
+        let country = Locale.current.localizedString(forRegionCode: party.address.countryCode) ?? party.address.countryCode
+        return [party.address.city, country, party.hasVATID ? party.vatID : ""].filter { !$0.trimmed.isEmpty }.joined(separator: " · ")
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {

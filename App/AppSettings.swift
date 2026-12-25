@@ -20,6 +20,7 @@ enum AppSettings {
         static let defaultVATRate = "payday.defaultVATRate"
         static let defaultPaymentTermDays = "payday.defaultPaymentTermDays"
         static let defaultEInvoiceProfile = "payday.defaultEInvoiceProfile"
+        static let showsDocumentPages = "payday.showsDocumentPages"
         static let aiConsentGranted = "payday.aiConsentGranted"
         static let aiConsentProvider = "payday.aiConsentProvider"
     }
@@ -63,6 +64,12 @@ enum AppSettings {
     static var defaultEInvoiceProfile: String {
         get { defaults.string(forKey: Key.defaultEInvoiceProfile) ?? "en16931" }
         set { defaults.set(newValue, forKey: Key.defaultEInvoiceProfile) }
+    }
+
+    /// Whether the iPad shows documents as pages or as rows; nil until the person chooses, and the window decides.
+    static var showsDocumentPages: Bool? {
+        get { defaults.object(forKey: Key.showsDocumentPages) as? Bool }
+        set { defaults.set(newValue, forKey: Key.showsDocumentPages) }
     }
 
     /// Whether the user has explicitly consented to Pay Day sending AI-drafting

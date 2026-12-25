@@ -22,6 +22,12 @@ final class InvoiceEditorViewController: UIViewController {
     /// Only an explicit Save pops back to the list; Preview also persists but
     /// must stay on the pushed preview screen.
     private var popAfterSave = false
+    /// Where the form ends and, in a wide window, the page begins.
+    private let formEdge = UILayoutGuide()
+    private lazy var formFillsWindow = formEdge.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor)
+    private lazy var formWidth = formEdge.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor)
+    /// The page of this document, beside the form while the window has room for both.
+    private(set) var page: InvoicePreviewViewController?
 
     var documentID: Invoice.ID { viewModel.invoice.id }
 
@@ -61,7 +67,7 @@ final class InvoiceEditorViewController: UIViewController {
                      comment: "Editor title for a new document, e.g. New Invoice")
             : viewModel.invoice.number
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItems = [previewItem, reorderItem]
+        refreshNavigationItems()
         barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
         refreshBarFoot()
         setupLayout()
@@ -74,6 +80,11 @@ final class InvoiceEditorViewController: UIViewController {
         refreshBarFoot()
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        arrangePage()
+    }
+
     /// The form's own verbs at the foot of the bar, where the total bar sits on a
     /// phone: add a line, then save — the one press that ends the document goes
     /// nearest the thumb. Preview keeps its navigation bar button in both
@@ -83,11 +94,82 @@ final class InvoiceEditorViewController: UIViewController {
             self?.editLine(nil)
         }
         let save = UIBarButtonItem.foot(String(localized: "Save"), "checkmark.circle") { [weak self] in
-            self?.popAfterSave = true
-            self?.viewModel.save()
+            self?.saveAndClose()
         }
         VerticalBar.rank(save, .keep)
         barFoot.update([addLine, save])
+    }
+
+    private lazy var tableTrailing = tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+
+    /// Puts the page beside the form, or takes it away, whenever the window's width asks for it. Only the iPad does: on
+    /// an unfolded iPhone Duo the list stands beside the form instead.
+    private func arrangePage() {
+        let room = view.safeAreaLayoutGuide.layoutFrame.width
+        let width = traitCollection.userInterfaceIdiom == .pad ? EditorColumns.formWidth(in: room) : nil
+        if let width, formWidth.constant != width { formWidth.constant = width }
+        guard (width != nil) != (page != nil) else { return }
+        formFillsWindow.isActive = width == nil
+        formWidth.isActive = width != nil
+        tableTrailing.isActive = false
+        tableTrailing = tableView.trailingAnchor.constraint(
+            equalTo: width == nil ? view.trailingAnchor : formEdge.leadingAnchor, constant: width == nil ? 0 : -DesignSystem.Spacing.m)
+        tableTrailing.isActive = true
+        if width == nil { removePage() } else { addPage() }
+        refreshNavigationItems()
+    }
+
+    private func addPage() {
+        let page = InvoicePreviewViewController(invoice: viewModel.invoice, demoForceCompliant: Self.pageIsPro, isBesideForm: true)
+        page.saveFirst = { [weak self] in await self?.saved() }
+        page.onStored = { [weak self] in self?.viewModel.adopt($0) }
+        page.onBarItems = { [weak self] in self?.refreshNavigationItems() }
+        self.page = page
+        addChild(page)
+        page.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(page.view)
+        NSLayoutConstraint.activate([
+            page.view.topAnchor.constraint(equalTo: view.topAnchor),
+            page.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            page.view.leadingAnchor.constraint(equalTo: formEdge.leadingAnchor),
+            page.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+        ])
+        page.didMove(toParent: self)
+    }
+
+    private static var pageIsPro: Bool {
+        #if DEBUG
+        return showsProForDemo
+        #else
+        return false
+        #endif
+    }
+
+    private func removePage() {
+        page?.willMove(toParent: nil)
+        page?.view.removeFromSuperview()
+        page?.removeFromParent()
+        page = nil
+    }
+
+    /// The document as the database holds it after saving, or nil when that failed and the person was told.
+    private func saved() async -> Invoice? {
+        guard viewModel.isNew || viewModel.hasUnsavedChanges else { return viewModel.invoice }
+        let saved = await withCheckedContinuation { done in viewModel.save { done.resume(returning: $0) } }
+        if saved == nil { presentSaveFailure() }
+        return saved
+    }
+
+    /// Preview leads to the page while it is not in sight; beside it stand the page's own buttons.
+    private func refreshNavigationItems() {
+        navigationItem.rightBarButtonItems = (page?.barItems ?? [previewItem]) + [reorderItem]
+    }
+
+    /// Where the page stands in this screen, for a zoom that grows out of a picture of it.
+    var pageFrame: CGRect? {
+        guard isViewLoaded else { return nil }
+        view.layoutIfNeeded()
+        return page.map { $0.view.convert($0.paperFrame, to: view) }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -117,23 +199,32 @@ final class InvoiceEditorViewController: UIViewController {
         tableView.delegate = self
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
         totalsBar.translatesAutoresizingMaskIntoConstraints = false
-        totalsBar.onSave = { [weak self] in self?.popAfterSave = true; self?.viewModel.save() }
+        totalsBar.onSave = { [weak self] in self?.saveAndClose() }
+        view.addLayoutGuide(formEdge)
+        formFillsWindow.isActive = true
         view.addSubview(tableView)
         view.addSubview(totalsBar)
         NSLayoutConstraint.activate([
             tableView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableTrailing,
             tableView.bottomAnchor.constraint(equalTo: totalsBar.topAnchor),
             totalsBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            totalsBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            totalsBar.trailingAnchor.constraint(equalTo: formEdge.leadingAnchor),
             totalsBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
         ])
     }
 
     private func bind() {
         viewModel.invoicePublisher.receive(on: DispatchQueue.main)
-            .sink { [weak self] in self?.invoice = $0; self?.tableView.reloadData(); self?.refreshReorderItem() }
+            .sink { [weak self] in
+                guard let self else { return }
+                invoice = $0
+                if !viewModel.isNew { title = $0.number }
+                tableView.reloadData()
+                refreshReorderItem()
+                page?.show($0)
+            }
             .store(in: &cancellables)
         viewModel.totalsPublisher.receive(on: DispatchQueue.main)
             .sink { [weak self] in
@@ -150,7 +241,7 @@ final class InvoiceEditorViewController: UIViewController {
                 guard let self, self.popAfterSave else { return }
                 self.popAfterSave = false
                 Haptics.success()
-                self.navigationController?.popViewController(animated: true)
+                self.leaveAfterSaving()
             }
             .store(in: &cancellables)
         ModelFeatures.changes
@@ -172,26 +263,56 @@ final class InvoiceEditorViewController: UIViewController {
     private func preview() {
         viewModel.save { [weak self] saved in
             guard let self else { return }
-            guard let saved else {
-                let alert = UIAlertController(
-                    title: String(localized: "Couldn't save"),
-                    message: String(localized: "The document couldn't be saved. Please try again."),
-                    preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
-                self.present(alert, animated: true)
-                return
-            }
+            guard let saved else { return presentSaveFailure() }
             let previewVC = InvoicePreviewViewController(invoice: saved)
+            previewVC.onStored = { [weak self] in self?.viewModel.adopt($0) }
             self.navigationController?.pushViewController(previewVC, animated: true)
         }
     }
 
+    private func presentSaveFailure() {
+        presentInfo(String(localized: "Couldn't save"), String(localized: "The document couldn't be saved. Please try again."))
+    }
+
+    private func saveAndClose() {
+        popAfterSave = true
+        viewModel.save { [weak self] saved in
+            guard let self, saved == nil else { return }
+            popAfterSave = false
+            presentSaveFailure()
+        }
+    }
+
+    /// Back to where the document was opened from. Beside a list there is nothing to go back to, so the button itself
+    /// says that the document is safe.
+    private func leaveAfterSaving() {
+        guard navigationController?.viewControllers.first !== self else { return totalsBar.confirmSaved() }
+        navigationController?.popViewController(animated: true)
+    }
+
+    /// Saves what the person changed, without leaving the screen or saying so.
+    func keepChanges() {
+        guard viewModel.hasUnsavedChanges else { return }
+        viewModel.save()
+    }
+
+    /// The client list slides in over the form; beside the page it comes as a sheet, so the page stays in sight.
     private func editClient() {
+        guard page != nil else {
+            let picker = ClientListViewController(selection: { [weak self] party in
+                self?.viewModel.setBuyer(party)
+                self?.navigationController?.popViewController(animated: true)
+            })
+            navigationController?.pushViewController(picker, animated: true)
+            return
+        }
         let picker = ClientListViewController(selection: { [weak self] party in
             self?.viewModel.setBuyer(party)
-            self?.navigationController?.popViewController(animated: true)
+            self?.dismiss(animated: true)
         })
-        navigationController?.pushViewController(picker, animated: true)
+        let sheet = UINavigationController(rootViewController: picker)
+        sheet.modalPresentationStyle = .formSheet
+        present(sheet, animated: true)
     }
 
     private func editBuyerReference() {
@@ -231,7 +352,10 @@ final class InvoiceEditorViewController: UIViewController {
         sheet.addAction(UIAlertAction(title: String(localized: "Describe in words"), style: .default) { [weak self] _ in self?.aiFromText() })
         sheet.addAction(UIAlertAction(title: String(localized: "Choose a photo or receipt"), style: .default) { [weak self] _ in self?.aiFromPhoto() })
         sheet.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-        sheet.popoverPresentationController?.sourceView = view
+        let row = IndexPath(row: (invoice?.lines.count ?? 0) + 1, section: Section.lines.rawValue)
+        let source = tableView.cellForRow(at: row) ?? totalsBar
+        sheet.popoverPresentationController?.sourceView = source
+        sheet.popoverPresentationController?.sourceRect = source.bounds
         present(sheet, animated: true)
     }
 
@@ -590,3 +714,14 @@ extension InvoiceEditorViewController: UITableViewDataSource, UITableViewDelegat
         return today.adding(days: -365 * 5)...today.adding(days: 365 * 5)
     }
 }
+
+#if DEBUG
+extension InvoiceEditorViewController {
+    /// Whether a demo capture shows the page as someone with Pro sees it.
+    static var showsProForDemo = false
+
+    func startReminderForDemo(tone: ReminderTone?) {
+        page?.startReminderForDemo(tone: tone)
+    }
+}
+#endif

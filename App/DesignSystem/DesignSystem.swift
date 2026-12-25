@@ -12,8 +12,19 @@ enum DesignSystem {
                 : UIColor(red: 0.85, green: 0.62, blue: 0.10, alpha: 1)
         }
         static let accentSoft = accent.withAlphaComponent(0.16)
-        static let background = UIColor.systemGroupedBackground
-        static let surface = UIColor.secondarySystemGroupedBackground
+        static let background = ground(.systemGroupedBackground)
+        static let surface = ground(.secondarySystemGroupedBackground)
+        /// One of the system's grouped grounds as it is on a plain screen. The system trades the two for each other in the
+        /// list column of an iPad's split, which would leave that column white beside a grey one.
+        private static func ground(_ color: UIColor) -> UIColor {
+            UIColor { trait in
+                color.resolvedColor(with: UITraitCollection { plain in
+                    plain.userInterfaceStyle = trait.userInterfaceStyle
+                    plain.userInterfaceLevel = trait.userInterfaceLevel
+                    plain.accessibilityContrast = trait.accessibilityContrast
+                })
+            }
+        }
         static let label = UIColor.label
         static let secondary = UIColor.secondaryLabel
         static let tertiary = UIColor.tertiaryLabel
@@ -118,10 +129,16 @@ enum DesignSystem {
         config.attributedTitle = AttributedString(
             title, attributes: AttributeContainer([.font: Typography.scaledSystem(16, .medium)]))
         config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 18, bottom: 12, trailing: 18)
-        if let symbol { config.image = UIImage(systemName: symbol) }
+        if let symbol { config.image = Self.symbol(symbol) }
         config.imagePadding = 6
         button.configuration = config
         return button
+    }
+
+    /// A symbol in a colour of its own, the accent unless another is asked for. On glass the system draws a template picture in the label's colour, beside a
+    /// title that keeps the colour it was given.
+    static func symbol(_ name: String, in color: UIColor = Color.accent) -> UIImage? {
+        UIImage(systemName: name)?.withTintColor(color, renderingMode: .alwaysOriginal)
     }
 
     /// A rounded surface card used for grouped content outside table views.

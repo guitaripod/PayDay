@@ -29,6 +29,12 @@ final class DashboardViewController: UIViewController {
     private var lastCounts: Counts?
     private var lastRecent: [Invoice]?
     private var isPremium = false
+    /// Whether the window is wide enough for the iPad's arrangement: the sums across the top, the documents as pages.
+    private var isDesk = false
+    private let summaryRow = UIStackView()
+    private let cardsRow = UIStackView()
+    private let recentTitle = DesignSystem.label(String(localized: "Recent"), font: DesignSystem.Typography.title())
+    private let pages = DocumentStripView()
 
     private struct Counts: Equatable {
         let documents: [DocumentType: Int]
@@ -82,7 +88,9 @@ final class DashboardViewController: UIViewController {
             EInvoiceOpener.shared.pick(from: self)
         }
         receivedCard.onShowAll = { [weak self] in
-            self?.navigationController?.pushViewController(ReceivedListViewController(), animated: true)
+            guard let self else { return }
+            if let pad = appRoot as? PadRootViewController { return pad.go(to: .received) }
+            navigationController?.pushViewController(ReceivedListViewController(), animated: true)
         }
         receivedCard.onExample = { [weak self] in EInvoiceOpener.shared.openExample(over: self) }
         NotificationCenter.default.publisher(for: .receivedDidChange)
@@ -125,7 +133,11 @@ final class DashboardViewController: UIViewController {
         statsRow.spacing = DesignSystem.Spacing.m
         arrangeSummary(isSetUp: true)
 
-        let recentTitle = DesignSystem.label(String(localized: "Recent"), font: DesignSystem.Typography.title())
+        for row in [summaryRow, cardsRow] {
+            row.distribution = .fillEqually
+            row.spacing = DesignSystem.Spacing.l
+        }
+        cardsRow.alignment = .top
         recentColumn.addArrangedSubview(recentTitle)
         recentStack.axis = .vertical
         recentStack.spacing = DesignSystem.Spacing.s
@@ -134,12 +146,51 @@ final class DashboardViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        arrangeDesk()
         columns.arrange(in: scrollView, of: view)
+    }
+
+    private static let deskFrom: CGFloat = 700
+
+    private func arrangeDesk() {
+        let wants = traitCollection.userInterfaceIdiom == .pad && scrollView.bounds.width >= Self.deskFrom
+        guard wants != isDesk else { return }
+        isDesk = wants
+        columns.staysOneColumn = wants
+        writeButtons.axis = wants ? .horizontal : .vertical
+        writeButtons.distribution = wants ? .fillEqually : .fill
+        writeButtons.arrangedSubviews.dropFirst(2).forEach { $0.isHidden = !wants }
+        for view in wants ? [recentTitle, pages] : [recentTitle, recentStack] { view.removeFromSuperview() }
+        if !wants {
+            pages.removeFromSuperview()
+            columns.trailing.addArrangedSubview(recentTitle)
+            columns.trailing.addArrangedSubview(recentStack)
+        } else {
+            recentStack.removeFromSuperview()
+        }
+        columns.trailing.isHidden = wants
+        arrangeSummary(isSetUp: lastSnapshot?.sellerConfigured ?? true)
+        updateComposeItem()
+        lastRecent = nil
+        if let lastSnapshot { applyRecent(lastSnapshot.recent) }
+    }
+
+    /// The iPad's rows: what is owed beside the counts, the buttons that write, the last documents as pages, and the
+    /// two cards about e-invoices next to each other.
+    private func arrangeDeskRows() {
+        for card in [outstandingCard, statsRow] { summaryRow.addArrangedSubview(card) }
+        for card in [receivedCard, mandateCard] { cardsRow.addArrangedSubview(card) }
+        let rows = [setupBanner, summaryRow, writeButtons, recentTitle, pages, cardsRow]
+        guard columns.leading.arrangedSubviews != rows else { return }
+        for (index, row) in rows.enumerated() { columns.leading.insertArrangedSubview(row, at: index) }
+        columns.leading.setCustomSpacing(DesignSystem.Spacing.m, after: recentTitle)
     }
 
     /// The first column in the order that serves the person. In Europe someone who has not set up a business came to read
     /// files, so the card for them leads until they do; elsewhere people come to write.
     private func arrangeSummary(isSetUp: Bool) {
+        guard !isDesk else { return arrangeDeskRows() }
+        for row in [summaryRow, cardsRow] { row.removeFromSuperview() }
         let cards: [UIView]
         if country.leadsWithWriting {
             cards = [setupBanner, writeButtons, outstandingCard, statsRow, receivedCard, mandateCard]
@@ -152,14 +203,15 @@ final class DashboardViewController: UIViewController {
         for (index, card) in cards.enumerated() { columns.leading.insertArrangedSubview(card, at: index) }
     }
 
-    private func makeWriteButtons() -> UIView {
+    private func makeWriteButtons() -> UIStackView {
         let first = DesignSystem.primaryButton(Localized.newTitle(country.kinds[0]), symbol: "plus")
-        let second = DesignSystem.secondaryButton(Localized.newTitle(country.kinds[1]), symbol: "plus")
-        for (button, kind) in zip([first, second], country.kinds) {
+        let others = country.kinds.dropFirst().map { DesignSystem.secondaryButton(Localized.newTitle($0), symbol: "plus") }
+        for (button, kind) in zip([first] + others, country.kinds) {
             button.accessibilityIdentifier = "dashboard.new.\(kind.rawValue)"
             button.addAction(UIAction { [weak self] _ in self?.newDocument(kind) }, for: .touchUpInside)
         }
-        let stack = UIStackView(arrangedSubviews: [first, second])
+        others.dropFirst().forEach { $0.isHidden = true }
+        let stack = UIStackView(arrangedSubviews: [first] + others)
         stack.axis = .vertical
         stack.spacing = DesignSystem.Spacing.s
         return stack
@@ -180,6 +232,13 @@ final class DashboardViewController: UIViewController {
         inner.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(inner)
         inner.pinEdges(to: card, insets: UIEdgeInsets(top: 20, left: 20, bottom: 20, right: 20))
+        guard traitCollection.userInterfaceIdiom == .pad else { return card }
+        inner.isUserInteractionEnabled = false
+        card.addGestureRecognizer(UITapGestureRecognizer(actionHandler: { [weak self] in
+            Haptics.tap()
+            self?.appRoot?.open(.unpaid)
+        }))
+        card.midgarPressable(cornerRadius: DesignSystem.Radius.card)
         return card
     }
 
@@ -255,18 +314,18 @@ final class DashboardViewController: UIViewController {
         lastCounts = counts
         statsRow.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for kind in country.kinds.prefix(2) {
-            statsRow.addArrangedSubview(statTile("\(snapshot.counts[kind] ?? 0)", Localized.plural(kind)) { [weak self] in self?.showList(of: kind) })
+            statsRow.addArrangedSubview(statTile("\(snapshot.counts[kind] ?? 0)", Localized.plural(kind)) { [weak self] in self?.show(.kind(kind)) })
         }
         statsRow.addArrangedSubview(statTile(
             "\(snapshot.overdueCount)", String(localized: "Overdue"),
             tint: snapshot.overdueCount > 0 ? DesignSystem.Color.overdue : DesignSystem.Color.label,
             hint: String(localized: "Shows overdue invoices"),
-            onTap: snapshot.overdueCount > 0 ? { [weak self] in self?.showList(of: .invoice) } : nil))
+            onTap: snapshot.overdueCount > 0 ? { [weak self] in self?.show(.overdue) } : nil))
     }
 
-    private func showList(of kind: DocumentType) {
+    private func show(_ shelf: DocumentShelf) {
         Haptics.tap()
-        (tabBarController as? RootViewController)?.show(kind)
+        appRoot?.open(shelf)
     }
 
     /// Fills the Recent section, keeping the rows that are already there when the
@@ -275,6 +334,7 @@ final class DashboardViewController: UIViewController {
     private func applyRecent(_ recent: [Invoice]) {
         guard recent != lastRecent else { return }
         lastRecent = recent
+        guard !isDesk else { return pages.show(recent, menu: menu(for:)) { [weak self] in self?.open($0) } }
         recentStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         if recent.isEmpty {
             recentStack.addArrangedSubview(DesignSystem.emptyState(
@@ -283,13 +343,15 @@ final class DashboardViewController: UIViewController {
         } else {
             for invoice in recent {
                 let row = InvoiceRowView(model: InvoiceRowModel(invoice),
-                                         menu: { [weak self] in
-                                             .forDocument(invoice, open: { self?.open(invoice) }, perform: { self?.perform($0, on: invoice) })
-                                         },
+                                         menu: { [weak self] in self?.menu(for: invoice) },
                                          onTap: { [weak self] in self?.open(invoice) })
                 recentStack.addArrangedSubview(row)
             }
         }
+    }
+
+    private func menu(for document: Invoice) -> UIMenu {
+        .forDocument(document, open: { [weak self] in self?.open(document) }, perform: { [weak self] in self?.perform($0, on: document) })
     }
 
     private func applyMandate(_ snapshot: DashboardViewModel.Snapshot) {
@@ -373,8 +435,9 @@ final class DashboardViewController: UIViewController {
     /// The compose button rides in the navigation bar only while the bar runs
     /// across the top: with a vertical bar the same one press is already at the
     /// foot, and a third floating capsule above it is clutter, not a shortcut.
+    /// The iPad's row of buttons starts every kind of document already.
     private func updateComposeItem() {
-        let compose: UIBarButtonItem? = VerticalBar.isPresent(in: traitCollection)
+        let compose: UIBarButtonItem? = VerticalBar.isPresent(in: traitCollection) || isDesk
             ? nil
             : UIBarButtonItem(
                 image: UIImage(systemName: "square.and.pencil"),

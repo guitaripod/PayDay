@@ -36,7 +36,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
         window.overrideUserInterfaceStyle = UIUserInterfaceStyle(rawValue: AppSettings.appearance.rawValue) ?? .unspecified
         window.tintColor = DesignSystem.Color.accent
-        window.rootViewController = Self.makeRoot()
+        window.rootViewController = AppRoots.hosted(Self.makeRoot())
         self.window = window
         window.makeKeyAndVisible()
         #if DEBUG
@@ -105,7 +105,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         #endif
         if AppSettings.hasOnboarded {
-            return RootViewController()
+            return AppRoots.make()
         }
         return OnboardingViewController.makeFirstRun()
     }

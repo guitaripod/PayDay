@@ -4,7 +4,7 @@ import UIKit
 /// The app's tab shell: Dashboard, Invoices, Clients, Settings. The list-shaped
 /// tabs are list-and-detail splits that fold onto a plain navigation stack in a
 /// narrow window; the dashboard is a navigation stack of its own.
-final class RootViewController: UITabBarController {
+final class RootViewController: UITabBarController, AppRoot {
     enum Tab: Int { case dashboard, invoices, clients, settings }
 
     let invoicesSplit = ListDetailSplitViewController(
@@ -41,17 +41,21 @@ final class RootViewController: UITabBarController {
     /// Brings `document` forward among the documents of its kind, and leaves the screen it was made from.
     func show(_ document: Invoice) {
         (viewControllers?.first as? UINavigationController)?.popToRootViewController(animated: false)
-        show(document.type)?.show(document)
+        list(of: document.type)?.show(document)
     }
 
     /// Brings the documents of `kind` forward and starts a new one there.
     func start(_ kind: DocumentType) {
-        show(kind)?.create(kind)
+        list(of: kind)?.create(kind)
     }
 
-    /// Brings the documents of `kind` forward.
+    /// The list has the kinds only, so invoices that wait for money are among the invoices.
+    func open(_ shelf: DocumentShelf) {
+        list(of: shelf.newKind(in: .ofDevice))
+    }
+
     @discardableResult
-    func show(_ kind: DocumentType) -> InvoiceListViewController? {
+    private func list(of kind: DocumentType) -> InvoiceListViewController? {
         selectedIndex = Tab.invoices.rawValue
         let list = invoicesSplit.primaryList as? InvoiceListViewController
         list?.selectKind(kind)

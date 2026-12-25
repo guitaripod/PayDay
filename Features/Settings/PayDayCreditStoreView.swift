@@ -9,6 +9,9 @@ import SwiftUI
 struct PayDayCreditStoreView: View {
     @State private var model: PayDayCreditStoreModel
     @ObservedObject private var accountLink: AICreditsStore
+    /// Reading the old account happens by itself when the store opens, so its failure is nobody's mistake to be told of;
+    /// only a sign-in the person asked for may raise an alert.
+    @State private var isAccountRead = false
     @State private var features = ModelFeatures.current
     @Environment(\.dismiss) private var dismiss
 
@@ -56,10 +59,14 @@ struct PayDayCreditStoreView: View {
             }
             .task { await model.observe() }
             .task { await model.load() }
-            .task { await accountLink.bootstrap() }
+            .task {
+                await accountLink.bootstrap()
+                accountLink.error = nil
+                isAccountRead = true
+            }
             .alert(
                 String(localized: "Something Went Wrong"),
-                isPresented: Binding(get: { accountLink.error != nil }, set: { if !$0 { accountLink.error = nil } }),
+                isPresented: Binding(get: { isAccountRead && accountLink.error != nil }, set: { if !$0 { accountLink.error = nil } }),
                 presenting: accountLink.error
             ) { _ in
                 Button(String(localized: "OK"), role: .cancel) {}

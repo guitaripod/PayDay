@@ -93,6 +93,7 @@ final class LineItemEditorViewController: UIViewController {
         if onDelete != nil {
             let delete = DesignSystem.secondaryButton(String(localized: "Delete line"), symbol: "trash")
             delete.configuration?.baseForegroundColor = DesignSystem.Color.overdue
+            delete.configuration?.image = DesignSystem.symbol("trash", in: DesignSystem.Color.overdue)
             delete.addAction(UIAction { [weak self] _ in self?.onDelete?(); self?.dismiss(animated: true) }, for: .touchUpInside)
             form.stack.addArrangedSubview(delete)
         }

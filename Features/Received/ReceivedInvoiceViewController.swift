@@ -17,9 +17,12 @@ final class ReceivedInvoiceViewController: UIViewController {
     private var preview: PreviewFile?
     private var finishedSomething = false
     private weak var origin: UIViewController?
+    /// Whether it lies over another screen, with a button to close it, instead of beside the list it was picked from.
+    private let isSheet: Bool
 
     /// - Parameter kept: the invoice's place among the kept ones, or nil for the example, which is never stored.
-    init(file: EInvoiceFile, kept: ReceivedRepository.Kept?) {
+    init(file: EInvoiceFile, kept: ReceivedRepository.Kept?, isSheet: Bool = true) {
+        self.isSheet = isSheet
         self.file = file
         self.kept = kept
         self.isPaid = kept?.isPaid ?? false
@@ -41,9 +44,12 @@ final class ReceivedInvoiceViewController: UIViewController {
         title = file.invoices.count == 1 ? ReceivedText.kind(invoice.kind)
             : String(localized: "\(file.position + 1) of \(file.invoices.count)", comment: "Title over one of several invoices in a file: its place and how many there are")
         view.backgroundColor = DesignSystem.Color.background
-        navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
-            self?.dismiss(animated: true)
-        })
+        navigationItem.largeTitleDisplayMode = .never
+        if isSheet {
+            navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .close, primaryAction: UIAction { [weak self] _ in
+                self?.dismiss(animated: true)
+            })
+        }
         let share = UIBarButtonItem(image: UIImage(systemName: "square.and.arrow.up"), menu: shareMenu())
         share.accessibilityLabel = String(localized: "Share")
         share.accessibilityIdentifier = "received.share"
@@ -86,7 +92,7 @@ final class ReceivedInvoiceViewController: UIViewController {
         for card in [linesCard(), totalsCard(), partiesCard(), detailsCard(), attachmentsCard()].compactMap(\.self) {
             columns.trailing.addArrangedSubview(card)
         }
-        if presentingRoot != nil { columns.trailing.addArrangedSubview(writeOwnButton()) }
+        if appRoot != nil { columns.trailing.addArrangedSubview(writeOwnButton()) }
     }
 
     /// The buttons to the invoices before and after this one, for a file that holds several.
@@ -108,9 +114,9 @@ final class ReceivedInvoiceViewController: UIViewController {
         let next = file.at(file.position + step)
         let isExample = kept == nil
         Haptics.tap()
-        Task { [weak self] in
+        Task { [weak self, isSheet] in
             let kept = isExample ? nil : try? await ReceivedRepository.shared.keep(next)
-            self?.navigationController?.setViewControllers([ReceivedInvoiceViewController(file: next, kept: kept)], animated: false)
+            self?.navigationController?.setViewControllers([ReceivedInvoiceViewController(file: next, kept: kept, isSheet: isSheet)], animated: false)
         }
     }
 
@@ -291,7 +297,7 @@ final class ReceivedInvoiceViewController: UIViewController {
         paidButton.configuration?.attributedTitle = AttributedString(
             isPaid ? ReceivedText.markUnpaid : ReceivedText.markPaid,
             attributes: AttributeContainer([.font: DesignSystem.Typography.scaledSystem(16, .medium)]))
-        paidButton.configuration?.image = UIImage(systemName: isPaid ? "arrow.uturn.backward" : "checkmark.circle.fill")
+        paidButton.configuration?.image = DesignSystem.symbol(isPaid ? "arrow.uturn.backward" : "checkmark.circle.fill")
     }
 
     private func togglePaid() {
@@ -543,17 +549,14 @@ final class ReceivedInvoiceViewController: UIViewController {
         present(alert, animated: true)
     }
 
-    private var presentingRoot: RootViewController? {
-        navigationController?.presentingViewController as? RootViewController
-    }
-
     /// A person who receives e-invoices usually has to send some too.
     private func writeOwnButton() -> UIView {
         let button = DesignSystem.secondaryButton(
             String(localized: "Write Your Own Invoice", comment: "Button under a received invoice that starts a new one"), symbol: "square.and.pencil")
         button.addAction(UIAction { [weak self] _ in
-            guard let root = self?.presentingRoot else { return }
+            guard let self, let root = appRoot else { return }
             Haptics.tap()
+            guard isSheet else { return root.start(.invoice) }
             root.dismiss(animated: true) { root.start(.invoice) }
         }, for: .touchUpInside)
         return button

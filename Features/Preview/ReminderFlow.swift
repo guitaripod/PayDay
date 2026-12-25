@@ -29,7 +29,7 @@ enum ReminderCopy {
 final class ReminderFlow {
     nonisolated static let cost = 1
 
-    private let invoice: Invoice
+    let invoice: Invoice
     private weak var host: UIViewController?
     private let anchor: UIBarButtonItem
     private let attachment: () -> URL?
@@ -51,10 +51,9 @@ final class ReminderFlow {
     func start() {
         guard work == nil, let host, ModelFeatures.current.showsReminderDrafting(for: invoice) else { return }
         guard AppSettings.aiConsentGranted else {
-            let consent = AIConsentViewController { [weak self, weak host] granted in
+            let consent = AIConsentViewController { [weak self] granted in
                 AppSettings.aiConsentGranted = granted
-                guard granted else { return }
-                host?.dismiss(animated: true) { self?.chooseTone() }
+                if granted { self?.chooseTone() }
             }
             host.present(UINavigationController(rootViewController: consent), animated: true)
             return

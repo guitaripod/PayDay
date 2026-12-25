@@ -33,8 +33,8 @@ final class OnboardingViewController: UIViewController {
     static func makeFirstRun() -> UIViewController {
         makeFlow { window, next in
             AppSettings.hasOnboarded = true
-            let root = RootViewController()
-            window?.rootViewController = root
+            let root = AppRoots.make()
+            window?.rootViewController = AppRoots.hosted(root)
             switch next {
             case .home: break
             case .openFile: EInvoiceOpener.shared.pick(from: root)

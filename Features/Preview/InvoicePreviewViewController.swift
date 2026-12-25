@@ -18,6 +18,17 @@ final class InvoicePreviewViewController: UIViewController {
     private var embed: FacturXEmbedder.Output?
     private var isPremium = false
     private let demoForceCompliant: Bool
+    /// Whether this page stands beside the form that writes it, instead of being a screen of its own.
+    private let isBesideForm: Bool
+    private var exportsXRechnung = false
+    /// Saves the form beside the page and returns what was saved, before the document leaves the app.
+    var saveFirst: (() async -> Invoice?)?
+    /// Called when the stored document changed here: it was sent, moved on or put under the person's own business.
+    var onStored: ((Invoice) -> Void)?
+    /// Called when the page's buttons for the bar above both columns changed.
+    var onBarItems: (() -> Void)?
+    private(set) var barItems: [UIBarButtonItem] = []
+    private var nextRender: DispatchWorkItem?
     private var rendering: Task<Void, Never>?
     private lazy var deliveryButtons = makeDeliveryButtons()
     private lazy var pageBelowStatus = pdfView.topAnchor.constraint(equalTo: statusBar.bottomAnchor)
@@ -53,14 +64,19 @@ final class InvoicePreviewViewController: UIViewController {
         return item
     }()
 
-    private lazy var reminder = ReminderFlow(invoice: invoice, host: self, anchor: reminderItem) { [weak self] in
-        guard let self, let pdf = self.renderedPDF else { return nil }
-        return TemporaryFile.write([("\(self.exportFilename()).pdf", pdf)], for: .sending)?.first
+    private lazy var reminder = makeReminder()
+
+    private func makeReminder() -> ReminderFlow {
+        ReminderFlow(invoice: invoice, host: self, anchor: reminderItem) { [weak self] in
+            guard let self, let pdf = self.renderedPDF else { return nil }
+            return TemporaryFile.write([("\(self.exportFilename()).pdf", pdf)], for: .sending)?.first
+        }
     }
 
-    init(invoice: Invoice, demoForceCompliant: Bool = false) {
+    init(invoice: Invoice, demoForceCompliant: Bool = false, isBesideForm: Bool = false) {
         self.invoice = invoice
         self.demoForceCompliant = demoForceCompliant
+        self.isBesideForm = isBesideForm
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -72,8 +88,7 @@ final class InvoicePreviewViewController: UIViewController {
         title = invoice.number
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = DesignSystem.Color.background
-        navigationItem.rightBarButtonItems = barButtonItems(for: ModelFeatures.current)
-        barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() }
+        if !isBesideForm { barFoot.attach(to: self) { [weak self] in self?.refreshBarFoot() } }
         refreshBarFoot()
         ModelFeatures.changes
             .sink { [weak self] features in
@@ -83,6 +98,10 @@ final class InvoicePreviewViewController: UIViewController {
             }
             .store(in: &cancellables)
         ProAccess.shared.$isPro.dropFirst().removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.render() }
+            .store(in: &cancellables)
+        NotificationCenter.default.publisher(for: .brandDidChange)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.render() }
             .store(in: &cancellables)
@@ -100,6 +119,7 @@ final class InvoicePreviewViewController: UIViewController {
     /// sends it, the press every preview ends with. Sharing marks a draft sent.
     private func refreshBarFoot() {
         let features = ModelFeatures.current
+        guard !isBesideForm else { return applyNavigationItems(for: features) }
         var items: [UIBarButtonItem] = []
         if let next = DocumentAction.nextSteps(for: invoice).first(where: { $0 == .makeInvoice || $0 == .makeReceipt }) {
             let item = UIBarButtonItem.foot(next.title, next.symbol) { [weak self] in self?.perform(next) }
@@ -125,6 +145,7 @@ final class InvoicePreviewViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        guard !isBesideForm else { return }
         MidgarSignals.noteScreen("preview", feature: true)
         MidgarSignals.noteValue()
     }
@@ -132,7 +153,7 @@ final class InvoicePreviewViewController: UIViewController {
     /// The share button where the page has none of its own below it, the menu of next steps, and the reminder button on
     /// an overdue invoice while the model features work here.
     private func barButtonItems(for features: ModelFeatures) -> [UIBarButtonItem] {
-        var items = XRechnungExport.isOffered(for: invoice) ? [shareItem] : []
+        var items = XRechnungExport.isOffered(for: invoice) && !isBesideForm ? [shareItem] : []
         if !DocumentAction.nextSteps(for: invoice).isEmpty { items.append(nextStepsItem) }
         if features.showsReminderDrafting(for: invoice) { items.append(reminderItem) }
         return items
@@ -143,7 +164,15 @@ final class InvoicePreviewViewController: UIViewController {
     /// two share buttons on one screen is one too many.
     private func applyNavigationItems(for features: ModelFeatures) {
         let isVertical = VerticalBar.isPresent(in: traitCollection)
-        navigationItem.rightBarButtonItems = isVertical ? nil : barButtonItems(for: features)
+        let items = isVertical ? [] : barButtonItems(for: features)
+        if isBesideForm {
+            if items != barItems {
+                barItems = items
+                onBarItems?()
+            }
+        } else {
+            navigationItem.rightBarButtonItems = items
+        }
         guard deliveryButtons.superview != nil else { return }
         let showsButtons = !isVertical || XRechnungExport.isOffered(for: invoice)
         guard deliveryButtons.isHidden == showsButtons || (!pageAboveButtons.isActive && !pageAtBottom.isActive) else { return }
@@ -198,8 +227,13 @@ final class InvoicePreviewViewController: UIViewController {
         let fillWidth = pdfView.widthAnchor.constraint(equalTo: view.safeAreaLayoutGuide.widthAnchor)
         fillWidth.priority = UILayoutPriority(850)
         fillWidth.isActive = true
+        if isBesideForm {
+            let wideButtons = deliveryButtons.widthAnchor.constraint(equalTo: view.safeAreaLayoutGuide.widthAnchor, constant: -32)
+            wideButtons.priority = UILayoutPriority(850)
+            wideButtons.isActive = true
+        }
 
-        showStatus(invoice.followsEInvoiceRules)
+        showStatus(invoice.followsEInvoiceRules && !isUnwritten)
         applyNavigationItems(for: ModelFeatures.current)
     }
 
@@ -214,13 +248,35 @@ final class InvoicePreviewViewController: UIViewController {
     /// What stands under the page: the XRechnung file where Germany asks for it, otherwise the two ways a client gets
     /// a document, as a PDF and as a picture.
     private func makeDeliveryButtons() -> UIStackView {
+        let stack = UIStackView()
+        stack.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
+        stack.spacing = DesignSystem.Spacing.s
+        fill(stack)
+        return stack
+    }
+
+    /// Puts the buttons for this invoice under the page. A page beside a form starts without a seller or a buyer and
+    /// becomes a German invoice, which has an export of its own, while it is being written.
+    private func fill(_ stack: UIStackView) {
+        exportsXRechnung = XRechnungExport.isOffered(for: invoice)
+        stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        makeButtons().forEach(stack.addArrangedSubview)
+    }
+
+    private func refreshDeliveryButtons() {
+        guard isBesideForm, exportsXRechnung != XRechnungExport.isOffered(for: invoice) else { return }
+        fill(deliveryButtons)
+        applyNavigationItems(for: ModelFeatures.current)
+    }
+
+    private func makeButtons() -> [UIButton] {
         let buttons: [UIButton]
         if XRechnungExport.isOffered(for: invoice) {
             buttons = [deliveryButton(
                 DesignSystem.primaryButton(
                     String(localized: "Export XRechnung", comment: "Button that shares the invoice as an XRechnung XML file"),
                     symbol: "doc.badge.arrow.up"),
-                "preview.xrechnung") { [weak self] in self?.exportXRechnung(from: $0) }]
+                "preview.xrechnung") { [weak self] in self?.exportXRechnung(from: $0) }] + (isBesideForm ? [makeRoundShareButton()] : [])
         } else {
             buttons = [
                 deliveryButton(
@@ -233,10 +289,18 @@ final class InvoicePreviewViewController: UIViewController {
             ]
             buttons.last?.accessibilityLabel = String(localized: "Share as a picture", comment: "VoiceOver name of the Picture button under a finished document")
         }
-        let stack = UIStackView(arrangedSubviews: buttons)
-        stack.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
-        stack.spacing = DesignSystem.Spacing.s
-        return stack
+        return buttons
+    }
+
+    /// Share as a round button beside the export. Beside a form the bar above has no room for a share button of its own.
+    private func makeRoundShareButton() -> UIButton {
+        let button = deliveryButton(DesignSystem.secondaryButton("", symbol: "square.and.arrow.up"), "preview.share") { [weak self] in self?.share(from: $0) }
+        button.configuration?.attributedTitle = nil
+        button.configuration?.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16)
+        button.accessibilityLabel = String(localized: "Share")
+        button.setContentHuggingPriority(.required, for: .horizontal)
+        button.setContentCompressionResistancePriority(.required, for: .horizontal)
+        return button
     }
 
     private static let pictureTitle = String(localized: "Picture", comment: "Button beside Share PDF: shares the document as an image, for a messenger")
@@ -247,13 +311,56 @@ final class InvoicePreviewViewController: UIViewController {
         return button
     }
 
+    /// Shows the document as the form beside it has it now, a breath after the last change so typing never waits for the
+    /// page.
+    func show(_ changed: Invoice) {
+        guard changed != invoice else { return }
+        let isSameStatus = changed.status == invoice.status
+        invoice = changed
+        if !isSameStatus { refreshBarFoot() }
+        nextRender?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.render() }
+        nextRender = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: work)
+    }
+
+    /// The part of this view the paper covers.
+    var paperFrame: CGRect {
+        view.layoutIfNeeded()
+        let ratio = SellerCountry(invoice.seller.address.countryCode).paperSize
+        let room = pdfView.frame
+        let width = min(room.width, room.height * ratio.width / ratio.height)
+        return CGRect(x: room.midX - width / 2, y: room.minY, width: width, height: width * ratio.height / ratio.width)
+    }
+
+    /// Does `work` with the page that shows what the form says, once both are saved. A page that is a screen of its own
+    /// was saved on the way in.
+    private func deliver(_ work: @escaping @MainActor () -> Void) {
+        guard let saveFirst else {
+            if ensureOwnSeller() { work() }
+            return
+        }
+        Task { [weak self] in
+            guard let saved = await saveFirst(), let self else { return }
+            nextRender?.cancel()
+            if saved != invoice || renderedPDF == nil {
+                invoice = saved
+                render()
+            }
+            guard ensureOwnSeller() else { return }
+            await rendering?.value
+            work()
+        }
+    }
+
     /// Draws the page and shows it at once, then, for a Pro seller in Europe, makes the copy that carries the e-invoice.
     /// Nothing here waits for the network before the page is up (CLAUDE.md: never block issuing).
     private func render() {
         rendering?.cancel()
         renderedPDF = nil
         embed = nil
-        spinner.startAnimating()
+        if pdfView.document == nil { spinner.startAnimating() }
+        refreshDeliveryButtons()
         let invoice = invoice
         let style = InvoicePDFRenderer.Style.own(isPro: demoForceCompliant || ProAccess.shared.isPro)
         rendering = Task { [weak self] in
@@ -265,7 +372,7 @@ final class InvoicePreviewViewController: UIViewController {
             renderedPDF = visual
             embed = FacturXEmbedder.Output(pdf: visual, embedded: false, sidecarXML: Data())
             guard let document = makeDocument(visual) else { return showRenderingFailure() }
-            pdfView.document = document
+            place(document)
             updateStatus()
 
             guard invoice.followsEInvoiceRules else { return }
@@ -279,6 +386,16 @@ final class InvoicePreviewViewController: UIViewController {
             guard !Task.isCancelled else { return }
             adopt(embedded)
         }
+    }
+
+    /// Puts the page on screen, where the person was reading it if one was there before.
+    private func place(_ document: PDFDocument) {
+        let scroll = pdfView.subviews.lazy.compactMap { $0 as? UIScrollView }.first
+        let offset = pdfView.document == nil ? nil : scroll?.contentOffset
+        pdfView.document = document
+        guard isBesideForm, let scroll, let offset else { return }
+        pdfView.layoutIfNeeded()
+        scroll.setContentOffset(CGPoint(x: offset.x, y: min(offset.y, max(-scroll.adjustedContentInset.top, scroll.contentSize.height - scroll.bounds.height))), animated: false)
     }
 
     private func showRenderingFailure() {
@@ -304,8 +421,15 @@ final class InvoicePreviewViewController: UIViewController {
         PDFDocument(data: data)
     }
 
+    /// Whether the form beside this page has neither a client nor a line yet: a list of what is missing would greet
+    /// someone who has not begun.
+    private var isUnwritten: Bool {
+        isBesideForm && invoice.lines.isEmpty && invoice.buyer.displayName.trimmed.isEmpty
+    }
+
     private func updateStatus() {
-        guard invoice.followsEInvoiceRules else { return showStatus(false) }
+        guard invoice.followsEInvoiceRules, !isUnwritten else { return showStatus(false) }
+        showStatus(true)
         let issues = InvoiceValidator.validate(invoice).filter { $0.severity == .error }
         if issues.isEmpty {
             let embedded = embed?.embedded == true
@@ -333,12 +457,21 @@ final class InvoicePreviewViewController: UIViewController {
     /// Starts a drafted payment reminder for this invoice, once it carries the user's own business. The reminder goes
     /// out with the same PDF that Share sends.
     func draftReminder() {
-        guard ensureOwnSeller() else { return }
+        deliver { [weak self] in self?.startReminder() }
+    }
+
+    /// The flow keeps the invoice it was made for, so an invoice that changed since gets one of its own.
+    private func startReminder() {
+        if reminder.invoice != invoice { reminder = makeReminder() }
         reminder.start()
     }
 
     private func share(from source: UIView? = nil) {
-        guard ensureOwnSeller(), let pdf = renderedPDF else { return }
+        deliver { [weak self] in self?.sharePDF(from: source) }
+    }
+
+    private func sharePDF(from source: UIView?) {
+        guard let pdf = renderedPDF else { return presentExportFailure() }
         var files = [(name: "\(exportFilename()).pdf", data: pdf)]
         if let sidecar = embed?.sidecarXML, !sidecar.isEmpty, embed?.embedded == false {
             files.append((FacturXEmbedder.attachmentName, sidecar))
@@ -349,7 +482,11 @@ final class InvoicePreviewViewController: UIViewController {
 
     /// Shares the pages as pictures: a messenger shows one at a glance, where a PDF is a file to open first.
     private func sharePictures(from source: UIView?) {
-        guard ensureOwnSeller(), let pdf = renderedPDF else { return }
+        deliver { [weak self] in self?.shareDrawnPictures(from: source) }
+    }
+
+    private func shareDrawnPictures(from source: UIView?) {
+        guard let pdf = renderedPDF else { return presentExportFailure() }
         let name = exportFilename()
         Task { [weak self] in
             let pictures = await Task.detached(priority: .userInitiated) { PDFPicture.files(of: pdf, named: name) }.value
@@ -375,11 +512,17 @@ final class InvoicePreviewViewController: UIViewController {
         action.playHaptic()
         Task { @MainActor [weak self] in
             guard let self else { return }
+            if let saveFirst {
+                guard let saved = await saveFirst() else { return }
+                invoice = saved
+            }
             do {
                 if let next = try await action.perform(on: invoice, today: Format.today()) {
-                    (tabBarController as? RootViewController)?.show(next)
+                    if let stored = try await InvoiceRepository.shared.fetch(id: invoice.id) { onStored?(stored) }
+                    appRoot?.show(next)
                 } else if let stored = try await InvoiceRepository.shared.fetch(id: invoice.id) {
                     invoice = stored
+                    onStored?(stored)
                     refreshBarFoot()
                     render()
                 }
@@ -395,8 +538,8 @@ final class InvoicePreviewViewController: UIViewController {
         if let sourceView {
             sheet.popoverPresentationController?.sourceView = sourceView
             sheet.popoverPresentationController?.sourceRect = sourceView.bounds
-        } else if let item = navigationItem.rightBarButtonItem {
-            sheet.popoverPresentationController?.barButtonItem = item
+        } else if navigationItem.rightBarButtonItems?.contains(shareItem) == true {
+            sheet.popoverPresentationController?.barButtonItem = shareItem
         } else {
             sheet.popoverPresentationController?.sourceView = view
             sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
@@ -416,7 +559,8 @@ final class InvoicePreviewViewController: UIViewController {
         Task { @MainActor [weak self, id = invoice.id] in
             guard let sent = try? await InvoiceRepository.shared.markSent(id: id) else { return }
             MidgarLog.info("share completed: \(id) marked sent", category: .invoice)
-            self?.invoice = sent
+            self?.invoice.status = sent.status
+            self?.onStored?(sent)
             self?.refreshBarFoot()
         }
     }
@@ -445,16 +589,16 @@ final class InvoicePreviewViewController: UIViewController {
     /// A filesystem-safe export name derived from the invoice number — "2026/014"
     /// must not be treated as a directory path when writing the temp PDF.
     private func exportFilename() -> String {
-        let disallowed = CharacterSet(charactersIn: "/\\:").union(.controlCharacters)
-        let sanitized = String(invoice.number.unicodeScalars.map { disallowed.contains($0) ? "-" : Character($0) })
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        return sanitized.isEmpty ? "invoice-\(invoice.id.prefix(8))" : sanitized
+        DocumentDrag.fileName(of: invoice)
     }
 
     /// Shares the XRechnung file once the person has Pro and the document passes every XRechnung rule; otherwise
     /// opens the paywall or names what is missing, in the words the status bar uses.
     private func exportXRechnung(from button: UIView?) {
-        guard ensureOwnSeller() else { return }
+        deliver { [weak self] in self?.exportSavedXRechnung(from: button) }
+    }
+
+    private func exportSavedXRechnung(from button: UIView?) {
         Task { @MainActor in
             guard await ProAccess.shared.refresh() else {
                 presentPaywall(reason: String(localized: "XRechnung export is part of Pay Day Pro.",
@@ -523,6 +667,7 @@ final class InvoicePreviewViewController: UIViewController {
     /// PDF before sharing.
     private func reissue(as profile: BusinessProfile) {
         var updated = BusinessSetupGate.reissue(invoice, as: profile)
+        nextRender?.cancel()
         Task { @MainActor in
             do {
                 if updated.number == ExampleTrade.number {
@@ -530,6 +675,7 @@ final class InvoicePreviewViewController: UIViewController {
                 }
                 invoice = try await InvoiceRepository.shared.save(updated)
                 title = invoice.number
+                onStored?(invoice)
                 MidgarLog.info("reissued \(invoice.id) under the user's business", category: .invoice)
                 Haptics.success()
                 render()

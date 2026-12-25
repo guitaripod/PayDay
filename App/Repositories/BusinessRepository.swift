@@ -2,6 +2,11 @@ import Foundation
 import GRDB
 import PayDayCore
 
+extension Notification.Name {
+    /// The person's own business was saved.
+    static let businessDidChange = Notification.Name("payday.businessDidChange")
+}
+
 actor BusinessRepository {
     static let shared = BusinessRepository()
 
@@ -21,6 +26,7 @@ actor BusinessRepository {
         try dbQueue.write { db in
             try BusinessRecord(profile).save(db)
         }
+        NotificationCenter.default.post(name: .businessDidChange, object: nil)
     }
 
     // MARK: Number sequences

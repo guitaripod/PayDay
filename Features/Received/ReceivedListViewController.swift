@@ -10,6 +10,7 @@ final class ReceivedListViewController: UIViewController {
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
     private var received: [String: ReceivedSummary] = [:]
     private var cancellables = Set<AnyCancellable>()
+    private var shownID: String?
 
     private lazy var dataSource = Source(tableView: tableView) { [weak self] tableView, indexPath, id in
         let cell = tableView.dequeueReusableCell(withIdentifier: InvoiceCell.reuseID, for: indexPath)
@@ -40,6 +41,7 @@ final class ReceivedListViewController: UIViewController {
         tableView.delegate = self
         tableView.register(InvoiceCell.self, forCellReuseIdentifier: InvoiceCell.reuseID)
         tableView.separatorStyle = .none
+        tableView.backgroundColor = DesignSystem.Color.background
         tableView.estimatedRowHeight = 68
         view.addSubview(tableView)
         tableView.pinEdges(to: view)
@@ -69,6 +71,48 @@ final class ReceivedListViewController: UIViewController {
         snapshot.reconfigureItems(all.filter { previous[$0.id] != nil && previous[$0.id] != $0 }.map(\.id))
         dataSource.apply(snapshot, animatingDifferences: tableView.window != nil)
         contentUnavailableConfiguration = all.isEmpty ? emptyConfiguration() : nil
+        if let shownID, received[shownID] == nil { forgetShown() }
+        syncWithDetail()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        syncWithDetail()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        guard listDetailSplit?.isCollapsed ?? true, let selected = tableView.indexPathForSelectedRow else { return }
+        tableView.deselectRow(at: selected, animated: false)
+    }
+
+    /// Keeps the lit row on the invoice beside the list, and opens the first one where that space would stay empty.
+    private func syncWithDetail() {
+        guard let split = listDetailSplit, !split.isCollapsed else { return }
+        if split.showsPlaceholder, shownID == nil, let first = dataSource.snapshot().itemIdentifiers.first { show(first, isAutomatic: true) }
+        guard let shownID, let path = dataSource.indexPath(for: shownID), tableView.indexPathForSelectedRow != path else { return }
+        tableView.selectRow(at: path, animated: false, scrollPosition: .none)
+    }
+
+    private func forgetShown() {
+        shownID = nil
+        listDetailSplit?.clearDetail()
+    }
+
+    /// Opens a kept invoice beside the list, or over it where the list is not in a split.
+    private func show(_ id: String, isAutomatic: Bool = false) {
+        guard let split = listDetailSplit else { return EInvoiceOpener.shared.open(id: id, over: self) }
+        shownID = id
+        Task { [weak self, weak split] in
+            guard let (file, kept) = try? await ReceivedRepository.shared.file(id: id), self?.shownID == id else { return }
+            split?.showDetail([ReceivedInvoiceViewController(file: file, kept: kept, isSheet: false)], isAutomatic: isAutomatic)
+        }
+    }
+
+    /// Opens a file that has just been kept, whose row may not have arrived in the list yet.
+    func show(_ file: EInvoiceFile, kept: ReceivedRepository.Kept) {
+        shownID = kept.id
+        listDetailSplit?.showDetail([ReceivedInvoiceViewController(file: file, kept: kept, isSheet: false)])
     }
 
     private func emptyConfiguration() -> UIContentUnavailableConfiguration {
@@ -124,10 +168,10 @@ final class ReceivedListViewController: UIViewController {
 
 extension ReceivedListViewController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        tableView.deselectRow(at: indexPath, animated: false)
+        if listDetailSplit?.isCollapsed ?? true { tableView.deselectRow(at: indexPath, animated: false) }
         guard let summary = summary(at: indexPath) else { return }
         Haptics.tap()
-        EInvoiceOpener.shared.open(id: summary.id, over: self)
+        show(summary.id)
     }
 
     func tableView(_ tableView: UITableView, leadingSwipeActionsConfigurationForRowAt indexPath: IndexPath) -> UISwipeActionsConfiguration? {

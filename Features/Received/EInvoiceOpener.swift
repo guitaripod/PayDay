@@ -82,6 +82,9 @@ final class EInvoiceOpener: NSObject, UIDocumentPickerDelegate {
             kept = nil
         }
         Haptics.success()
+        if let kept, let pad = presenter?.view.window?.rootViewController?.appRoot as? PadRootViewController, pad.presentedViewController == nil {
+            return pad.showReceived(file, kept: kept)
+        }
         present(ReceivedInvoiceViewController.screen(for: file, kept: kept), over: presenter)
     }
 

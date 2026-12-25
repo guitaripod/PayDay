@@ -106,6 +106,14 @@ enum Format {
         return dateFormatter(style: style, locale: locale).string(from: resolved)
     }
 
+    /// A date of this year without the year, which everyone knows, and any other date in full.
+    static func shortDate(_ date: CalendarDate, today: CalendarDate = today(), locale: Locale = .current) -> String {
+        guard date.year == today.year else { return Self.date(date, locale: locale) }
+        let calendar = Calendar(identifier: .gregorian)
+        guard let day = calendar.date(from: DateComponents(year: date.year, month: date.month, day: date.day)) else { return date.iso8601 }
+        return day.formatted(.dateTime.month(.abbreviated).day().locale(locale))
+    }
+
     static func today(calendar: Calendar = Calendar(identifier: .gregorian)) -> CalendarDate {
         CalendarDate(Date(), calendar: calendar)
     }

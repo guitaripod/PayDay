@@ -70,6 +70,13 @@ final class TotalsBarView: UIView {
         row.pinEdges(to: glass.contentView, insets: UIEdgeInsets(top: 12, left: 18, bottom: 12, right: 14))
     }
 
+    /// Turns Save into a tick for a moment, where saving does not close the form.
+    func confirmSaved() {
+        saveButton.configuration?.image = UIImage(systemName: "checkmark")
+        UIAccessibility.post(notification: .announcement, argument: String(localized: "Saved", comment: "VoiceOver says it after a document was saved"))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in self?.saveButton.configuration?.image = nil }
+    }
+
     func update(totals: ComputedTotals, of invoice: Invoice) {
         let money = Format.money(totals.summary.payableAmount)
         captionLabel.text = Localized.totalTitle(invoice.type)

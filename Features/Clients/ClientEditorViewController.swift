@@ -194,6 +194,8 @@ final class ClientEditorViewController: UIViewController {
             do {
                 try await ClientRepository.shared.save(saved)
                 self.onSave(saved)
+                self.navigationItem.rightBarButtonItem?.isEnabled = true
+                Haptics.success()
                 self.navigationController?.popViewController(animated: true)
             } catch {
                 MidgarLog.error("client save failed: \(error)", category: .db)

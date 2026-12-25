@@ -5,6 +5,8 @@ import UIKit
 final class FoldAwareColumns: UIView {
     let leading = UIStackView()
     let trailing = UIStackView()
+    /// Keeps the stacks one above the other in a window of any width.
+    var staysOneColumn = false
 
     private var leadingWidth = NSLayoutConstraint()
     private var gap = NSLayoutConstraint()
@@ -55,7 +57,7 @@ final class FoldAwareColumns: UIView {
     /// Fits the columns to the width `scrollView` has in `view` now. Call it from `viewDidLayoutSubviews`.
     func arrange(in scrollView: UIScrollView, of view: UIView) {
         let width = scrollView.bounds.width
-        let isWide = width >= Self.sideBySideWidth
+        let isWide = width >= Self.sideBySideWidth && !staysOneColumn
         if isWide != sideBySideConstraints.first?.isActive {
             NSLayoutConstraint.deactivate(isWide ? stackedConstraints : sideBySideConstraints)
             NSLayoutConstraint.activate(isWide ? sideBySideConstraints : stackedConstraints)

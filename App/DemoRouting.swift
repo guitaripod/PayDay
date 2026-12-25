@@ -18,6 +18,7 @@ import MidgarUI
 enum DemoRouting {
     static func root(for screen: String) -> UIViewController? {
         AppSettings.hasOnboarded = true
+        if UIDevice.current.userInterfaceIdiom == .pad, screen != "onboarding" { return PadRootViewController() }
         switch screen {
         case "dashboard", "received", "receivedlist": return tabs(.dashboard)
         case "list", "editor", "preview", "reminder", "line": return tabs(.invoices)
@@ -31,6 +32,7 @@ enum DemoRouting {
     /// Opens the record or presents the sheet the screen is about, once the
     /// root is on screen and has settled into its column layout.
     static func settle(_ root: UIViewController?, screen: String) {
+        if let pad = root?.appRoot as? PadRootViewController { return settle(pad, screen: screen) }
         guard let tabs = root as? RootViewController else { return }
         dress(tabs)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
@@ -49,12 +51,82 @@ enum DemoRouting {
             case "business": showBusiness(in: tabs)
             case "paywall": present(PaywallViewController(), over: tabs)
             case "setup": present(BusinessSetupViewController(), over: tabs)
-            case "received": showReceived(in: tabs)
+            case "received": showReceived(over: tabs)
             case "receivedlist":
                 (tabs.viewControllers?.first as? UINavigationController)?.pushViewController(ReceivedListViewController(), animated: false)
             default: break
             }
             measure(screen, in: tabs)
+        }
+    }
+
+    /// The iPad's screens: `gallery` or `list` with `PAYDAY_DEMO_KIND` (also `unpaid`, `overdue` or `client`),
+    /// `editor` and `preview` with the page beside the form, and the rooms by their own names.
+    private static func settle(_ pad: PadRootViewController, screen: String) {
+        dress(pad)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            switch screen {
+            case "list", "gallery": pad.open(shelf())
+            case "editor", "preview", "reminder", "line": open(document(), in: pad, screen: screen)
+            case "clients": pad.go(to: .clients)
+            case "client":
+                pad.go(to: .clients)
+                DemoWorld.client(named: DemoWorld.launchValue("PAYDAY_DEMO_CLIENT")).map { (pad.clientsSplit.primaryList as? ClientListViewController)?.edit($0) }
+            case "settings": pad.go(to: .settings)
+            case "business":
+                pad.go(to: .settings)
+                pad.settingsSplit.showDetail([BusinessSettingsViewController()])
+            case "paywall": present(PaywallViewController(), over: pad)
+            case "credits": CreditStorePresenter.present(from: pad)
+            case "setup": present(BusinessSetupViewController(), over: pad)
+            case "received": showReceived(in: pad)
+            case "receivedlist": pad.go(to: .received)
+            case "new": pad.start(SellerCountry.ofDevice.kinds[0])
+            default: break
+            }
+            measure(screen, in: pad)
+        }
+    }
+
+    private static func shelf() -> DocumentShelf {
+        switch DemoWorld.launchValue("PAYDAY_DEMO_KIND") {
+        case "unpaid": .unpaid
+        case "overdue": .overdue
+        case let kind: .kind(kind.flatMap(DocumentType.init(rawValue:)) ?? SellerCountry.ofDevice.kinds[0])
+        }
+    }
+
+    /// Opens a document on its shelf. `preview` shows its page as Pro makes it, `line` a line's sheet and `reminder` the
+    /// reminder in the tone asked for.
+    private static func open(_ document: Invoice?, in pad: PadRootViewController, screen: String) {
+        guard let document else { return }
+        InvoiceEditorViewController.showsProForDemo = screen == "preview" || screen == "reminder"
+        pad.show(document)
+        DispatchQueue.main.async { DispatchQueue.main.async { openSheet(of: screen, on: document, in: pad) } }
+    }
+
+    /// Opens the received file `PAYDAY_DEMO_DOC` names beside the list, or a file from disk the way a picked one opens.
+    private static func showReceived(in pad: PadRootViewController) {
+        guard DemoWorld.launchValue("PAYDAY_DEMO_FILE") == nil else { return showReceived(over: pad) }
+        pad.go(to: .received)
+        Task {
+            let part = DemoWorld.launchValue("PAYDAY_DEMO_DOC")
+            guard let all = try? await ReceivedRepository.shared.all(),
+                  let id = (part.flatMap { part in all.first { $0.number.contains(part) } } ?? all.first)?.id,
+                  let (file, kept) = try? await ReceivedRepository.shared.file(id: id) else { return }
+            pad.showReceived(file, kept: kept)
+        }
+    }
+
+    private static func openSheet(of screen: String, on document: Invoice, in pad: PadRootViewController) {
+        guard let editor = pad.documentsNavigation.topViewController as? InvoiceEditorViewController else { return }
+        if screen == "reminder" {
+            let tone = DemoWorld.launchValue("PAYDAY_DEMO_TONE").flatMap(ReminderTone.init(rawValue:))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { editor.startReminderForDemo(tone: tone) }
+        } else if screen == "line", let line = document.lines.first {
+            let sheet = LineItemEditorViewController(
+                line: line, currency: document.currency, country: SellerCountry(document.seller.address.countryCode), onSave: { _ in }, onDelete: {})
+            present(sheet, over: pad)
         }
     }
 
@@ -163,7 +235,7 @@ enum DemoRouting {
 
     /// Opens the kept invoice whose number has `PAYDAY_DEMO_DOC` in it, or the first one, scrolled to
     /// `PAYDAY_DEMO_SCROLL` points when that is set. `PAYDAY_DEMO_FILE` names a file to open instead.
-    private static func showReceived(in tabs: RootViewController) {
+    private static func showReceived(over tabs: UIViewController) {
         if let path = DemoWorld.launchValue("PAYDAY_DEMO_FILE") {
             EInvoiceOpener.shared.open(URL(fileURLWithPath: path), over: tabs)
             return showSignatures(over: tabs)

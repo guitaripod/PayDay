@@ -20,6 +20,12 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
+    override func buildMenu(with builder: any UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        guard builder.system == .main, UIDevice.current.userInterfaceIdiom == .pad else { return }
+        PadRootViewController.install(in: builder)
+    }
+
     private func seedLocalData() {
         #if DEBUG
         if DemoWorld.isActive {

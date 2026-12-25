@@ -3,11 +3,19 @@ import UIKit
 extension SettingsViewController {
     func shareApp() {
         let pitch = SellerCountry.ofDevice.isEuropean
-            ? String(localized: "Pay Day: free invoices, and German e-invoices (ZUGFeRD, XRechnung) on iPhone.", comment: "Text shared alongside the App Store link")
-            : String(localized: "Pay Day: estimates, invoices and receipts as a PDF, made on iPhone.", comment: "Text shared alongside the App Store link, outside Europe")
+            ? String(localized: "Pay Day: free invoices, and German e-invoices (ZUGFeRD, XRechnung) on iPhone and iPad.", comment: "Text shared alongside the App Store link")
+            : String(localized: "Pay Day: estimates, invoices and receipts as a PDF, made on iPhone and iPad.", comment: "Text shared alongside the App Store link, outside Europe")
         let sheet = UIActivityViewController(activityItems: [pitch, Self.appStoreURL], applicationActivities: nil)
-        sheet.popoverPresentationController?.sourceView = view
+        anchor(sheet, toRow: "share")
         present(sheet, animated: true)
+    }
+
+    /// Points a menu or a share sheet at the row that opened it, which the iPad shows as a bubble beside it.
+    private func anchor(_ controller: UIViewController, toRow id: String) {
+        guard let popover = controller.popoverPresentationController else { return }
+        let source = list.sourceView(forRow: id) ?? view!
+        popover.sourceView = source
+        popover.sourceRect = source.bounds
     }
 
     /// Deletes the server-side account and every on-device record before re-rooting into first-run. The row has
@@ -43,7 +51,7 @@ extension SettingsViewController {
             })
         }
         alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
-        alert.popoverPresentationController?.sourceView = view
+        anchor(alert, toRow: "appearance")
         present(alert, animated: true)
     }
 

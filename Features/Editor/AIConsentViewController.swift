@@ -134,8 +134,8 @@ final class AIConsentViewController: UIViewController {
         UIApplication.shared.open(url)
     }
 
+    /// Tells the answer once the sheet is gone, so that what follows has a screen to appear on.
     private func finish(_ granted: Bool) {
-        onDecision(granted)
-        dismiss(animated: true)
+        dismiss(animated: true) { [onDecision] in onDecision(granted) }
     }
 }

@@ -19,7 +19,7 @@ final class SettingsViewController: UIViewController {
     private var cancellables = Set<AnyCancellable>()
     private let barFoot = BarFoot()
 
-    private lazy var list = MidgarSettingsViewController(
+    private(set) lazy var list = MidgarSettingsViewController(
         title: String(localized: "Settings"),
         sections: makeSections(),
         portalCards: [MidgarEntryView(config: PayDayMidgar.shared.portalConfig), MidgarBugBoardEntryView()],

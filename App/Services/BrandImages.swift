@@ -2,6 +2,11 @@ import CoreImage.CIFilterBuiltins
 import UIKit
 import MidgarCore
 
+extension Notification.Name {
+    /// The logo or the signature was replaced or taken away.
+    static let brandDidChange = Notification.Name("payday.brandDidChange")
+}
+
 /// The two pictures a business puts on its documents, a logo and a signature or seal. They stay on the device, and each
 /// is kept opaque and small: a PDF/A page allows no transparency, and every PDF carries its own copy.
 enum BrandImages {
@@ -18,10 +23,12 @@ enum BrandImages {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try data.write(to: url(of: kind), options: .atomic)
         MidgarLog.info("saved the \(kind.rawValue), \(data.count) bytes", category: .ui)
+        NotificationCenter.default.post(name: .brandDidChange, object: nil)
     }
 
     static func remove(_ kind: Kind) {
         try? FileManager.default.removeItem(at: url(of: kind))
+        NotificationCenter.default.post(name: .brandDidChange, object: nil)
     }
 
     static func removeAll() { Kind.allCases.forEach(remove) }

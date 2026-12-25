@@ -58,7 +58,7 @@ enum SignatureText {
 
     /// What the check covers and what it leaves to the issuer of the certificate.
     static var limits: String {
-        String(localized: "Pay Day compares the file with its signature on your iPhone. It doesn't ask the issuer whether the certificate was withdrawn.",
+        String(localized: "Pay Day compares the file with its signature on this device. It doesn't ask the issuer whether the certificate was withdrawn.",
                comment: "Small print under the details of a file's digital signature")
     }
 }

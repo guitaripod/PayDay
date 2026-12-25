@@ -14,6 +14,8 @@ final class InvoiceEditorViewModel {
 
     private(set) var invoice: Invoice
     let isNew: Bool
+    /// What the database holds, or for a new document what it started as; nil until it is ready.
+    private var kept: Invoice?
     private var numberReserved = false
     /// The sequence number peeked on open. A `setNumber` that still equals this
     /// is not a manual edit, so first save still reserves (advancing the counter
@@ -30,6 +32,7 @@ final class InvoiceEditorViewModel {
     init(
         kind: DocumentType = .invoice,
         existing: Invoice? = nil,
+        buyer: Party? = nil,
         invoices: InvoiceRepository = .shared,
         clients: ClientRepository = .shared,
         business: BusinessRepository = .shared
@@ -39,6 +42,7 @@ final class InvoiceEditorViewModel {
         self.business = business
         if let existing {
             self.invoice = existing
+            self.kept = existing
             self.isNew = false
         } else {
             let today = Format.today()
@@ -50,7 +54,8 @@ final class InvoiceEditorViewModel {
                 dueDate: today.adding(days: AppSettings.defaultPaymentTermDays),
                 currency: Currency(AppSettings.defaultCurrencyCode),
                 seller: Party(id: "business", legalName: ""),
-                buyer: Party(id: "", legalName: ""))
+                buyer: buyer ?? Party(id: "", legalName: ""),
+                buyerReference: buyer?.buyerReference.trimmed ?? "")
             self.isNew = true
         }
     }
@@ -76,9 +81,28 @@ final class InvoiceEditorViewModel {
                     ?? NumberSequence(type: invoice.type, template: NumberSequence.defaultTemplate(for: invoice.type))
                 invoice.number = seq.peek(on: invoice.issueDate)
                 peekedNumber = invoice.number
+                kept = invoice
             }
             publish()
         }
+    }
+
+    /// Whether the person changed anything that is not saved yet.
+    var hasUnsavedChanges: Bool { kept.map { $0 != invoice } ?? false }
+
+    /// Takes over what happened to the stored document elsewhere: sharing marks it sent, and putting the person's own
+    /// business on it changes its seller and its number. What the person wrote here stays.
+    func adopt(_ stored: Invoice) {
+        guard stored.id == invoice.id else { return }
+        invoice.status = stored.status
+        if invoice.seller != stored.seller {
+            invoice.seller = stored.seller
+            invoice.paymentMeans = stored.paymentMeans
+            invoice.number = stored.number
+        }
+        numberReserved = true
+        kept = stored
+        publish()
     }
 
     private func publish() {
@@ -209,6 +233,7 @@ final class InvoiceEditorViewModel {
                 }
                 if !invoice.buyer.id.isEmpty { try await clients.save(invoice.buyer) }
                 try await invoices.save(invoice)
+                kept = invoice
                 publish()
                 savedPublisher.send(invoice)
                 completion?(invoice)
