@@ -11,8 +11,9 @@ import MidgarCore
 ///
 /// Rows read their values when built, so a change is shown by building them again with ``refreshList()``.
 final class SettingsViewController: UIViewController {
-    static let appStoreURL = URL(string: "https://apps.apple.com/app/id6779927672")!
-    static let writeReviewURL = URL(string: "https://apps.apple.com/app/id6779927672?action=write-review")!
+    static let appStoreID = "6779927672"
+    static let appStoreURL = URL(string: "https://apps.apple.com/app/id\(appStoreID)")!
+    static let writeReviewURL = URL(string: "https://apps.apple.com/app/id\(appStoreID)?action=write-review")!
 
     var isPremium = ProAccess.shared.isPro
     var balance = CreditsModel.shared.balance
@@ -30,7 +31,7 @@ final class SettingsViewController: UIViewController {
         #if DEBUG
         if DemoWorld.isPosing { return [] }
         #endif
-        return [MidgarEntryView(config: PayDayMidgar.shared.portalConfig), MidgarBugBoardEntryView()]
+        return [MidgarEntryView(config: PayDayMidgar.shared.portalConfig), MidgarFeedbackView(appStoreID: Self.appStoreID)]
     }
 
     override func viewDidLoad() {
